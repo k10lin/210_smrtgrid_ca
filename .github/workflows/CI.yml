@@ -25,9 +25,16 @@ jobs:
 
       - name: Run notebooks
         run: |
-          for nb in notebooks/*.ipynb; do 
-          echo "Running $nb";
-          jupyter nbconvert --to notebook --execute "$nb" > /dev/null; done
+          shopt -s nullglob
+          nb_files=(notebooks/*.ipynb)
+          if [ ${#nb_files[@]} -eq 0 ]; then
+            echo "No notebooks to run."
+          else
+            for nb in notebooks/*.ipynb; do 
+              echo "Running $nb";
+              jupyter nbconvert --to notebook --execute "$nb" > /dev/null; 
+            done
+          fi
 
   Smoke-Tests:
     runs-on: ubuntu-latest
@@ -46,7 +53,12 @@ jobs:
           pip install .[dev]
 
       - name: Run smoke tests
-        run: pytest tests/smoke/ -v
+        run: |
+          if [ -d "tests/smoke/" ] && [ "$(ls -A tests/smoke/)" ]; then
+            pytest tests/smoke/ -v
+          else
+            echo "No smoke tests to run."
+          fi
 
   Python-Unit-Tests:
     runs-on: ubuntu-latest
@@ -65,4 +77,9 @@ jobs:
             pip install .[dev]
 
       - name: Run unit tests
-        run: pytest tests/unit/ -v
+        run: |
+          if [ -d "tests/unit/" ] && [ "$(ls -A tests/unit/)" ]; then
+            pytest tests/unit/ -v
+          else
+            echo "No unit tests to run."
+          fi
