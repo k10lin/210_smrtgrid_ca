@@ -3,7 +3,7 @@
 ├── assets/                  # Images, PDFs, etc.
 ├── config/                  # Config files (e.g., YAML, JSON settings)
 ├── data/                    # Raw and processed sample datasets (use .gitignore for large files)
-├── notebooks/               # EDA and ML experimentation
+├── notebooks/               # EDA, data preprocessing and RAG document chunking experimentation (No ML training/ full scale experimentation)
 ├── scripts/                 # Standalone utility or orchestration scripts
 ├── src/                     # Core project source code
 │   ├── agents/              # Agent logic, personas, tools
