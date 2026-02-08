@@ -27,7 +27,7 @@ jobs:
         run: |
           for nb in notebooks/*.ipynb; do 
           echo "Running $nb";
-          jupyter nbconvert --to notebook --execute "$nb" --output /dev/null; done
+          jupyter nbconvert --to notebook --execute "$nb" > /dev/null; done
 
   Smoke-Tests:
     runs-on: ubuntu-latest
