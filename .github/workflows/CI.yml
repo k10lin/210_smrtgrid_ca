@@ -1,0 +1,85 @@
+name: CI.yml
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+jobs:
+  notebooks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: 3.12
+
+      - name: Install dependencies
+        run: | 
+            python -m pip install --upgrade pip
+            pip install .[dev] nbconvert nbformat jupyter
+
+      - name: Run notebooks
+        run: |
+          shopt -s nullglob
+          nb_files=(notebooks/*.ipynb)
+          if [ ${#nb_files[@]} -eq 0 ]; then
+            echo "No notebooks to run."
+          else
+            for nb in notebooks/*.ipynb; do 
+              echo "Running $nb";
+              jupyter nbconvert --to notebook --execute "$nb" > /dev/null; 
+            done
+          fi
+
+  Smoke-Tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: 3.12
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install .[dev]
+
+      - name: Run smoke tests
+        run: |
+          if [ -d "tests/smoke/" ] && [ "$(ls -A tests/smoke/)" ]; then
+            pytest tests/smoke/ -v
+          else
+            echo "No smoke tests to run."
+          fi
+
+  Python-Unit-Tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: 3.12
+
+      - name: Install dependencies
+        run: | 
+            python -m pip install --upgrade pip
+            pip install .[dev]
+
+      - name: Run unit tests
+        run: |
+          if [ -d "tests/unit/" ] && [ "$(ls -A tests/unit/)" ]; then
+            pytest tests/unit/ -v
+          else
+            echo "No unit tests to run."
+          fi
