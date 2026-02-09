@@ -1,0 +1,61 @@
+# Data files - too large for GitHub
+data/
+*.zarr/
+*.zarr
+*.grib2
+*.grb2
+*.nc
+*.tif
+*.geotiff
+
+# Model outputs
+models/
+checkpoints/
+*.pt
+*.pth
+*.h5
+*.pkl
+*.pickle
+
+# Jupyter
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Environment files
+.env
+*.env
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+tmp/
+
+# URMA cache (herbie downloads)
+/Users/*/data/urma/
+
+# Large output files
+*.pdf
+*.zip
+*.tar.gz
