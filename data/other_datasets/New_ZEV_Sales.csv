@@ -1,4 +1,4 @@
-Data Year,Quarter,COUNTY,FUEL_TYPE,MAKE,MODEL,Number of Vehicles
+Year,Quarter,COUNTY,FUEL_TYPE,MAKE,MODEL,Count
 2008,3,Alameda,Electric,Tesla,Roadster,1
 2008,3,San Francisco,Electric,Tesla,Roadster,1
 2008,3,San Mateo,Electric,Tesla,Roadster,3
