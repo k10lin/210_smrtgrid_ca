@@ -1,0 +1,300 @@
+﻿data_center_name,address,county,total_size_sq_ft,est_utility_cap_mw,est_dc_load_mw,status,dc_active_year
+Redding DC (DC West),"3217 Larkspur Ln, Redding",Shasta,2000,1.0,0.6,Operational,1996
+Viridio Data Center,25655 Louisa Lane,Riverside,2000,0.4,0.3,Operational,1997
+Santa Rosa Data Center,"100 Stony Point Rd, Suite 100",Sonoma,15000,2.0,1.0,Operational,1998
+Silicon Valley SFO10 Data Center,200 Paul Avenue,San Francisco,482000,45.0,14.0,Operational,1998
+SV13 Silicon Valley Data Center,2030 Fortune Drive,Santa Clara,188000,12.0,9.0,Operational,1998
+SV8 Palo Alto Data Center,529 Bryant Street,Santa Clara,45319,4.5,1.8,Operational,1998
+Telehouse LA,626 Wilshire Boulevard,Los Angeles,15000,0.7,0.5,Operational,1998
+Sacramento 2 (Lumen),1005 North B Street,Sacramento,22500,2.5,1.2,Operational,1999
+"SV1, SJ2 San Jose Data Center",11 Great Oaks Boulevard,Santa Clara,133500,4.0,2.8,Operational,1999
+Santa Barbara 1 Data Center,122 Helena Ave,Santa Barbara,15900,2.4,1.3,Operational,1999
+Emeryville Data Center (OAK1),1400 65th Street,Alameda,22584,1.0,0.6,Operational,1999
+SFO3 Sunnyvale Data Center Campus,1400 Kifer Rd,Santa Clara,100573,8.6,7.5,Operational,1999
+Oakland Data Center,1624 Franklin Street,Alameda,80000,1.5,1.0,Operational,1999
+Riverside Data Center,1650 Iowa Avenue,Riverside,38000,3.6,2.4,Operational,1999
+SFO1 San Francisco Data Center,200 Paul Avenue,San Francisco,512642,2.5,2.0,Operational,1999
+SFO1 Santa Clara Data Center Campus,2401 Walsh Avenue,Santa Clara,271872,34.5,27.6,Operational,1999
+SFO1-B Santa Clara Data Center,2403 Walsh Avenue,Santa Clara,103940,8.0,4.8,Operational,1999
+Redwood City RWC1 Data Center,3175 Spring Street,San Mateo,62516,4.0,3.2,Operational,1999
+"SFO2-A (SC4, SC8) Data Center Campus",4650 Old Ironsides Drive,Santa Clara,124385,25.0,18.0,Operational,1999
+Emeryville 1 Data Center,5000 Hollis Street,Alameda,110000,12.5,10.0,Operational,1999
+San Jose (SJ1) Data Center,55 South Market Street,Santa Clara,120323,12.0,9.0,Operational,1999
+611 Wilshire Blvd Data Center,611 Wilshire Boulevard,Los Angeles,15000,2.5,2.0,Operational,1999
+SJC1 San Jose Data Center,9 Great Oaks Boulevard,Santa Clara,171162,25.0,18.0,Operational,1999
+Burbank Data Center (Cogent),100 S Flower St,Los Angeles,52768,3.0,2.0,Operational,2000
+Sacramento 1 (Lumen),1075 Triangle Court,Yolo,25000,4.0,2.4,Operational,2000
+Sacramento Data Center,1099 15th Street,Sacramento,15000,2.0,1.0,Operational,2000
+Sacramento Data Center,1100 North Market Boulevard,Sacramento,92000,13.0,8.0,Operational,2000
+CA1 Rancho Cordova Data Center,11085 Sun Center Drive,Sacramento,69048,9.0,4.5,Operational,2000
+Irvine Data Center,111 Pacifica,Orange,41000,4.0,2.5,Operational,2000
+702 Communications Data,1300 West Warner Avenue,Orange,10000,1.5,1.0,Operational,2000
+Bakersfield 2 Data Center,1430 Truxtun Ave,Kern,4917,0.2,0.1,Operational,2000
+SJC2 San Jose Data Center,150 South 1st Street,Santa Clara,130000,5.0,3.8,Operational,2000
+SJC3 Data Center,1656 McCarthy Boulevard,Santa Clara,15000,2.0,1.3,Operational,2000
+La Mirada Data Center,16680 Valley View Avenue,Los Angeles,16529,2.2,1.5,Operational,2000
+Anaheim 2 Data Center,1750 West Penhall Way,Orange,55240,8.3,6.5,Operational,2000
+LAX3-A Irvine Data Center,17836 Gillette Avenue,Orange,73952,24.9,19.0,Operational,2000
+San Francisco 1 Data Center,185 Berry Street,San Francisco,57695,6.0,4.8,Operational,2000
+Torrance Data Center,19191 S Vermont Avenue,Los Angeles,108336,12.0,9.0,Operational,2000
+Los Angeles LAX11 Data Center,200 North Nash Street,Los Angeles,60000,3.4,2.7,Operational,2000
+SFO2 San Francisco Data Center,201 Paul Ave,San Francisco,38000,21.0,10.0,Operational,2000
+"Datacenter, PoP",2042 Corte Del Nogal,San Diego,47744,2.0,1.0,Operational,2000
+Santa Maria Data Center,210 East Enos Drive,Santa Barbara,16343,0.8,0.6,Operational,2000
+El Segundo Data Center (LAX10),2260 East El Segundo Boulevard,Los Angeles,100000,15.0,12.0,Operational,2000
+Los Angeles (LAX1-Hawthorne) Data Center,2301 West 120th Street,Los Angeles,207205,13.5,10.8,Operational,2000
+Anaheim 1 Data Center,2461 West La Palma Avenue,Orange,51149,3.0,2.4,Operational,2000
+Anaheim 1 Data Center,300 S Harbor Blvd,Orange,14000,0.5,0.4,Operational,2000
+Silicon Valley SJC11 Data Center,3011 Lafayette Street,Santa Clara,90800,12.0,9.0,Operational,2000
+Santa Clara Data Center (SJC3),3080 Raymond Street,Santa Clara,30000,2.5,2.0,Operational,2000
+LAX-600W7 Data Center,360 East 2nd Street,Los Angeles,30000,10.0,7.8,Decommissioned,2000
+Los Angeles 1 Data Center,3690 Redondo Beach Avenue,Los Angeles,100700,12.0,9.6,Operational,2000
+Ontario CA Data Center,3833 Ebony Street,San Bernardino,25000,1.0,0.8,Operational,2000
+Santa Clara V Data Center,39800 Eureka Drive,Alameda,106690,15.0,12.0,Operational,2000
+SV6 Sunnyvale Data Center,444 Toyama Drive,Santa Clara,41867,10.0,7.8,Operational,2000
+Glendale Data Center,450 North Brand Boulevard,Los Angeles,5000,0.5,0.3,Operational,2000
+Bakersfield Data Center,4560 California Avenue,Kern,2500,0.5,0.3,Operational,2000
+Oakland Data Center,505 14th Street,Alameda,65000,2.5,2.0,Operational,2000
+Carlsbad Data Center,5050 Avenida Encinas,San Diego,36000,1.8,1.4,Operational,2000
+SJC03 (IBM),"5600 Cottle Rd, San Jose",Santa Clara,69000,10.0,10.0,Operational,2000
+San Diego SD01 Koll Data Center,5732 Pacific Center Boulevard,San Diego,36000,1.8,1.4,Operational,2000
+Los Angeles Data Center,5900 Wilshire Blvd,Los Angeles,15000,2.5,2.0,Operational,2000
+Los Angeles (DataHOUSE),"600 W 7th St, Los Angeles",Los Angeles,490000,27.0,27.0,Operational,2000
+LAX4 Los Angeles Data center,626 Wilshire Boulevard,Los Angeles,25000,3.9,3.0,Operational,2000
+Silicon Valley OAK10 Data Center,720 2nd Street,Alameda,121000,14.0,7.5,Operational,2000
+San Luis Obispo 1 Data Center,775 Capitolio Way,San Luis Obispo,35000,2.0,1.5,Operational,2000
+LA1 (Lumen),818 West 7th Street,Los Angeles,75031,5.0,3.5,Operational,2000
+San Diego 1 Data Center,8928 Aero Drive,San Diego,52299,6.5,5.0,Operational,2000
+San Diego I Data Center,9305 Lightwave Avenue,San Diego,80100,12.0,8.5,Operational,2000
+CA1 Sacramento Data Center,1200 Striker Avenue,Sacramento,250000,20.0,12.6,Operational,2001
+San Diego 3 Data Center,1402 K St,San Diego,19820,4.2,3.2,Operational,2001
+Roseville Data Center,1544 Eureka Road,Placer,51357,1.2,0.8,Operational,2001
+Manchester 1 Data Center,19700 State Hwy 1,Mendocino,10000,1.5,1.0,Operational,2001
+San Francisco 3 Data Center,200 Paul Avenue,San Francisco,54933,3.5,2.8,Operational,2001
+SFO1-C Santa Clara Data Center,2401 Walsh Avenue,Santa Clara,26000,1.3,1.0,Operational,2001
+Los Angeles BUR10 Data Center,3015 Winona Avenue,Los Angeles,43500,15.0,12.0,Operational,2001
+Los Angeles Data Center,3250 Wilshire Boulevard,Los Angeles,181489,15.9,7.4,Operational,2001
+San Luis Obispo Data Center,3610 Sacramento Drive,San Luis Obispo,44000,5.0,4.0,Operational,2001
+Quest Business Resumption Center,4235 Forcum Avenue,Sacramento,45000,4.0,3.2,Operational,2001
+McClellan Data Center,5115 Arnold Avenue,Sacramento,15000,1.5,1.2,Operational,2001
+San Diego B Street Data center,525 B Street,San Diego,15000,1.0,0.8,Operational,2001
+Los Angeles 4 Data Center,600 Wilshire Boulevard,Los Angeles,18500,1.3,1.0,Operational,2001
+Los Angeles 7 (LA1 - CoreSite),624 S Grand Ave,Los Angeles,171000,15.0,5.0,Operational,2001
+CoreSite (LA1),624 S Grand Ave,Los Angeles,171000,22.0,18.0,Operational,2001
+LA2 (Equinix),818 West 7th Street,Los Angeles,33080,3.2,2.4,Operational,2001
+Coresite LA2 Data Center,900 North Alameda Street,Los Angeles,432000,26.0,18.0,Operational,2001
+SVCOLO Sunnyvale,1111 Karlstad Drive,Santa Clara,20000,2.0,1.2,Operational,2002
+Riverside 1 Data Center,1550 Marlborough Avenue,Riverside,23000,3.6,2.4,Operational,2002
+Oxnard Data Center,1701 Solar Drive,Ventura,46025,1.2,0.8,Operational,2002
+SV3 (SFO-12) Data Center,1735 Lundy Avenue,Santa Clara,103420,4.0,3.8,Operational,2002
+Silicon Valley SFO12 Data Center,365 Main Street,San Francisco,227000,15.0,8.6,Operational,2002
+San Diego Data Center US-West 01,5775 Kearny Villa Road,San Diego,20400,1.0,0.8,Operational,2002
+Tata Communications,624 S Grand Ave,Los Angeles,5000,0.6,0.5,Operational,2002
+LADC5 - Los Angeles Data Center,650 South Grand Avenue,Los Angeles,66623,2.5,1.2,Operational,2002
+Fremont 1 Data Center,760 Mission Ct,Alameda,45000,10.0,7.5,Operational,2002
+San Diego 2 Data Center,8923 Complex Drive,San Diego,3953,0.5,0.4,Operational,2002
+Sacramento Data Center,1104 Corporate Way,Sacramento,10000,2.0,1.0,Operational,2003
+SJC2 Santa Clara Data Center,2820 Northwestern Parkway,Santa Clara,160000,12.0,9.0,Operational,2003
+Riverside Data Center,11801 Pierce Street,Riverside,15000,2.0,1.0,Operational,2004
+SVC02 Santa Clara Data Center,1700 Richard Avenue,Santa Clara,58000,1.8,1.2,Operational,2004
+Los Angeles - Downtown HQ Data Center,530 West 6th Street,Los Angeles,163600,16.5,12.0,Operational,2004
+LAX10 / LA1 / LA2 / LAX2 / LAX5 / LAX6 / LAX7 Data Center,600 West 7th Street,Los Angeles,490000,27.0,10.4,Operational,2004
+Los Angeles LAX12 Data Center,2260 East El Segundo Boulevard,Los Angeles,132240,18.0,14.4,Operational,2005
+Oroville Data Center,2405 Bird St,Butte,33473,2.5,2.1,Operational,2005
+Pasadena Data Center,2947 Bradley Street,Los Angeles,48627,3.4,2.7,Operational,2005
+SJ1 - San Jose Data Center,3223 Kenneth S,Santa Clara,9000,4.0,3.2,Operational,2005
+"SFO2-B (SC5, SC90 Santa Clara Data Center",4650 Old Ironsides Drive,Santa Clara,90140,18.2,6.0,Operational,2005
+Colocation America,624 S Grand Ave,Los Angeles,10000,1.2,1.0,Operational,2005
+Heights Data Center,7656 Old Auburn Road,Sacramento,12000,1.5,1.0,Operational,2005
+Modesto 1 Data Center,1224 13th Street,Stanislaus,3406,2.0,1.0,Operational,2006
+LAX15 / LAX3 Data Center,1920 East Maple Avenue,Los Angeles,106885,10.0,7.8,Operational,2006
+SV4 Sunnyvale Data Center,255 Caspian Drive,Santa Clara,120000,8.0,5.4,Operational,2006
+SAN02 Data Center,8830 Complex Drive,San Diego,5000,0.8,0.6,Operational,2006
+Los Angeles (LA2 / LAX5) Data Center,2681 Kelvin Ave,Orange,150000,17.3,15.0,Operational,2007
+Sacramento (Conscious),"3141 Data Dr, Sacramento",Sacramento,75000,5.0,3.5,Operational,2007
+Silicon Valley SJC15 Data Center,1201 Comstock Street,Santa Clara,24000,4.5,2.4,Operational,2008
+SFO4-A/SJC14 (Silicon Valley) Santa Clara Data Center,1500 Space Park Drive,Santa Clara,52000,9.0,4.9,Operational,2008
+Silicon Valley SJC29 Data Center,1725 Comstock Street,Santa Clara,39300,6.0,4.0,Operational,2008
+Bakersfield 1 Data Center,2020 P Street,Kern,10615,0.5,0.3,Operational,2008
+Silicon Valley SJC34 Data Center,2820 Northwestern Parkway,Santa Clara,40000,25.0,5.7,Operational,2008
+Visalia Data Center,2906 West Main Street,Tulare,5000,0.5,0.4,Operational,2008
+SMF1 Sacramento Rancho Cordova Data Center,2999 Gold Canal Drive,Sacramento,18000,1.4,1.0,Operational,2008
+Santa Clara 1 Data Center,3045 Raymond Street,Santa Clara,50000,8.0,6.4,Operational,2008
+Hivelocity (Rack Alley),624 S Grand Ave,Los Angeles,10000,1.2,1.0,Operational,2008
+San Diego Town Center Data Center,9530 Towne Centre Drive,San Diego,55140,4.0,3.2,Operational,2008
+SV2 / SJC2 / Santa Clara I-II,1350 Duane Avenue,Santa Clara,160000,30.0,19.2,Operational,2009
+Silicon Valley SC1 Data Center,2220 De La Cruz Boulevard,Santa Clara,360000,60.0,36.4,Operational,2009
+ LAX1 / LA4 Los Angeles Data Center,445 North Douglas Street,Los Angeles,177469,16.0,8.3,Operational,2009
+West Covina Data Center,"100 N Citrus St, Suite 150",Los Angeles,13000,0.5,0.1,Operational,2010
+"Data Center Santa Ana, CA (SNA1)",1400 South Grand Avenue,Orange,65000,15.0,2.7,Operational,2010
+SV2 Milpitas Silicon Valley Data Center,1656 McCarthy Boulevard,Santa Clara,76000,5.4,3.6,Operational,2010
+Silicon Valley SJC31 Data Center,2805 Lafayette Street,Santa Clara,145780,11.6,9.3,Operational,2010
+SV3 Silicon Valley Data Center,2901 Coronado Drive,Santa Clara,50000,10.0,5.0,Operational,2010
+SV16 Silicon Valley Data Center,3000 Corvin Drive,Santa Clara,23971,4.0,3.2,Operational,2010
+Chula Vista Data Center,333 H Street,San Diego,15000,2.5,2.0,Operational,2010
+unWired Broadband Data Center,414 W Bedford Avenue,Fresno,9000,1.5,1.2,Operational,2010
+Fremont Data Center,42840 Christy Street,Alameda,65000,12.0,9.0,Operational,2010
+Bakersfield Data Center,4900 California Ave,Kern,1500,0.2,0.2,Operational,2010
+SV11 Silicon Valley IBX Data Center,5 Great Oaks Boulevard,Santa Clara,171450,22.5,18.0,Operational,2010
+SDG01 San Diego Data Center,5761 Copley Drive suite 150b,San Diego,15000,2.5,2.0,Operational,2010
+UnitedLayer,624 S Grand Ave,Los Angeles,15000,2.5,2.0,Operational,2010
+Northridge Data Center,8550 Balboa Blvd suite 275,Los Angeles,20000,2.5,1.8,Operational,2010
+Costa Mesa Data Center,950 South Coast Drive,Orange,30000,2.5,1.8,Operational,2010
+Los Angeles (Gigenet),12021 Wilmington Ave,Los Angeles,14000,22.5,2.0,Operational,2011
+CA2 Sacramento Data Center,1312 Striker Avenue,Sacramento,250000,40.0,26.1,Operational,2011
+Silicon Valley SV5 Data Center,15 Great Oaks Blvd,Santa Clara,175311,15.0,11.5,Operational,2011
+SNA1 Irvine Data Center,17222 Von Karman Avenue,Orange,36720,6.0,4.0,Operational,2011
+Vantage V3,2625 Walsh Ave,Santa Clara,102000,10.0,6.0,Operational,2011
+Santa Clara Data Center,2720 Zanker Road,Santa Clara,40000,10.0,8.0,Operational,2011
+SV4 Silicon Valley Data Center,2972 Stender Way,Santa Clara,103000,15.0,12.0,Operational,2011
+SV17 Silicon Valley Data Center,3030 Corvin Drive,Santa Clara,95000,5.8,4.5,Operational,2011
+Silicon Valley SJC30 Data Center,3105 Alfred Street,Santa Clara,50000,9.0,4.5,Operational,2011
+SFO1 Silicon Valley Data Center,5101 Lafayette Street,Santa Clara,118000,18.0,14.4,Operational,2011
+Santa Clara Data Center,5201 Great America Parkway,Santa Clara,50000,3.5,2.8,Operational,2011
+San Diego Data Center,9725 Scranton Road,San Diego,100000,2.9,2.0,Operational,2011
+Silicon Valley SJC16 & SJC14 Data Center,1525 Comstock Street,Santa Clara,42400,9.0,4.5,Operational,2012
+Vantage CA1 Campus (SJC11 / SJC1),2151 Mission College Boulevard,Santa Clara,335000,96.0,77.0,Operational,2012
+SFO1-A Santa Clara Data Center,2401 Walsh Avenue,Santa Clara,271872,34.5,4.8,Operational,2012
+Anaheim 2 Data Center,2463 West La Palma Avenue,Orange,110000,6.0,4.8,Operational,2012
+Vantage V2,2625 Walsh Ave,Santa Clara,114000,27.0,18.0,Operational,2012
+CA1 Santa Clara Data Center Campus,2820 Northwestern Parkway,Santa Clara,335000,96.0,77.0,Operational,2012
+Sacramento Data Center,3200 Douglas Boulevard,Placer,85000,12.6,10.0,Operational,2012
+San Diego Data Center,3333 Camino del Rio South,San Diego,9477,1.0,0.8,Operational,2012
+LAX1 / LAX13 Los Angeles Data Center,444 North & South Nash Street,Los Angeles,117500,22.0,18.3,Operational,2012
+Voxility (LA1),624 S Grand Ave,Los Angeles,2500,0.3,0.2,Operational,2012
+Fresno Data Center,7330 North Palm Avenue,Fresno,8500,1.2,0.8,Operational,2012
+West US-California (Microsoft),7576 N Del Mar Ave,Fresno,30000,1.5,1.0,Operational,2012
+SV5 San Jose Data Center,9 Great Oaks Boulevard,Santa Clara,158806,12.0,9.0,Operational,2012
+SJC01 Santa Clara Data Center,1101 Space Park Drive,Santa Clara,24000,15.0,9.0,Operational,2013
+LA7 Torrance Data Center,1501 Francisco Street,Los Angeles,108336,12.0,9.3,Operational,2013
+Vantage V1,2625 Walsh Ave,Santa Clara,62000,30.0,20.5,Operational,2013
+"SJC01 San Jose, CA",3105 Alfred Street,Santa Clara,24000,11.3,9.0,Operational,2013
+SJC Campus United States,552 Reed St,Santa Clara,50000,9.0,7.2,Operational,2013
+SJC9 San Jose Data Center,7 Great Oaks Boulevard,Santa Clara,76000,28.8,22.0,Operational,2013
+"SV1, SV5 Data Center",8 Great Oaks Boulevard,Santa Clara,175000,15.0,10.5,Operational,2013
+Livermore Data Center,8851 Manning Rd,Alameda,9095,1.5,1.0,Operational,2013
+SJC6 San Jose Data Center,9 Great Oaks Boulevard,Santa Clara,175311,15.0,10.5,Operational,2013
+SAC01 (EdgeConneX),10980 Gold Center Drive,Sacramento,29400,6.0,2.8,Operational,2014
+SVC01 Santa Clara Data Center,1700 Richard Avenue,Santa Clara,19800,3.5,2.4,Operational,2014
+LAX3-B Irvine Data Center,17836 Gillette Avenue,Orange,52470,17.3,12.0,Operational,2014
+QTS SC2 Data Center,2807 Mission College Boulevard,Santa Clara,140000,50.0,40.0,Operational,2014
+OpenColo - SC1,3223 Kenneth Street,Santa Clara,71000,9.0,7.2,Operational,2014
+Fremont 2 Data Center,48233 Warm Springs Boulevard,Alameda,50000,9.0,7.2,Operational,2014
+Claranet San Francisco Data Center,555 California Street suite 4925,San Francisco,15000,2.5,2.0,Operational,2014
+DataBank (LAX1),624 S Grand Ave,Los Angeles,18480,2.5,2.0,Operational,2014
+Los Angeles DC (VPS Server),624 S Grand Ave,Los Angeles,50000,27.0,1.0,Operational,2014
+LAX2 (VPLS),818 West 7th Street,Los Angeles,30000,2.8,2.1,Operational,2014
+Quest High Availability Business Center,9000 Foothills Boulevard,Placer,122000,10.0,8.0,Operational,2014
+SFO4-B Santa Clara Data Center,1550 Space Park Dr,Santa Clara,40664,3.3,2.2,Operational,2015
+CA3 Sacramento Data Center,1625 West National Drive,Sacramento,180000,22.0,14.0,Operational,2015
+Fresno Data Center,215 W Fallbrook Ave,Fresno,9000,1.5,1.0,Operational,2015
+SF1: San Francisco,274 Brannan Street,San Francisco,105225,3.0,2.4,Operational,2015
+Rialto Data Center,282 North Sycamore Avenue,San Bernardino,46610,4.0,3.2,Operational,2015
+Fresno 1 Data Center,305 W Napa Ave,Fresno,30000,2.5,2.0,Operational,2015
+SDG2 Data Center,3180 University Ave,San Diego,20000,1.0,0.8,Operational,2015
+SFO2-A Santa Clara Data Center,4700 Old Ironsides Dr,Santa Clara,214552,43.2,6.0,Operational,2015
+San Bernardino 1 Data Center,5705 Industrial Parkway,San Bernardino,46610,4.0,3.2,Operational,2015
+365 Data Centers,624 S Grand Ave,Los Angeles,15000,2.0,1.5,Operational,2015
+Burlingame Data Center,700 Airport Blvd,San Mateo,163000,2.5,1.8,Operational,2015
+Fresno 2 Data Center,7576 North Del Mar Avenue,Fresno,10000,1.5,1.0,Operational,2015
+SAN01 Data Center,8971 Complex Drive,San Diego,9477,1.0,0.8,Operational,2015
+Sacramento Data Center,980 9th Street,Sacramento,447562,1.3,1.0,Operational,2015
+Florence Data Center,987 South Central Avenue,Los Angeles,181489,15.9,7.4,Operational,2015
+Silicon Valley 3 Data Center,10 Great Oaks Boulevard,Santa Clara,107000,13.0,10.0,Operational,2016
+West7Center Data Center (LAX-12 and LA2),1200 West 7th Street,Los Angeles,733000,22.0,16.9,Operational,2016
+SJC2 Sunnyvale Data Center,1360 Kifer Road,Santa Clara,22000,10.0,7.0,Operational,2016
+Digital Realty (SJC12),1525 Rocchi Drive,Santa Clara,182000,34.0,28.0,Operational,2016
+LAX4-A Hawthorne Data Center,2301 West 120th Street,Los Angeles,288000,15.0,12.0,Operational,2016
+Vantage V4,2625 Walsh Ave,Santa Clara,43000,10.0,6.0,Operational,2016
+Prime Bay Area - 26415 Corporate Ave,26415 Corporate Avenue,Alameda,145850,25.0,20.0,Operational,2016
+Coresite SV7 Data Center,3020 Coronado Drive,Santa Clara,246000,22.5,18.0,Operational,2016
+Redondo Beach Data Center (LAX14),3690 Redondo Beach Avenue,Los Angeles,104000,7.5,6.0,Operational,2016
+Fremont DC (Subrigo),48233 Warm Springs Boulevard,Alameda,40000,5.0,2.0,Operational,2016
+LAX Data Center,6171 West Century Boulevard,Los Angeles,80000,16.5,2.0,Operational,2016
+Santa Clara IV,870 Duane Avenue,Santa Clara,30000,8.0,6.0,Operational,2016
+Tustin 1 Data Center,14452 Franklin Avenue,Orange,53000,10.0,7.5,Operational,2017
+Vantage V6,2895 Northwestern Pkwy,Santa Clara,32000,15.0,9.0,Operational,2017
+San Jose Data Center (SJC7),534 Stockton Avenue,Santa Clara,158000,22.0,18.0,Operational,2017
+SJC7 San Jose Data Center,7 Great Oaks Boulevard,Santa Clara,175930,14.0,10.0,Operational,2017
+SV10 San Jose Data Center,7 Great Oaks Boulevard,Santa Clara,175930,17.5,14.0,Operational,2017
+Silicon Valley SJC10 Data Center,1100 Space Park Drive,Santa Clara,165297,18.0,16.0,Operational,2018
+Stack Infrastructure (SVY01),2001 Fortune Dr,Santa Clara,140000,12.0,9.3,Operational,2018
+Vantage V5,2625 Walsh Ave,Santa Clara,160000,25.0,15.0,Operational,2018
+SV15 Silicon Valley Data Center,2970 Corvin Drive,Santa Clara,44231,4.5,3.6,Operational,2018
+Silicon Valley SJC35 Data Center,3205 Alfred Street,Santa Clara,66000,13.5,6.0,Operational,2018
+NETdepot - San Francisco,760 Mission Ct,Alameda,15000,2.5,2.0,Operational,2018
+SMF1 Prime Sacramento - 2407 AK Street,2407 AK Street,Sacramento,65000,10.0,8.0,Operational,2019
+Coresite SV8,2915 Stender Way,Santa Clara,175000,34.0,18.0,Operational,2019
+SV14 Silicon Valley Data Center,2960 Corvin Drive,Santa Clara,20200,2.5,2.0,Operational,2019
+SV8 / SJC5 Silicon Valley Data Center,3035 Stender Way,Santa Clara,175000,22.5,18.0,Operational,2019
+Silicon Valley DC (VPS Server),3045 Raymond Street,Santa Clara,15000,2.0,1.0,Operational,2019
+LAX9 / LA3 Los Angeles Data Center,200 Bauchet Street,Los Angeles,160000,22.5,18.0,Operational,2020
+Anaheim Data Center,2400 East Katella Avenue,Orange,14000,2.5,2.0,Operational,2020
+San Jose Data Center,300 Holger Way,Santa Clara,100325,8.5,6.8,Operational,2020
+San Jose SJC1 Silicon Valley Data Center,400 Holger Way,Santa Clara,100325,11.0,8.8,Operational,2020
+us-sanjose-1 (Oracle),55 South Market Street,Santa Clara,20000,50.0,38.0,Operational,2020
+Los Angeles Data Center,700 Wilshire Boulevard,Los Angeles,418200,4.5,3.2,Operational,2020
+Stockton 1 (Nautilus),1002 Embarcadero,San Joaquin,13750,10.0,7.0,Operational,2021
+Prime Santa Clara - 1111 Comstock,1111 Comstock Street,Santa Clara,123000,9.0,7.0,Operational,2021
+SV1 Silicon Valley Data Center,1160 Walsh Ave,Santa Clara,160000,24.0,16.0,Operational,2021
+SVY02A - Silicon Valley Data Center,1200 Memorex Dr,Santa Clara,560440,100.0,60.0,Operational,2021
+SV1 (Silicon Valley) Data Center,1360 Kifer Road,Santa Clara,160000,21.0,16.0,Operational,2021
+SVY01A - Silicon Valley Data Center,2001 Fortune Dr,Santa Clara,140000,12.0,9.0,Operational,2021
+Santa Clara Data Center,2033 Gateway Place,Santa Clara,200000,75.0,60.0,Operational,2021
+SV1 Santa Clara Data Center,2050 Martin Avenue,Santa Clara,84000,11.5,9.0,Operational,2021
+Equinix SV11,2171 Walsh Ave,Santa Clara,141000,20.0,12.0,Operational,2021
+NTT Silicon Valley (SV1),2240 Lundy Ave,Santa Clara,160000,16.0,14.0,Operational,2021
+2305 Mission College Blvd,2305 Mission College Blvd,Santa Clara,490000,78.1,60.0,Operational,2021
+SMF2 Prime Sacramento - 2408 AK Street,2408 AK Street,Sacramento,150000,22.8,18.0,Operational,2021
+Vantage CA22,2520 Walsh Avenue,Santa Clara,240000,32.0,24.0,Operational,2021
+SCV1 Silicon Valley Data Center,2600 De La Cruz Boulevard,Santa Clara,703450,96.5,67.5,Operational,2021
+Silicon Valley SJC37 Data Center,641 Walsh Ave,Santa Clara,430000,10.0,8.0,Operational,2021
+Prime San Jose,6580 Vía del Oro,Santa Clara,80000,13.0,10.0,Operational,2021
+CA2 Santa Clara Data Center,737 Matthew Street,Santa Clara,541000,96.0,75.0,Operational,2021
+Coresite LA3 Data Center,900 North Alameda Street,Los Angeles,180000,22.5,18.0,Operational,2021
+Hayward 1 Data Center,23965 Connecticut St,Alameda,8000,1.0,0.8,Operational,2022
+Stream Data Centers (SJC02),2580 Walsh Ave,Santa Clara,145000,18.0,15.0,Operational,2022
+Palm Springs Data Center,3601 N Indian Canyon Drive,Riverside,15000,0.4,0.3,Operational,2022
+707 Wilshire Blvd Data Center,707 Wilshire Blvd,Los Angeles,1100000,1.3,1.0,Operational,2022
+LADC2 - Los Angeles Data Center,707 Wilshire Boulevard,Los Angeles,1100000,1.3,1.0,Operational,2022
+EC101 Los Angeles Data Center,711 S Hope St,Los Angeles,22000,1.3,1.0,Operational,2022
+MD-SV1,888-894 Ross Drive,Santa Clara,243990,49.0,36.0,Operational,2022
+San Diego Data Center (SND1),12270 World Trade Drive,San Diego,88000,7.5,3.2,Operational,2023
+SNA2 Irvine Data Center,17400 Von Karman Avenue,Orange,57700,10.0,8.0,Operational,2023
+Prime Los Angeles - 4701 S. Santa Fe,4701 South Santa Fe Avenue,Los Angeles,118500,15.0,12.0,Operational,2023
+China Mobile San Jose,6320 & 6340 San Ignacio Avenue,,312200,25.0,15.0,Operational,2023
+SDG1 San Diego Data Center,7014 Manya Circle,San Diego,7920,1.0,0.5,Operational,2023
+California DC (multacom),"707 Wilshire Blvd, Los Angeles",Los Angeles,30000,10.0,1.0,Operational,2023
+SND2 - Lightedge San Diego Data Center PoP,9305 Lightwave Avenue,San Diego,100000,7.6,2.9,Operational,2023
+STACK Infrastructure (SVY02),1101 Walsh Ave,Santa Clara,551216,48.0,24.0,Operational,2024
+SVY01B - Silicon Valley Data Center,2001 Fortune Dr,Santa Clara,240000,40.0,32.0,Operational,2024
+SJC02 Santa Clara Data Center,3060 Raymond Street,Santa Clara,24422,11.2,9.0,Operational,2024
+Los Angeles DC (Subrigo),624 S Grand Ave,Los Angeles,10000,48.0,1.0,Operational,2024
+Los Angeles DC (Teraswitch),"900 N Alameda St, Los Angeles",Los Angeles,14000,22.5,1.4,Operational,2024
+Prime Santa Clara - 2215 Martin,2215 Martin Avenue,Santa Clara,207000,11.2,9.0,Operational,2025
+CA3 Santa Clara Data Center,2590 Walsh Avenue,Santa Clara,486000,80.0,64.0,Operational,2025
+Santa Clara III,3075 Raymond Street,Santa Clara,486000,80.0,64.0,Operational,2025
+Stockton Data Center,3807 Coronado Avenue,San Joaquin,55601,4.5,3.4,Operational,2025
+Los Angeles DC 2 (IPTP),624 S Grand Ave,Los Angeles,664000,48.0,1.0,Operational,2025
+Equinix SV12x,123 Great Oaks Blvd,Santa Clara,82000,28.0,20.0,Operational,2026
+Prime Santa Clara,1231 Comstock Street,Santa Clara,119000,12.0,9.0,In Development,2026
+SVY06 - Silicon Valley Data Center,1849 Fortune Drive,Santa Clara,551000,99.0,36.0,Under Construction,2026
+SVY05 - Silicon Valley Data Center,2400 Ringwood Ave,Santa Clara,261000,45.5,36.0,Under Construction,2026
+SJC06 (IBM),2515 Orchard Pkwy,Santa Clara,315639,48.9,35.0,Under Construction,2026
+Novva San Francisco,400 Paul Ave,San Francisco,182000,50.0,36.0,Planned,2026
+San Francisco Data Center,400 Paul Avenue,San Francisco,182000,45.0,28.0,Planned,2026
+California DC (Crane LLC),77 Van Ness Ave,San Francisco,702114,120.0,97.0,Planned,2026
+San Jose Data Center,901 Newhall St,Santa Clara,396914,98.0,77.0,Under Review,2026
+Imperial Valley AI,2304 Clark Rd,Imperial,950000,330.0,220.0,Planned,2027
+San Jose Data Center,2820 Northwestern Parkway,Santa Clara,315639,97.8,77.0,Planned,2027
+Terra Data Center,4701 N First St,Santa Clara,295100,417.0,280.0,Planned,2027
+Ameresco NAS Lemoore,700 Avenger Ave,Kings,600000,100.0,70.0,Planned,2027
+San Jose DC (Smartcom / Microsoft),1657 Alviso-Milpitas Road,Santa Clara,396914,99.0,77.0,Under Construction,2028
+LAX2 (DigiCo),"1980 Saturn St, Monterey Park",Los Angeles,414000,50.0,30.0,Paused,2028
+SJC04 (IBM),2515 Orchard Pkwy,Santa Clara,315639,97.8,50.0,Planned,2028
+California Data Center,2640 Main Street,Santa Clara,430000,60.0,48.0,Planned,2028
+Goodman Innovation,350-370 W Trimble Rd,Santa Clara,414000,97.0,60.0,Planned,2028
+SJC8 Data Center,2520 Walsh Avenue,Santa Clara,300000,42.0,30.0,Planned,2030
+CloudHQ SJC Campus,552 Reed St,Santa Clara,300000,60.0,46.5,Planned,2030
+1977 Saturn Cata Center,1977 Saturn Street,Los Angeles,218400,56.0,33.0,Planned,2028
+SVY03A,1151 Harbor Bay Pkwy,Alameda,230000,85.0,77.0,Under Construction,2027
