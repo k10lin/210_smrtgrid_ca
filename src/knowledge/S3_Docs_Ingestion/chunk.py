@@ -10,14 +10,6 @@ class Chunk:
              trust_remote_code=True
              )
 
-    # def main(self):
-    #     cls = Classify()
-    #     cls.main()
-    #     self.build_id_map(cls.classified_elements)
-    #     self.organize_chunks(cls.classified_elements)
-    #     self.prepare_chunks_embedding()
-    #     print(self.chunks)
-
     def chunk_elements(self, elements):
         self.chunks.clear()
         self.build_id_map(elements)

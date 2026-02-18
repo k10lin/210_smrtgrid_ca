@@ -6,16 +6,6 @@ from typing import Dict
 from docling_core.types.doc import TextItem, PictureItem, TableItem
 
 class Parse():
-    #def __init__(self):
-        # self.pdf_file = ('/Users/vishnugorur/PycharmProjects/pythonProject/'
-        #                  '210_cap/src/knowledge/S3_Docs/2024-summer-loads-and-resources-assessment.pdf')
-
-    # def main(self):
-    #     root_dir = '/Users/vishnugorur/PycharmProjects/pythonProject/'
-    #     file = '210_cap/src/knowledge/S3_Docs/2024-summer-loads-and-resources-assessment.pdf'
-    #     file_path = root_dir + file
-    #     elements = self.parse_file(file_path)
-    #     print(elements)
 
     def parse_file(self,file_path):
         converter = DocumentConverter()

@@ -1,5 +1,4 @@
 import boto3
-import json
 
 class S3_Vector_Connector:
     def __init__(self):

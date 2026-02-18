@@ -5,12 +5,6 @@ class Classify:
     def __init__(self):
         self.skip_sections = {'acknowledgements', 'bibliography', 'appendix', 'references',
                               'glossary', 'abbreviations', 'index', 'table of contents', 'acronyms'}
-
-    # def main(self):
-    #     hch = hierarchy()
-    #     hch.main()
-    #     self.classify_elements(hch.reconstructed)
-
     def classify_elements(self,elements):
         classified_elements = []
         for node in elements:
