@@ -132,3 +132,6 @@ dmypy.json
 .ds_store
 **/Thumbs.db
 *Zone.Identifier
+
+#parquets
+*.parquet
