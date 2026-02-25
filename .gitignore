@@ -135,3 +135,7 @@ dmypy.json
 
 #parquets
 *.parquet*.parquet
+
+# Ignore parquet
+*.parquet
+*.parq
