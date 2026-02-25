@@ -134,4 +134,4 @@ dmypy.json
 *Zone.Identifier
 
 #parquets
-*.parquet
+*.parquet*.parquet
