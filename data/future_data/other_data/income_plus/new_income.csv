@@ -1,4 +1,4 @@
-County,Year,Population,Net Migration,Number of Households,Permits,Personal Income ($),Per Capita Personal Income (2024$),Total Taxable Sales ($),Inflation Rate (%),Unemployment Rate (%),Farm,Total Nonfarm
+County,Year,Population,Net_Migration,Number_of_Households,Permits,Personal_Income,Per_Capita_Personal_Income_Adjusted,Total_Taxable_Sales,Inflation_Rate,Unemployment_Rate,Farm,Total Nonfarm
 Alameda,2000,"1,448,768","13,570","522,128","4,054","56,279,293,000","76,068","23,760,000,000",4.5,3.6,800,"715,300"
 Alameda,2001,"1,465,564","4,547","526,059","3,249","57,736,359,000","74,148","22,760,000,000",5.4,4.8,900,"723,700"
 Alameda,2002,"1,468,468","-9,443","527,997","3,555","57,113,565,000","71,501","21,260,000,000",1.6,6.8,800,"704,600"
