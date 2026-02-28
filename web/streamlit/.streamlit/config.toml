@@ -1,0 +1,17 @@
+[theme]
+base="dark"
+
+# Interactive elements (buttons, sliders, etc.)
+primaryColor="#63B3ED"
+
+# Main app background
+backgroundColor="#1B222C"
+
+# Sidebar and widget background
+secondaryBackgroundColor="#2D3748"
+
+# All text color
+textColor="#EDF2F7"
+
+# Optional: Set the font
+font="sans serif"
