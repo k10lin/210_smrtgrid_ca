@@ -132,3 +132,4 @@ dmypy.json
 .ds_store
 **/Thumbs.db
 *Zone.Identifier
+data/data_pipeline/
