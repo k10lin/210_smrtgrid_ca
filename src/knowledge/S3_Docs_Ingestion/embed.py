@@ -1,5 +1,7 @@
 from langchain_huggingface import HuggingFaceEmbeddings
 from transformers import AutoTokenizer
+import boto3
+from boto3.dynamodb.conditions import Key
 
 class Embed:
     def __init__(self):
@@ -10,11 +12,16 @@ class Embed:
         self.base_embeddings = HuggingFaceEmbeddings(
             model_name="jinaai/jina-embeddings-v2-base-en"
         )
+        self.dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
+
+        self.text_db = None
 
     def prepare_and_embed_payloads(self,chunks,context):
         embedding_payloads = self.prepare_payloads(chunks,context)
-        vectors = self.embed_payload(embedding_payloads)
-        return vectors
+        self.store_text_db(embedding_payloads)
+        #self.verify_text_db(key)
+        #vectors = self.embed_payload(embedding_payloads)
+        return None
 
     def prepare_payloads(self, chunks,context):
         embedding_payloads = []
@@ -43,6 +50,23 @@ class Embed:
                     }
                     embedding_payloads.append(payload)
         return embedding_payloads
+
+    def store_text_db(self,payloads):
+        self.text_db = self.dynamodb.Table('Text_Chunks')
+        self.text_db.load()
+        for pld in payloads:
+            key = f"{pld['metadata']['doc_id']}_{pld['metadata']['chunk_id']}"
+            self.text_db.put_item(Item={
+                'key': key,
+                'text': pld['embedded_text'],
+            })
+        # self.text_db.put_item(Item={
+        #         'key': key,
+        #         'text': payload['embedded_text']
+        #      })
+    def verify_text_db(self,test_key):
+        print(test_key)
+        print(self.text_db.get_item(Key={'key': test_key})['Item']['text'])
 
     def embed_payload(self,embedding_payloads):
         final_payloads = []

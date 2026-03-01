@@ -42,8 +42,8 @@ class S3DocsIngestionPipeline:
 
     def main(self):
         #self.run_pipeline_phase1()
-        #self.run_pipeline_phase2()
-        self.run_pipeline_phase3()
+        self.run_pipeline_phase2()
+        #self.run_pipeline_phase3()
 
     def run_pipeline_phase1(self):
         pdf_files = self.extract_files()
