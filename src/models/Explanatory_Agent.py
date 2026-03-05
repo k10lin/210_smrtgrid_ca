@@ -1,102 +1,70 @@
+from agentic_pipeline.ToT_Treenode import Treenode
 import json
-from collections import deque
+from collections import deque, defaultdict
 from copy import deepcopy
-
-from agentic_pipeline.State import SubgraphState
+from agentic_pipeline.State import ExpSubgraphState, SubqueryBranchState
 from langchain_core.prompts import ChatPromptTemplate
 from ollama._client import Client
 from ollama._types import Options
-import re
+from openai import OpenAI
 
-class Treenode:
-    def __init__(self, feature="",feature_grp="",hypothesis="", node_type="",parent=None):
+from agentic_pipeline.ToTReasoner import ToTReasoner
+from pydantic import BaseModel
+from typing import Optional
+from openai.types.responses import ResponseTextConfigParam
 
-        self.feature = feature
-        self.feature_grp = feature_grp
-        self.hypothesis = hypothesis
-        self.parent = parent
-        self.node_type = node_type
-        self.children = []
-
-        #reasoning metadata
-        self.evidence = {}
-        self.record = {
-            "features": set(),
-            "derived_features": set(),
-            "feature_groups": set(),
-            "operators": set(),
-            "applied_operators": []
-        }
-        self.depth = 0
-        self.terminal = False
-
-    def add_child(self, child):
-        self.children.append(child)
-
-    def __repr__(self):
-        return (
-        f"Treenode(\n"
-        f"  feature={self.feature!r}\n"
-        f"  feature_grp={self.feature_grp!r}\n"
-        f"  node_type={self.node_type!r}\n"
-        f"  depth={self.depth}\n"
-        f"  terminal={self.terminal}\n"
-        f"  record={{\n"
-        f"    features={self.record['features']}\n"
-        f"    derived_features={self.record.get('derived_features', set())}\n"
-        f"    feature_groups={self.record['feature_groups']}\n"
-        f"    operators={self.record['operators']}\n"
-        f"    applied_operators={self.record.get('applied_operators', [])}\n"
-        f"  }}\n"
-        f"  evidence={self.evidence}\n"
-        f"  children={[c.feature for c in self.children]}\n"
-        f"  parent={self.parent.feature if self.parent and self.parent.feature else None}\n"        
-        f")"
-    )
-
+class QueryParams(BaseModel):
+    county: Optional[str] = None
+    start_day: Optional[int] = None
+    end_day: Optional[int] = None
+    start_month: Optional[int] = None  # 1-12, null if not specified
+    end_month: Optional[int] = None
+    start_year: Optional[int] = None
+    end_year: Optional[int] = None
+    date_is_exact: bool = False
+    date_is_relative: bool = False
 
 class Explanatory_Agent:
     def __init__(self):
-        self.taxonomy = None
+        self.feature_taxonomy = None
         self.feature_glossary = None
         self.operator_transitions = None
         self.operator_definitions = None
         self.tree_of_thoughts = []
+        self.sufficient_terminal = None
         self.client = Client()
+        self.oai_client = OpenAI()
 
-    def initialize(self) -> SubgraphState:
-        def node(state: SubgraphState):
+    def initialize(self) -> ExpSubgraphState:
+        def node(state: ExpSubgraphState):
             print("In exp agent")
+
             self.build_feature_taxonomy()
             self.build_feature_glossary()
             self.build_operator_transitions()
             self.build_operator_glossary()
-            return {
-                'reasoning': {
+
+            return {'reasoning': {
                     **state['reasoning'],
                     'thoughts': ['Initialized explanatory agent']
                 }
             } | {"control":{
-                **state['control'],
-                'next_action': 'tot_planning'
+                **state['control']
                 }
             }
-
         return node
 
     def build_feature_taxonomy(self):
-        self.taxonomy = {
+        self.feature_taxonomy = {
             "Load metrics": {
-                "daily_total_load": ["electricity_usage"],
-                "peak_load": ["electricity_usage"],
-                "load_profile": ["electricity_usage"]
+                "daily_total_load": ["total_daily_electricity_usage","pred_total_daily_electricity_usage"],
             },
             "Population and demographic": {
-                "per_capita_load": ["electricity_usage", "total_pop"]
+                "per_capita_load": ["per_capita_personal_income_adjusted", "total_pop"]
             },
             "Weather features": {
-                "heating_demand": ["hdd65"],
-                "cooling_demand": ["cdd65"],
+                "heating_demand": ["hdd65_pop"],
+                "cooling_demand": ["cdd65_pop"],
                 "avg_temperature": ["tavg_k"],
                 "min_temperature": ["tmin_k_pop"],
                 "dew_point_effect": [
@@ -104,10 +72,15 @@ class Explanatory_Agent:
                     "dpt_afternoon_k_pop",
                     "dpt_afternoon_k_mean"
                 ],
-                "wind_effect": ["wind_peak_ms_mean"]
+                "humidity_effect": ["spfh_peak_kgkg_pop"],
+                "cloud_effect": ["cloud_cover_pct_pop"],
+                "wind_effect": ["wind_low_ms_pop","wind_peak_ms_mean"]
             },
             "Infrastructure features": {
                 "utility_capacity": ["cuml_utility_cap"]
+            },
+            "EV features": {
+                "Battery metrics": ["BEV"]
             },
             "Socioeconomic features": {
                 "median_income": ["est_median_income"]
@@ -115,34 +88,101 @@ class Explanatory_Agent:
             "Document retrieval":{
                 "policy_documents":["caiso_planning_docs", "cec_policy_docs",
                                     "ev_climate_docs"]
-
+            },
+            "Temporal features": {
+                "Time units": ["date","month","hour_of_max"]
             }
         }
     def build_feature_glossary(self):
         self.feature_glossary = {
-            "electricity_usage": "Total electricity consumption for the county-day",
+            "total_daily_electricity_usage": "Actual measured electricity consumption per day per county in MWh, historical observed values only",
+            "pred_total_daily_electricity_usage": "Model-predicted electricity consumption per day per county, forecasted values for 2023 test set only",
             "total_pop": "Total county population",
-            "hdd65": "Unweighted daily Heating Degree Days - degrees below 65°F base",
-            "cdd65": "Unweighted daily Cooling Degree Days - Base 65°F",
-            "tavg_k": "Simple daily average temperature (unweighted) in Kelvin",
-            "tmin_k_pop": "Daily minimum temperature, county population-weighted",
-            "dpt_morning_k_pop": "Morning dewpoint temperature, population-weighted",
-            "dpt_afternoon_k_pop": "Afternoon dewpoint temperature, population-weighted",
-            "dpt_afternoon_k_mean": "Area Mean of afternoon dewpoint temperature",
-            "wind_peak_ms_mean": "Daily minimum wind speed, simple spatial area mean",
-            "cuml_utility_cap": "Running total utility-scale generation capacity online",
+            "hdd65_pop":(
+                            "Heating degree days at 65°F threshold, population-weighted. "
+                            "Measures cumulative cold exposure below 65°F per day. "
+                            "A proxy for extreme winter cold days, cold weather events, and heating demand intensity. "
+                            "Higher values indicate more extreme cold days. "
+                            "Synonyms: cold days, winter cold days, extreme cold events, cold weather days, heating demand days."
+                        ),
+            "cdd65_pop": (
+                            "Cooling degree days at 65°F threshold, population-weighted. "
+                            "Measures cumulative heat exposure above 65°F per day. "
+                            "A proxy for extreme summer heat days, hot weather events, and heat wave intensity. "
+                            "Higher values indicate more extreme heat days. "
+                            "Synonyms: heat days, summer heat days, extreme heat events, hot days, heat exposure."
+                        ),
+            "tavg_k": (
+                        "Daily average temperature in Kelvin, population-weighted. "
+                        "General temperature level indicator. "
+                        "Synonyms: average temperature, mean temperature, daily temperature."
+                      ),
+            "tmin_k_pop":(
+                            "Daily minimum temperature in Kelvin, population-weighted. "
+                            "Captures coldest point of the day. "
+                            "Synonyms: minimum temperature, overnight temperature, low temperature."
+                         ),
+            "dpt_morning_k_pop":(
+                                    "Morning dew point temperature in Kelvin, population-weighted. "
+                                    "Measures atmospheric moisture in the morning. "
+                                    "Synonyms: morning humidity, morning moisture, dew point morning."
+                                ),
+            "dpt_afternoon_k_pop": (
+                                        "Afternoon dew point temperature in Kelvin, population-weighted. "
+                                        "Measures atmospheric moisture in the afternoon. "
+                                        "Synonyms: afternoon humidity, afternoon moisture, dew point afternoon."
+                                    ),
+            "dpt_afternoon_k_mean": (
+                                        "Afternoon dew point temperature in Kelvin, simple spatial area mean across county. "
+                                        "Measures atmospheric moisture levels in the afternoon. "
+                                        "Synonyms: afternoon humidity, afternoon dew point, afternoon moisture, heat index proxy."
+                                    ),
+            "spfh_peak_kgkg_pop":(
+                                    "Peak daily specific humidity in kg/kg, population-weighted. "
+                                    "Measures maximum moisture content in the atmosphere per day. "
+                                    "Higher values indicate more humid conditions associated with heat stress. "
+                                    "Synonyms: peak humidity, maximum humidity, daily humidity peak, moisture peak, heat stress indicator."
+                                 ),
+            "cloud_cover_pct_pop": (
+                                        "Daily cloud cover as a percentage, population-weighted. "
+                                        "Measures fraction of sky covered by clouds per day. "
+                                        "Affects solar radiation and temperature extremes. "
+                                        "Synonyms: cloud coverage, sky cover, overcast percentage, solar obstruction."
+                                    ),
+            "wind_low_ms_pop": (
+                                    "Daily minimum wind speed in meters per second, population-weighted. "
+                                    "Captures calmest wind conditions of the day. "
+                                    "Low wind speeds associated with heat retention and poor air quality. "
+                                    "Synonyms: minimum wind speed, calm wind, low wind conditions, wind minimum."
+                                ),
+            "wind_peak_ms_mean": (
+                                    "Daily peak wind speed in meters per second, simple spatial area mean across county. "
+                                    "Captures strongest wind conditions of the day. "
+                                    "Associated with wildfire risk and grid stress events. "
+                                    "Synonyms: maximum wind speed, peak wind, wind gust, high wind conditions, wind peak."
+                                 ),
+            "cuml_utility_cap": (
+                                    "Daily cumulative utility-scale generation capacity online in MW, per county. "
+                                    "Raw daily measurement of total installed capacity at each point in time. "
+                                    "Requires time_window_filter to restrict to date range, then aggregation to summarize across the period. "
+                                    "Synonyms: utility capacity, generation capacity, installed capacity, grid capacity, power capacity."
+                                ),
+            "per_capita_personal_income_adjusted": "Median household income in the county",
             "est_median_income": "Median household income in the county",
-
             "caiso_planning_docs": "CAISO planning assumption documents covering capacity shortfall risk and grid reliability",
             "cec_policy_docs": "CEC policy documents covering county growth classifications and utility capacity",
-            "ev_climate_docs": "EV adoption and climate change impact documents covering heat events and demand projections"
+            "ev_climate_docs": "EV adoption and climate change impact documents covering heat events and demand projections",
+
+            "date": "Date of the data point",
+            "month": "Month of the data point",
+            "hour_of_max": "Hour of the day with the maximum temperature",
         }
     def build_operator_transitions(self):
         self.operator_transitions = {
             None: {"time_window_filter", "extreme_event_subset", "normalization","document_lookup","concept_retrieval"},
             "time_window_filter": {"extreme_event_subset", "aggregation"},
             "extreme_event_subset": {"aggregation"},
-            "normalization": {"aggregation"},
+            "normalization": set(),
             "aggregation": set(),
 
             "document_lookup": {"concept_retrieval"},
@@ -152,428 +192,133 @@ class Explanatory_Agent:
         self.operator_definitions = {
             "time_window_filter": "Restrict data to a specific date range",
             "aggregation": "Summarize values (sum, mean) across counties or time. Use extreme_event_subset first if query "
-                           "asks for peak, extreme, or worst-case values.",
+                           "asks for peak (peak is another word for max), extreme, or worst-case values.",
             "extreme_event_subset": "Filter to extreme events (>= 95th or 99th percentile). Use before aggregation when "
                                     "query asks for peak, worst-case, or extreme conditions.",
-            "normalization": "Scale a feature relative to population or capacity",
+            "normalization": "Compute ratio or relative metric between two features (e.g. demand / capacity, per capita)",
             "document_lookup": "Retrieve relevant document chunks from S3 Vector for a given query",
             "concept_retrieval": "Extract a specific concept, policy, or qualitative finding from retrieved chunks"
         }
-    def plan(self) -> SubgraphState:
-        def node(state: SubgraphState):
-            print("Building tot tree")
-            subquery = state["input"]["output"]["explanatory"][2][0]
-            root,feature_set = self.construct_tree(subquery)
-            prompt, schema = self.generate_pruning_prompt(subquery,feature_set)
-            feature_relevance = self.generate_scores_level_1(prompt, schema)
-            json_feature_relevance = json.loads(feature_relevance)
-            self.prune_tree_on_relevance(json_feature_relevance, root)
 
-            return state
+    def orchestrate_explanatory_tools(self):
+        def node(state: ExpSubgraphState):
+            print("Orchestrating explanatory tools", state["input"])
+            routes = []
+            for query, cls in state["input"]["new_output"]["explanatory"]:
+                if cls in ("computational", "descriptive"):
+                    routes.append({"subquery": query, "query_type": cls, "route": "ToT_planning"})
+                elif cls in ("comparative", "causal"):
+                    routes.append({"subquery": query, "query_type": cls, "route": "collect_results"})
+                elif cls == "definitional":
+                    routes.append({"subquery": query, "query_type": cls, "route": "collect_results"})
+                else:
+                    routes.append({"subquery": query, "query_type": cls, "route": "unsupported"})
+            print("Routes:", routes)
+            return {"internal_routing": routes}
         return node
 
-    def construct_tree(self, query: str):
-        self.tree_of_thoughts = []
-        added_features = set()
-        root = Treenode(hypothesis=query, parent=None)
-        self.tree_of_thoughts.append(root)
 
-        for riu, atomic_riu in self.taxonomy.items():
-            for key,values in atomic_riu.items():
-                for feature in values:
-                    if feature not in added_features:
-                        hypothesis = f"{feature} may provide evidence relevant to answering the sub-question"
-                        parent = root
-                        child = Treenode(feature=feature, feature_grp=riu, hypothesis=hypothesis, node_type="feature",parent=parent)
-                        parent.add_child(child)
-                        added_features.add(feature)
-
-        print("Root:", root.hypothesis)
-        print("Pre-pruning level 1 children:")
-        for child in root.children:
-            print("-", child.hypothesis)
-        return root,added_features
-
-    def generate_pruning_prompt(self, query,feature_set):
-        feature_records =[]
-        feature_desc_records = []
-        prompt = (
-                    "[INST]\n"
-                    "Your task is feature pruning, not reasoning.\n\n"
-                    "Determine which features are relevant for answering the query.\n"
-                    "A feature is REQUIRED only if the question cannot be answered correctly without it.\n\n"
-                    "Rules:\n"
-                    "- Output 1 if the feature is relevant.\n"
-                    "- Output 0 if the feature is irrelevant.\n"
-                    "- Do NOT infer how features will be used.\n"
-                    "- Use only the query text.\n\n"
-                    "- Select document retrieval features ONLY if the answer requires policy text, "
-                    "  planning assumptions, definitions, or qualitative judgments.\n\n"
-                    "You must return a single valid JSON object.\n"
-                    "Keys must be exactly the features names listed.\n"
-                    "Values must be integers: 0 or 1.\n"
-                    "Do not add or remove keys.\n"
-                    "Do not output any text outside the JSON.\n\n"
-                    "Features:\n{features}\n\n"
-                    "Feature definitions:\n{feature_definitions}\n\n"
-                    "Query:\n{query}\n"
-                    "[/INST]"
-                    )
-        prompt = ChatPromptTemplate.from_template(prompt)
-        def generate_schema(feature_set):
-            schema = {
-                "type": "object",
-                "properties": {
-                    feature: {"type": "integer", "enum": [0, 1]}
-                    for feature in feature_set
-                },
-                "required": list(feature_set),
-                "additionalProperties": False
-            }
-            return schema
-        for ft in feature_set:
-            feature_records.append(f"- {ft}")
-            if ft in self.feature_glossary:
-                feature_desc_records.append(f"- {ft}: {self.feature_glossary[ft]}")
-        return prompt.format(query=query, features="\n".join(feature_records),
-                             feature_definitions="\n".join(feature_desc_records)), generate_schema(feature_set)
-
-    def generate_scores_level_1(self,prompt,schema):
-        response = self.client.generate(
-            model="qwen3:4b",
-            prompt=prompt,
-            options=Options(temperature=0.05, top_p=0.95, num_predict=512),
-            think=True,
-            format=schema
-        )
-        return response.thinking.strip()
-
-    def prune_tree_on_relevance(self,json_feature_relevance, root):
-        relevant_feature_set = set()
-        for feature, relevance in json_feature_relevance.items():
-            if relevance == 1:
-                relevant_feature_set.add(feature)
-
-        pruned_children = []
-        for child in root.children:
-            if child.feature in relevant_feature_set:
-                pruned_children.append(child)
-        root.children = pruned_children
-        print("Pruned level 1 children:")
-        for child in root.children:
-            print("-", child.hypothesis)
-
-    def score(self) -> SubgraphState:
-        def node(state: SubgraphState):
-            self.traverse_expand_tree()
-            return state
-        return node
-
-    def generate_feature_eval_prompt(self, root, node):
-        feature_desc_records = []
-        prompt =  ( "[INST]"
-                    "You are an expert in public utilities.\n"
-                    "You have been provided with a query and a set of features and operators.\n"
-                    "Question: {query}\n"
-                    "Current feature being evaluated:\n"
-                    "- {current_feature}: {current_feature_description}\n\n"
-                    "Visited features:\n{features}\n\n"
-                    "Derived features from operators:\n{derived_features}\n\n"
-                    "Feature descriptions:\n{feature_description}\n\n"
-                    "Already visited feature groups: {visited_feature_groups}\n"
-                    "Do NOT suggest feature groups that are already in the visited feature groups list.\n"
-                    "Operators already applied: {applied_operators}\n\n"
-                    "Allowed feature groups: Load metrics, Weather features, Population and demographic, "
-                    "Infrastructure features, Socioeconomic features\n"
-                    "You can only use one of the following allowed operators at a time:\n"
-                    "- time_window_filter: restrict data to a specific date range\n"
-                    "- extreme_event_subset: filter rows to only extreme events (e.g.>= 95% percentile or 99% percentile)\n"
-                    "- aggregation: summarize values (sum, mean, max) across counties or time\n"
-                    "- normalization: scale a feature relative to population or capacity\n\n"
-                    "- document_lookup: retrieve relevant document chunks from S3 Vector for a given query\n"
-                    "- concept_retrieval: extract a specific concept, policy, or qualitative finding from retrieved chunks\n"
-                    "Instructions:\n"
-                    "1. Only consider the allowed feature groups and operators. Do NOT invent any new ones.\n"
-                    "2. If the current feature is directly measuring what the question asks about, "
-                    "   it is likely sufficient — focus on missing operators rather than missing features.\n"
-                    "3. Only suggest missing feature groups if they are strictly necessary to answer "
-                    "   the question, not just potentially relevant.\n"
-                    "4. Respond strictly in JSON with keys: 'sufficient', 'missing_feature_groups', 'missing_operators'. Do not add extra text or explanation.\n"
-                    "[/INST]")
-
-        prompt = ChatPromptTemplate.from_template(prompt)
-        for ft in node.record["features"]:
-            if ft in self.feature_glossary:
-                feature_desc_records.append(f"- {ft}: {self.feature_glossary[ft]}")
-            else:
-                feature_desc_records.append(f"- {ft}: derived feature")
-        filled_prompt = prompt.format(
-            query=root.hypothesis,
-            current_feature=node.feature,
-            derived_features="\n".join(f"- {f}" for f in node.record["derived_features"]) or "none",
-            current_feature_description=self.feature_glossary.get(node.feature, ""),
-            features="\n".join(f"- {f}" for f in node.record["features"]),
-            feature_description="\n".join(feature_desc_records),
-            visited_feature_groups=", ".join(node.record["feature_groups"]) or "none",
-            applied_operators=", ".join(
-                f"{op['operator']}({', '.join(op['applied_to'])}) -> {op['output']}"
-                for op in node.record.get("applied_operators", [])
-            ) or "none",
-        )
-
-        def generate_schema():
-            schema = {
-                "type": "object",
-                "properties": {
-                    "sufficient": {"type": "boolean"},
-                    "missing_feature_groups": {
-                        "type": "array",
-                        "items": {"type": "string"}
-                    },
-                    "missing_operators": {
-                        "type": "array",
-                        "items": {"type": "string"}
-                    }
-                },
-                "required": ["sufficient", "missing_feature_groups", "missing_operators"]
-            }
-            return schema
-        return filled_prompt, generate_schema()
-
-    def generate_operator_eval_prompt(self, root, node):
-        feature_desc_records = []
-        valid_next_operators = self.operator_transitions.get(node.feature, set())
-        prompt = ("[INST]"
-            "Question: {query}\n\n"
-            "Visited features:\n{features}\n\n"
-            "Feature descriptions:\n{feature_description}\n\n"
-            "Derived features from operators:\n{derived_features}\n\n"
-            "Current operator: {operator}\n"
-            "Operator definition: {operator_definition}\n\n"
-            "Operators already applied: {applied_operators}\n"
-            "Valid next operators after this one: {valid_next_operators}\n\n"
-            "Instructions:\n"
-            "1. Select the most relevant input feature(s) for this operator.\n"
-            "   ALWAYS prefer derived features over raw features when available.\n"
-            "   Current derived features: {derived_features}\n"
-            "   Use derived features as input if they exist, otherwise use raw features.\n"
-            "2. Apply the current operator to those feature(s).\n"
-            "   You are simulating the application of this operator conceptually, not on real data."
-            "   Always populate applied_operators and output_features based on the feature names alone."
-            "3. ALWAYS put the NEW derived feature name in 'output_features', not the input feature.\n"
-            "   Name the output as <operator>_<primary_feature_name> where primary_feature_name "
-            "   is ONLY the original base feature name, not the full derived feature chain.\n"
-            "   Example: aggregation applied to time_window_filter_electricity_usage\n"
-            "            -> output_features: ['aggregation_electricity_usage']\n"
-            "   WRONG: output_features: ['time_window_filter_electricity_usage']  <- this is the input, not output\n"
-            "4. Record the application in 'applied_operators' with the operator name, "
-            "   the feature(s) it was applied to, and the resulting output feature name.\n"
-            "5. Set 'sufficient' to true ONLY if the output feature directly and completely answers "
-            "   the question with no further transformation needed.\n"
-            "   Consider: does the current output IS the answer, or is it an intermediate step?\n"
-            "   - Filter operators (time_window_filter, extreme_event_subset) are always intermediate.\n"
-            "   - normalization is always intermediate.\n"
-            "   - An operator is sufficient only when its output is the final answer.\n"
-            "6. Respond strictly in JSON with keys: "
-            "'output_features', 'applied_operators', 'sufficient'.\n"
-            "No explanation or text outside the JSON."
-            "[/INST]"
-        )
-        prompt = ChatPromptTemplate.from_template(prompt)
-        for ft in node.record["features"]:
-            if ft in self.feature_glossary:
-                feature_desc_records.append(f"- {ft}: {self.feature_glossary[ft]}")
-            else:
-                feature_desc_records.append(f"- {ft}: derived feature")
-        filled_prompt = prompt.format(
-            query=root.hypothesis,
-            features="\n".join(f"- {f}" for f in node.record["features"]),
-            feature_description="\n".join(feature_desc_records),
-            derived_features="\n".join(f"- {f}" for f in node.record["derived_features"]) or "none",
-            operator=node.feature,
-            operator_definition=self.operator_definitions.get(node.feature, "No definition available"),
-            applied_operators=", ".join(
-                f"{op['operator']}({', '.join(op['applied_to'])}) -> {op['output']}"
-                for op in node.record.get("applied_operators", [])
-            ) or "none",
-            valid_next_operators=", ".join(valid_next_operators) if valid_next_operators else "none"
-        )
-        def generate_schema():
-            schema = {
-                "type": "object",
-                "properties": {
-                    "output_features": {
-                      "type": "array",
-                      "items": {"type": "string"}
-                    },
-                    "sufficient": {"type": "boolean"},
-                    "applied_operators": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "operator": {"type": "string"},
-                          "applied_to": {
-                              "type": "array",
-                              "items": {"type": "string"}
-                          },
-                          "output": {"type": "string"}
+    def get_query_params(self,query):
+        reference_date = "2024-01-01"
+        response = self.oai_client.responses.parse(
+                    model="gpt-5.2",
+                    input=[
+                        {"role": "system",
+                         "content": "Extract the county name, start date and end date."
+                                    "Treat all year ranges as inclusive on both ends."
+                                    "If no date mentioned set year fields to null."
+                                    "- If a year range is given (e.g. '2018 to 2023'), set start_year=2018, end_year=2023, date_is_exact=true"
+                                    "- If only one year is given, set both start_year and end_year to that year"
+                                    "- If relative ('last year', 'recent'), set date_is_relative=true, start_year and end_year null"
+                                    "- Treat all ranges as inclusive on both ends"
+                                    "- If no date is mentioned, set all date fields to null"
+                                    f"Reference date for relative terms: {reference_date}"},
+                        {
+                            "role": "user",
+                            "content": f"{query}",
                         },
-                        "required": ["operator", "applied_to", "output"]
-                      }
-                    }
-                  },
-                "required": ["output_features", "sufficient", "applied_operators"]
+                    ],
+                    text_format=QueryParams
+                   )
+        return response.output_parsed
+
+    def plan(self) -> ExpSubgraphState:
+        def node(state: ExpSubgraphState):
+            subquery = state["subquery"]
+            #Plan and initialize pruned tree
+            tot = ToTReasoner(
+                client=self.client,
+                feature_taxonomy=self.feature_taxonomy,
+                feature_glossary=self.feature_glossary,
+                operator_transitions=self.operator_transitions,
+                operator_definitions=self.operator_definitions
+            )
+            root,feature_set = tot.construct_tree(subquery)
+
+            prompt, schema = tot.generate_pruning_prompt(subquery,feature_set)
+            feature_relevance = tot.generate_scores_level_1(prompt, schema)
+            json_feature_relevance = json.loads(feature_relevance)
+            tot.prune_tree_on_relevance(json_feature_relevance, root)
+            #self.tot_instances[subquery] = tot
+            # Traverse and build tree
+            tot.traverse_expand_tree()
+
+            # Select best path from the terminal node
+            plan = []
+            query_params = {}
+            if tot.sufficient_terminal is not None:
+                for app_op in tot.sufficient_terminal.record["applied_operators"]:
+                    plan.append({
+                        "operator": app_op["operator"],
+                        "input_features": app_op["applied_to"],
+                        "output_feature": app_op["output"]
+                    })
+
+                query_params = self.get_query_params(subquery)
+            else:
+                print(f"No sufficient terminal found for: {subquery}")
+            return {
+                "subquery_results": [{
+                    "subquery": subquery,
+                    "query_type": state["query_type"],
+                    "subquery_plan": plan,
+                    "query_params": query_params
+                }],
+                "provenance": {
+                    "operator_trace":[{
+                        "subquery": subquery,
+                        "steps": plan
+                    }]
+                }
             }
-            return schema
-        return filled_prompt, generate_schema()
-
-    def get_parent_operator(self,node):
-        current = node.parent
-        while current:
-            if current.node_type == "operator":
-                return current.feature
-            current = current.parent
-        return None
-
-    def copy_record(self,record):
-        return {
-            "features": record["features"].copy(),
-            "derived_features": record["derived_features"].copy(),
-            "feature_groups": record["feature_groups"].copy(),
-            "operators": record["operators"].copy(),
-            "applied_operators": record["applied_operators"].copy()
-        }
-
-    def traverse_expand_tree(self):
-        root = self.tree_of_thoughts[0]
-        root.depth = 0
-        max_depth = 5
-        nodes_queue = deque([root])
-
-        while nodes_queue:
-
-            node = nodes_queue.popleft()
-            if node.terminal:
-                continue
-            print(node)
-            for child in node.children:
-                child.record = self.copy_record(node.record)
-                child.depth = node.depth + 1
-                parent_op = self.get_parent_operator(child)
-
-                if child.node_type == "feature":
-                    # Track as visited
-                    child.record["features"].add(child.feature)
-                    child.record["feature_groups"].add(child.feature_grp)
-                    feature_prompt,output_schema = self.generate_feature_eval_prompt(root, child)
-                    assessed_evidence = self.generate_score(feature_prompt,output_schema)
-
-                    # Add missing feature groups and operators to node's children
-                    existing_children = {c.feature for c in child.children}
-
-                    if assessed_evidence["missing_feature_groups"]:
-                        for missing_feature_group in assessed_evidence["missing_feature_groups"]:
-                            if missing_feature_group not in self.taxonomy:
-                                continue
-                            for features in self.taxonomy[missing_feature_group].values():
-                                for feature in features:
-                                    if feature in child.record["features"]:
-                                        continue
-                                    if feature in existing_children:
-                                        continue
-                                    child.add_child(Treenode(feature=feature, feature_grp=missing_feature_group,
-                                                             node_type="feature", parent=child))
-                                    existing_children.add(feature)
-                    if assessed_evidence["missing_operators"]:
-                        for missing_operator in assessed_evidence["missing_operators"]:
-                            if missing_operator not in child.record["operators"]:
-                                valid_operators = self.operator_transitions.get(parent_op, set())
-                                print(f"parent_op: {parent_op}, valid_operators: {valid_operators}, missing: {missing_operator}")
-
-                                if missing_operator in valid_operators:
-                                    child.add_child(
-                                        Treenode(feature=missing_operator, node_type="operator", parent=child))
-                                else:
-                                    print(f"Skipping {missing_operator} - not valid under parent_op={parent_op}")
-                else: # Child is an operator node
-
-                    child.record["operators"].add(child.feature)
-                    operator_prompt, output_schema = self.generate_operator_eval_prompt(root, child)
-                    assessed_evidence = self.generate_score(operator_prompt, output_schema)
-
-                    # normalize and track derived features
-                    valid_features = child.record["features"] | child.record["derived_features"]
-                    valid_ops = []
-                    for op in assessed_evidence["applied_operators"]:
-                        op["output"] = op["output"].replace(":", "_").replace(" ", "_").strip()
-                        op["applied_to"] = [f for f in op["applied_to"] if f in valid_features]
-                        if op["applied_to"]:
-                            valid_ops.append(op)
-                    assessed_evidence["applied_operators"] = valid_ops
-
-                    for i, feat in enumerate(assessed_evidence["output_features"]):
-                        assessed_evidence["output_features"][i] = feat.replace(":", "_").replace(" ", "_").strip()
-
-                    child.record["applied_operators"].extend(assessed_evidence["applied_operators"])
-                    for op in assessed_evidence["applied_operators"]:
-                        child.record["derived_features"].add(op["output"])
-
-                    if not assessed_evidence["sufficient"]:
-                        valid_next = self.operator_transitions.get(child.feature, set())
-                        for next_op in valid_next:
-                            if next_op not in child.record["operators"]:
-                                child.add_child(
-                                    Treenode(feature=next_op, node_type="operator", parent=child))
-                print(child.feature, assessed_evidence)
-                child.evidence = assessed_evidence
-
-                print(f"child: {child.feature}, sufficient: {child.evidence.get('sufficient')}, depth: {child.depth}")
-                if child.evidence["sufficient"]:
-                    child.terminal = True
-                    print(f"marked terminal: {child.feature}")
-                    nodes_queue.clear()  # stop BFS
-                    break
-
-                if child.depth >= max_depth:
-                    child.terminal = True
-                    print(f"marked terminal: {child.feature}")
-
-                if not child.terminal:
-                    nodes_queue.append(child)
-
-    def generate_score(self,prompt, json_schema):
-
-        response = self.client.generate(
-                        model="qwen3:4b",
-                        prompt=prompt,
-                        options=Options(temperature=0.05, top_p=0.95, num_predict=512),
-                        think=True,
-                        format=json_schema
-        )
-        json_str = response.thinking.strip()
-        parsed = json.loads(json_str)
-        return parsed
-
-    def select(self) -> str:
-        def node(state: SubgraphState):
-            # scores = state["reasoning"]["scores"]
-            # best_idx = scores.index(max(scores))
-            # selected = state["reasoning"]["candidate"][best_idx]
-            # state["reasoning"]["selected"] = selected
-            return state
         return node
 
     def route_after_selection(self) -> str:
-        def router(state: SubgraphState):
-            # selected = state["reasoning"]["selected"]
-            # if selected["approach"] == "use dynamodb":
-            #     return "DynamoDB_retrieval"
-            return "S3_retrieval"
+        def router(state: ExpSubgraphState):
+            results = state.get("subquery_results", [])
+            if not results:
+                return "S3_retrieval"
+
+            first_op = results[-1].get("subquery_plan", [{}])[0].get("operator", "")
+            if first_op in {"document_lookup", "concept_retrieval"}:
+                return "S3_retrieval"
+            else:
+                return "DynamoDB_retrieval"
 
         return router
 
-    def exp_internal_synthesize(self):
-        def node(state: SubgraphState):
+    def structured_operations(self):
+        def node(state: ExpSubgraphState):
+            return state
+        return node
+
+    def structured_to_unstructured(self):
+        def node(state: ExpSubgraphState):
+
+            return "internal_synthesis"
+        return node
+
+    def exp_internal_synthesis(self):
+        def node(state: ExpSubgraphState):
             return state
         return node

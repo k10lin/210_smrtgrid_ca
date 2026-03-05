@@ -1,35 +1,47 @@
 from typing_extensions import TypedDict, List, Dict
 from typing import Annotated
 from operator import add
+from agentic_pipeline.ToT_Treenode import Treenode
 
-class InputState:
+
+class InputState(TypedDict):
     query: str
 
-class InternalState:
-    state: dict
+class InternalState(TypedDict):
+    subgraph_output: dict
 
-class OutputState:
+class OutputState(TypedDict):
     answer: str
 
 class DecomposedState(TypedDict):
     input: InputState
-    output: InternalState
+    new_output: dict
+
+class SubqueryBranchState(TypedDict, total=False):
+    subquery: str
+    query_type: str
+    tree: Annotated[list[Treenode],add]
+    plan: Annotated[list[dict],add]
+    result: dict
 
 class ControlState(TypedDict,total=False):
-    step: int
-    max_steps: int
-    next_action: str
-    terminate: bool
-    confidence: float
+    unsupported: bool
 
 class ReasoningState(TypedDict,total=False):
-    thoughts: Annotated[list[str],add]
-    candidates: Annotated[list[dict],add]
-    scores: Annotated[list[float],add]
-    selected: dict
+    deduplicated_plan: dict
+
+def merge_dicts(a: dict, b: dict) -> dict:
+   merged_dict = dict(a)
+   for key, value in b.items():
+       if key in merged_dict and isinstance(merged_dict[key], list) and isinstance(value, list):
+           merged_dict[key] = merged_dict[key] + value
+       else:
+           merged_dict[key] = [value]
+   return merged_dict
 
 class ToolState(TypedDict,total=False):
     tools_called: Annotated[list[str],add]
+    operators_called: Annotated[list[str],add]
     tool_results: dict
     tool_errors: Annotated[list[str],add]
 
@@ -37,27 +49,32 @@ class ProvenanceState(TypedDict,total=False):
     sources: Annotated[list[str],add]
     citations: Annotated[list[str],add]
     assumptions: Annotated[list[str],add]
+    operator_trace: Annotated[list[dict], add]
 
-class SubgraphState(TypedDict):
+class ExpSubgraphState(TypedDict,total=False):
     input: DecomposedState
     internal_output: InternalState
-    control: ControlState
-    reasoning: ReasoningState
-    tools: ToolState
-    provenance: ProvenanceState
+    internal_routing : Annotated[list[dict],add]
+    control: Annotated[ControlState,merge_dicts]
+    reasoning: Annotated[ReasoningState,merge_dicts]
+    tools: Annotated[ToolState,merge_dicts]
+    provenance: Annotated[ProvenanceState,merge_dicts]
+    subquery_results: Annotated[list[dict],add]
+    #subquery_branches
+    subquery: str
+    query_type: str
+    subquery_plan: Annotated[list[dict],add]
+    result: dict
 
-class ParentState(TypedDict):
+class PredSubgraphState(TypedDict,total=False):
+    input: DecomposedState
+    internal_routing : Annotated[list[dict],add]
+    internal_output: InternalState
+
+class ParentState(TypedDict,total=False):
     input: InputState
     decomposed_input: DecomposedState
     routing: dict
-    explanatory: SubgraphState
-    predictive: SubgraphState
-    output: OutputState
-
-class InternalSynthesisState(TypedDict):
-    input: InternalState
-    output: InternalState
-
-class ExternalSynthesisState(TypedDict):
-    input: InternalState
+    explanatory: ExpSubgraphState
+    predictive: PredSubgraphState
     output: OutputState

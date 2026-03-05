@@ -1,7 +1,7 @@
 from langgraph.graph import START, END
 from transformers.commands.serving import ToolState
 from typing_extensions import TypedDict
-
+from langgraph.types import Send
 from langgraph.graph import StateGraph
 from agentic_pipeline.Orchestrator_Module import Orchestrator_Module
 from agentic_pipeline.Query_Decomposition import Query_Decomposition
@@ -9,8 +9,11 @@ from agentic_pipeline.DynamoDB_Tools import DynamoDB_Tools
 from agentic_pipeline.S3_Vector_Retrieval import S3_Vector_Retrieval_Reranker
 from models.Explanatory_Agent import Explanatory_Agent
 from models.Predictive_Agent import Predictive_Agent
-from agentic_pipeline.Output_Reasoning import Output_Reasoning
-from agentic_pipeline.State import ParentState, SubgraphState, InputState, OutputState
+from agentic_pipeline.Output_Generation import Output_Generation
+from agentic_pipeline.State import ParentState, OutputState, ExpSubgraphState, \
+    PredSubgraphState, SubqueryBranchState
+
+import importlib.metadata
 
 class Agentic_Backbone:
     def __init__(self, query_module, orchestrator_module, dynamo_tools_module, s3_module,
@@ -33,77 +36,140 @@ class Agentic_Backbone:
         self.parent_build_graph(exp_subgraph,pred_subgraph)
         self.run()
 
+    # def merge_dicts(self,a: dict, b: dict) -> dict:
+    #     return {**a, **b}
     def build_exp_subgraph(self):
-        def entry_node(state: SubgraphState):
+        def entry_node(state: ExpSubgraphState):
+            query = state["input"]["input"]
+            decomposed_queries = state["input"]["new_output"]
+            return self.make_exp_subgraph(query, decomposed_queries)
+
+        def explanatory_tools_adapter(state: ExpSubgraphState):
+            paths = []
+            for route_dict in state["internal_routing"]:
+                if route_dict['route'] != "unsupported":
+                    paths.append(Send(route_dict['route'], {
+                        "subquery": route_dict["subquery"],
+                        "query_type": route_dict["query_type"],
+                    }))
+
+            return paths if paths else [Send("unsupported", state)]
+
+        def collect_results(state: ExpSubgraphState):
+            if state.get("subquery_results"):
+                return {}
+
             return {
-                "input": state.get("input", {"input": {}, "output": {"state": {}}}),
-                "internal_output": state.get("internal_output", {"state": {}}),
-                "control": state.get("control", {
-                    "step": 0, "max_steps": 5, "next_action": "", "terminate": False, "confidence": 0.0
-                }),
-                "reasoning": state.get("reasoning", {
-                    "thoughts": [], "candidates": [], "scores": [], "selected": {}
-                }),
-                "tools": state.get("tools", {
-                    "tools_called": [], "tool_results": {}, "tool_errors": []
-                }),
-                "provenance": state.get("provenance", {
-                    "sources": [], "citations": [], "assumptions": []
-                })
+                "subquery_results": [{
+                    "subquery": state["subquery"],
+                    "query_type": state["query_type"],
+                    "plan": state.get("plan",[{'operator':'document_lookup'}]),
+                }],
             }
 
-        exp_subgraph_builder = StateGraph(SubgraphState)
+        def barrier(state: ExpSubgraphState):
+            subq_res = state.get("subquery_results", [])
+            seen_features = set()
+            deduplicated_steps = []
+
+            for result in subq_res:
+                for step in result.get("subquery_plan", []):
+                    input_feature = step.get("input_feature", "")
+                    base_features = []
+                    for base_feature in input_feature:
+                        base_name = base_feature
+                        for op in ["time_window_filter_", "extreme_event_subset_",
+                           "aggregation_", "normalization_"]:
+                            base_name = base_name.replace(op, "")
+                        base_features.append(base_name)
+
+                    for base in base_features:
+                        if base not in seen_features:
+                            seen_features.add(base)
+                            deduplicated_steps.append({
+                                "base_feature": base,
+                                "full_plan_step": step,
+                                "subquery": result["subquery"]
+                            })
+
+            return {
+                "reasoning":{
+                    "deduplicated_plan": {
+                        "features_to_retrieve": list(seen_features),
+                        "deduplicated_steps": deduplicated_steps,
+                    }
+                }
+            }
+
+        def passthrough(state: ExpSubgraphState):
+            return {}
+
+        exp_subgraph_builder = StateGraph(ExpSubgraphState)
         exp_subgraph_builder.add_node("entry", entry_node)
         exp_subgraph_builder.add_edge(START, "entry")
         exp_subgraph_builder.add_node("explanatory_agent",self.exp_agent_module.initialize())
         exp_subgraph_builder.add_edge("entry", "explanatory_agent")
-        #exp_subgraph_builder.add_conditional_edges("internal_router",self.orchestrator_module.orchestrate_explanatory_tools())
+        exp_subgraph_builder.add_node("internal_router",self.exp_agent_module.orchestrate_explanatory_tools())
         exp_subgraph_builder.add_node("ToT_planning",self.exp_agent_module.plan())
-        exp_subgraph_builder.add_node("ToT_scoring",self.exp_agent_module.score())
-        exp_subgraph_builder.add_node("ToT_selection",self.exp_agent_module.select())
-        exp_subgraph_builder.add_edge("explanatory_agent","ToT_planning")
-        exp_subgraph_builder.add_edge("ToT_planning","ToT_scoring")
-        exp_subgraph_builder.add_edge("ToT_scoring","ToT_selection")
+        exp_subgraph_builder.add_node("collect_results",collect_results)
+
+        exp_subgraph_builder.add_edge("explanatory_agent","internal_router")
+        exp_subgraph_builder.add_conditional_edges(
+            "internal_router",
+            explanatory_tools_adapter,
+            ["ToT_planning", "collect_results"]
+        )
+
+        exp_subgraph_builder.add_node("barrier",barrier)
+        exp_subgraph_builder.add_node("action_router",passthrough)
+        exp_subgraph_builder.add_edge("ToT_planning","collect_results")
+        exp_subgraph_builder.add_edge("collect_results", "barrier")
+        exp_subgraph_builder.add_edge("barrier", "action_router")
+
         exp_subgraph_builder.add_node("DynamoDB_retrieval",self.dynamo_tools_module.orchestrate_retrieval())
         exp_subgraph_builder.add_node("S3_retrieval",self.s3_module.orchestrate_retrieval())
-        exp_subgraph_builder.add_conditional_edges("ToT_selection", self.exp_agent_module.route_after_selection())
-        exp_subgraph_builder.add_node("internal_synthesis",self.synthesizer.internal_synthesis())
-        exp_subgraph_builder.add_edge("DynamoDB_retrieval", "internal_synthesis")
+        exp_subgraph_builder.add_conditional_edges(
+            "action_router",
+            self.exp_agent_module.route_after_selection(),
+            {
+                "DynamoDB_retrieval": "DynamoDB_retrieval",
+                "S3_retrieval": "S3_retrieval"
+            }
+        )
+        exp_subgraph_builder.add_node("structured_operations",self.exp_agent_module.structured_operations())
+        # exp_subgraph_builder.add_conditional_edges(
+        #     "structured_operations",
+        #     self.exp_agent_module.structured_to_unstructured(),
+        #     {
+        #         "S3_retrieval": "S3_retrieval",
+        #         "internal_synthesis": "internal_synthesis",
+        #     }
+        # )
+        exp_subgraph_builder.add_edge("DynamoDB_retrieval", "structured_operations")
+        exp_subgraph_builder.add_edge("structured_operations", "internal_synthesis")
+
+        exp_subgraph_builder.add_node("internal_synthesis", self.exp_agent_module.exp_internal_synthesis())
         exp_subgraph_builder.add_edge("S3_retrieval", "internal_synthesis")
-        exp_subgraph_builder.add_edge("internal_synthesis",END)
+        exp_subgraph_builder.add_edge("internal_synthesis", END)
+
         exp_subgraph = exp_subgraph_builder.compile()
         return exp_subgraph
 
     def build_pred_subgraph(self):
-        def entry_node(state: SubgraphState):
-            return {
-                "input": state.get("input", {"input": {}, "output": {"state": {}}}),
-                "internal_output": state.get("internal_output", {"state": {}}),
-                "control": state.get("control", {
-                    "step": 0, "max_steps": 3, "next_action": "", "terminate": False, "confidence": 0.0
-                }),
-                "reasoning": state.get("reasoning", {
-                    "thoughts": [], "candidates": [], "scores": [], "selected": {}
-                }),
-                "tools": state.get("tools", {
-                    "tools_called": [], "tool_results": {}, "tool_errors": []
-                }),
-                "provenance": state.get("provenance", {
-                    "sources": [], "citations": [], "assumptions": []
-                }),
-            }
+        def entry_node(state: PredSubgraphState):
+            query = state["input"]["input"]
+            decomposed_queries = state["input"]["new_output"]
+            return self.make_pred_subgraph(query, decomposed_queries)
 
-        pred_subgraph_builder = StateGraph(SubgraphState)
+        pred_subgraph_builder = StateGraph(PredSubgraphState)
         pred_subgraph_builder.add_node("entry", entry_node)
         pred_subgraph_builder.add_edge(START, "entry")
         pred_subgraph_builder.add_node("predictive_agent", self.pred_agent_module.initialize())
         pred_subgraph_builder.add_edge("entry", "predictive_agent")
-        pred_subgraph_builder.add_node("Short_term_forecast", self.pred_agent_module.short_forecast())
         pred_subgraph_builder.add_node("Long_term_forecast", self.pred_agent_module.long_forecast())
         pred_subgraph_builder.add_node("Simulation_forecast", self.pred_agent_module.simulate())
         pred_subgraph_builder.add_conditional_edges("predictive_agent",self.orchestrator_module.orchestrate_predictive_tools())
-        pred_subgraph_builder.add_node("internal_synthesis", self.synthesizer.internal_synthesis())
-        pred_subgraph_builder.add_edge("Short_term_forecast", "internal_synthesis")
+        pred_subgraph_builder.add_node("internal_synthesis", self.pred_agent_module.pred_internal_synthesis())
         pred_subgraph_builder.add_edge("Long_term_forecast", "internal_synthesis")
         pred_subgraph_builder.add_edge("Simulation_forecast", "internal_synthesis")
         pred_subgraph_builder.add_edge("internal_synthesis", END)
@@ -141,60 +207,82 @@ class Agentic_Backbone:
 
     def parent_child_subgraph_connector(self,subgraph,output_key):
         def node(state: ParentState):
-            response = subgraph.invoke({"input": state["decomposed_input"]})
+            decomposed_input = state["decomposed_input"]
+            subgraph_state = {
+                "input": {
+                    "input": decomposed_input["input"],
+                    "new_output": decomposed_input["new_output"]
+                }
+            }
+            response = subgraph.invoke(subgraph_state)
             return {
                 output_key: response["internal_output"]
             }
 
         return node
 
-    def initialize_state(self,query: str) -> ParentState:
+    def initialize_state(self,query: str, decomposed_queries) -> ParentState:
         return {
             "input": {"query": query},
             "decomposed_input": {
-                "input": query,
-                "output": {}
+                "input": {
+                    "query": query,
+                },
+                "new_output": {
+                    "state": {},
+                }
             },
             "routing": {},
-            "explanatory": self.make_subgraph(query, max_steps=5),
-            "predictive": self.make_subgraph(query, max_steps=3),
+            "explanatory": self.make_exp_subgraph(query,decomposed_queries),
+            "predictive": self.make_pred_subgraph(query,decomposed_queries),
             "output": {"answer": ""}
         }
 
-    def make_subgraph(self,query, max_steps: int) -> SubgraphState:
+    def make_exp_subgraph(self,query,decomposed_queries) -> ExpSubgraphState:
         return {
             "input": {
-                "input": query,  # original query copy
-                "output": {}  # internal decomposition / placeholder
+                "input": query,
+                "new_output": decomposed_queries
             },
-            "internal_output": {},
+            "internal_routing": [],
+            "internal_output": {
+                "subgraph_output": {}
+            },
             "control": {
-                "step": 0,
-                "max_steps": max_steps,
-                "next_action": "",
-                "terminate": False,
-                "confidence": 0.0
+                "unsupported": False
             },
             "reasoning": {
-                "thoughts": [],
-                "candidates": [],
-                "scores": [],
-                "selected": {}
+                "deduplicated_plan": {}
             },
             "tools": {
                 "tools_called": [],
                 "tool_results": {},
-                "tool_errors": []
+                "tool_errors": [],
             },
             "provenance": {
                 "sources": [],
                 "citations": [],
-                "assumptions": []
+                "assumptions": [],
+                "operator_trace": []
+            },
+            "subquery_results":[],
+            "subquery": "",
+            "query_type": "",
+        }
+    def make_pred_subgraph(self,query,decomposed_queries) -> PredSubgraphState:
+        return {
+            "input": {
+                "input": query,
+                "new_output":decomposed_queries
+            },
+            "internal_routing":[],
+            "internal_output": {
+                "subgraph_output": {}
             }
         }
     def reset_state(self):
         def node(state: ParentState):
-            new_state = self.initialize_state(state["input"]["query"])
+            new_state = self.initialize_state(state["input"]["query"],decomposed_queries={})
             state.update(new_state)
             return state
         return node
@@ -202,12 +290,33 @@ class Agentic_Backbone:
     def run(self):
         # initial_state = self.initialize_state("Compare the total load in San Mateo county on January 1, 2023 with the load "
         #                                       "in Alameda county on the same day. What would happen if the temperature range was 10% wider that day?")
-        #initial_state = self.initialize_state("How did CAISO improve their summer assessment modeling and what is their methodology to calculate planning reserve margin? ")
-        initial_state = self.initialize_state("For high-growth counties in California from 2018 to 2023, how would the peak "
-                                              "electricity demand relative to existing cumulative utility capacity have "
-                                              "changed if there was an 10% increase in extreme summer heat days over the "
-                                              "same timeframe. Which of those counties faced the highest near-term risk "
-                                              "of capacity shortfall under CAISO planning assumptions?")
+        # initial_state = self.initialize_state("How did CAISO improve their summer assessment modeling and what is their methodology to calculate planning reserve margin? ")
+        # ===== Question 1 =====
+
+        # ===== Question 2 =====
+
+        # ===== Question 3 (Compound example with pure computation)=====
+        # initial_state = self.initialize_state(
+        #     "For San Francisco county and Los Angeles county from 2018 to 2023, how would the peak "
+        #     "electricity demand relative to existing cumulative utility capacity have "
+        #     "changed if there was an 10% increase in extreme summer heat days over the "
+        #     "same timeframe.", decomposed_queries={})
+        # ===== Question 4 (Compound example with pure computation + 1 s3 retrieval)=====
+        initial_state = self.initialize_state(
+            "For San Francisco county and Los Angeles county from 2018 to 2023, how would the peak "
+            "electricity demand relative to existing cumulative utility capacity have "
+            "changed if there was an 10% increase in extreme summer heat days over the "
+            "same timeframe. What has been the effect of EV vehicles on load forecasting in recent times?", decomposed_queries={})
+        # ===== Question 5 (Most complex example) =====
+        # initial_state = self.initialize_state(
+        #     "For high-growth counties in California such as San Francisco and Los Angeles from 2018 to 2023, how would the peak "
+        #     "electricity demand relative to existing cumulative utility capacity have "
+        #     "changed if there was an 10% increase in extreme summer heat days over the "
+        #     "same timeframe. What was the forecasted value for the daily electricity usage "
+        #     "on March 1, 2023 and what will it be in 2033?"
+        #     "Based on CAISO planning assumptions which counties are at risk "
+        #     "of capacity shortfall?",decomposed_queries={})
+
         self.graph = self.graph_builder.compile()
         png_bytes = self.graph.get_graph().draw_mermaid_png()
 
@@ -224,7 +333,7 @@ if __name__ == "__main__":
     s3 = S3_Vector_Retrieval_Reranker()
     exp_agent = Explanatory_Agent()
     pred_agent = Predictive_Agent()
-    output = Output_Reasoning()
+    output = Output_Generation()
     e2e_pipeline = Agentic_Backbone(qd, orchestrator, dynamo, s3,
                                     exp_agent, pred_agent, output)
     e2e_pipeline.main()

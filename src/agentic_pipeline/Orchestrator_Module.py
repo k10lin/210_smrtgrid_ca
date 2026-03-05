@@ -1,4 +1,4 @@
-from agentic_pipeline.State import SubgraphState, ParentState
+from agentic_pipeline.State import PredSubgraphState, ParentState
 
 
 class Orchestrator_Module:
@@ -6,8 +6,9 @@ class Orchestrator_Module:
         pass
     def orchestrator(self):
         def node(state: ParentState):
-            has_explanatory = bool(state["decomposed_input"]["output"].get("explanatory"))
-            has_predictive = bool(state["decomposed_input"]["output"].get("predictive"))
+            print("Full state at orchestrator:", state)
+            has_explanatory = bool(state["decomposed_input"]["new_output"].get("explanatory"))
+            has_predictive = bool(state["decomposed_input"]["new_output"].get("predictive"))
 
             return {
                 "routing": {
@@ -17,7 +18,7 @@ class Orchestrator_Module:
             }
         return node
 
-    def orchestrate_agents(self) -> SubgraphState:
+    def orchestrate_agents(self):
         def node(state: ParentState):
 
             if state["routing"]["run_explanatory"]:
@@ -32,14 +33,8 @@ class Orchestrator_Module:
             return "synthesizer_node"
         return node
 
-    def orchestrate_explanatory_tools(self):
-        def node(state: SubgraphState):
-            if state["input"]["explanatory"] == "Definitional":
-                return "S3_retrieval"
-            return
-
     def orchestrate_predictive_tools(self):
-        def node(state: SubgraphState):
+        def node(state: PredSubgraphState):
             # query = state["input"]["input"]["state"].lower()
             #
             # # Default decision logic (very conservative)
