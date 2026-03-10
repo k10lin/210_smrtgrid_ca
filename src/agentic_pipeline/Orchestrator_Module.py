@@ -20,7 +20,6 @@ class Orchestrator_Module:
 
     def orchestrate_agents(self):
         def node(state: ParentState):
-
             if state["routing"]["run_explanatory"]:
                 return "explanatory_agent"
             return "predictive_agent"

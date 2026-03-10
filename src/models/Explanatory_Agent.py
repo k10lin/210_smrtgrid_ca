@@ -1,3 +1,9 @@
+import calendar
+from datetime import datetime
+from datetime import date
+
+import pandas as pd
+
 from agentic_pipeline.ToT_Treenode import Treenode
 import json
 from collections import deque, defaultdict
@@ -9,9 +15,13 @@ from ollama._types import Options
 from openai import OpenAI
 
 from agentic_pipeline.ToTReasoner import ToTReasoner
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from typing import Optional
 from openai.types.responses import ResponseTextConfigParam
+from agentic_pipeline.DynamoDB_Tools import DynamoDB_Retrieval_Tool
+from agentic_pipeline.Agentic_RAG_Utils import get_base_feature
+
+from pydantic import create_model
 
 class QueryParams(BaseModel):
     county: Optional[str] = None
@@ -23,6 +33,9 @@ class QueryParams(BaseModel):
     end_year: Optional[int] = None
     date_is_exact: bool = False
     date_is_relative: bool = False
+    @field_validator('start_year', 'end_year', mode='before')
+    def cast_to_int(cls, v):
+        return int(v) if v is not None else None
 
 class Explanatory_Agent:
     def __init__(self):
@@ -34,6 +47,7 @@ class Explanatory_Agent:
         self.sufficient_terminal = None
         self.client = Client()
         self.oai_client = OpenAI()
+        self.dynamo_tool = DynamoDB_Retrieval_Tool()
 
     def initialize(self) -> ExpSubgraphState:
         def node(state: ExpSubgraphState):
@@ -95,8 +109,8 @@ class Explanatory_Agent:
         }
     def build_feature_glossary(self):
         self.feature_glossary = {
-            "total_daily_electricity_usage": "Actual measured electricity consumption per day per county in MWh, historical observed values only",
-            "pred_total_daily_electricity_usage": "Model-predicted electricity consumption per day per county, forecasted values for 2023 test set only",
+            "total_daily_electricity_usage": "Actual measured electricity consumption PER day per county in MWh, historical observed values only. Still can be aggregated over timeframes.",
+            "pred_total_daily_electricity_usage": "Model-predicted electricity consumption per day per county, forecasted values for 2023 only. Still can be aggregated over timeframes.",
             "total_pop": "Total county population",
             "hdd65_pop":(
                             "Heating degree days at 65°F threshold, population-weighted. "
@@ -163,12 +177,13 @@ class Explanatory_Agent:
                                  ),
             "cuml_utility_cap": (
                                     "Daily cumulative utility-scale generation capacity online in MW, per county. "
-                                    "Raw daily measurement of total installed capacity at each point in time. "
+                                    "Raw daily measurement of total installed capacity at each point in time. It still needs to be aggregated over the specified time period."
                                     "Requires time_window_filter to restrict to date range, then aggregation to summarize across the period. "
                                     "Synonyms: utility capacity, generation capacity, installed capacity, grid capacity, power capacity."
                                 ),
-            "per_capita_personal_income_adjusted": "Median household income in the county",
+            "per_capita_personal_income_adjusted": "household income in the county adjusted for county population",
             "est_median_income": "Median household income in the county",
+            "BEV": "Registered BEV population in the county",
             "caiso_planning_docs": "CAISO planning assumption documents covering capacity shortfall risk and grid reliability",
             "cec_policy_docs": "CEC policy documents covering county growth classifications and utility capacity",
             "ev_climate_docs": "EV adoption and climate change impact documents covering heat events and demand projections",
@@ -179,25 +194,37 @@ class Explanatory_Agent:
         }
     def build_operator_transitions(self):
         self.operator_transitions = {
-            None: {"time_window_filter", "extreme_event_subset", "normalization","document_lookup","concept_retrieval"},
+            None: {"time_window_filter", "extreme_event_subset","document_lookup","concept_retrieval","data_retrieval"},
             "time_window_filter": {"extreme_event_subset", "aggregation"},
             "extreme_event_subset": {"aggregation"},
             "normalization": set(),
-            "aggregation": set(),
-
+            "aggregation": {"normalization"},
+            #"data_retrieval":set(),
             "document_lookup": {"concept_retrieval"},
             "concept_retrieval": {"aggregation"}
         }
     def build_operator_glossary(self):
         self.operator_definitions = {
-            "time_window_filter": "Restrict data to a specific date range",
-            "aggregation": "Summarize values (sum, mean) across counties or time. Use extreme_event_subset first if query "
-                           "asks for peak (peak is another word for max), extreme, or worst-case values.",
-            "extreme_event_subset": "Filter to extreme events (>= 95th or 99th percentile). Use before aggregation when "
-                                    "query asks for peak, worst-case, or extreme conditions.",
-            "normalization": "Compute ratio or relative metric between two features (e.g. demand / capacity, per capita)",
-            "document_lookup": "Retrieve relevant document chunks from S3 Vector for a given query",
-            "concept_retrieval": "Extract a specific concept, policy, or qualitative finding from retrieved chunks"
+                "time_window_filter": "Retrieve rows for specified counties and date range",
+                "extreme_event_subset": "- extreme_event_subset: filter rows to extreme events (95th percentile). "
+                                        "No metric needed — always filters at 95th percentile threshold.\n"
+                                        "This is for retrieving multiple values not just one",
+                "aggregation": """
+                                Summarize values across time or counties.
+                            
+                                Parameters:
+                                - metric: one of [sum, mean, max, min]
+                                - group_by: optional grouping dimension
+                            
+                                Use:
+                                - max for peak, highest, worst-case
+                                - mean for average, typical
+                                - sum for total
+                                - min for lowest
+                                """,
+                "normalization": "Compute ratio or relative metric between two features (e.g. demand/capacity)",
+                "document_lookup": "Retrieve relevant document chunks from vector store",
+                "concept_retrieval": "Extract policy insights or qualitative findings from retrieved documents"
         }
 
     def orchestrate_explanatory_tools(self):
@@ -205,18 +232,28 @@ class Explanatory_Agent:
             print("Orchestrating explanatory tools", state["input"])
             routes = []
             for query, cls in state["input"]["new_output"]["explanatory"]:
-                if cls in ("computational", "descriptive"):
-                    routes.append({"subquery": query, "query_type": cls, "route": "ToT_planning"})
-                elif cls in ("comparative", "causal"):
-                    routes.append({"subquery": query, "query_type": cls, "route": "collect_results"})
-                elif cls == "definitional":
-                    routes.append({"subquery": query, "query_type": cls, "route": "collect_results"})
+                cls_lower = cls.lower()
+                if cls_lower in ("retrieval", "computational"):
+                    routes.append({"subquery": query, "query_type": cls_lower, "route": "ToT_planning"})
+                elif cls_lower in ("qualitative_causal", "causal", "descriptive", "definitional"):
+                    routes.append({"subquery": query, "query_type": cls_lower, "route": "collect_results"})
+                elif cls_lower == "quantitative_causal":
+                    routes.append({"subquery": query, "query_type": cls_lower, "route": "unsupported"})
+                elif cls_lower == "counterfactual":
+                    routes.append({"subquery": query, "query_type": cls_lower, "route": "unsupported"})
                 else:
-                    routes.append({"subquery": query, "query_type": cls, "route": "unsupported"})
+                    routes.append({"subquery": query, "query_type": cls_lower, "route": "unsupported"})
             print("Routes:", routes)
-            return {"internal_routing": routes}
+            valid_routes = [r for r in routes if r["route"] != "unsupported"]
+            return {
+                "internal_routing": routes,
+                "expected_subquery_count": len(valid_routes)
+            }
         return node
 
+    def build_pruning_schema(self, features: list) -> type:
+        fields = {f: (int, ...) for f in features}
+        return create_model("FeaturePruningOutput", **fields)
 
     def get_query_params(self,query):
         reference_date = "2024-01-01"
@@ -238,6 +275,7 @@ class Explanatory_Agent:
                             "content": f"{query}",
                         },
                     ],
+                    temperature=0.1,
                     text_format=QueryParams
                    )
         return response.output_parsed
@@ -245,6 +283,16 @@ class Explanatory_Agent:
     def plan(self) -> ExpSubgraphState:
         def node(state: ExpSubgraphState):
             subquery = state["subquery"]
+            query_type = state["query_type"]
+            if query_type not in {"computational", "retrieval"}:
+                return {
+                    "subquery_results": [{
+                        "subquery": subquery,
+                        "query_type": state["query_type"],
+                        "subquery_plan": [{"operator": "document_lookup"}],
+                        "query_params": {}
+                    }]
+                }
             #Plan and initialize pruned tree
             tot = ToTReasoner(
                 client=self.client,
@@ -254,12 +302,11 @@ class Explanatory_Agent:
                 operator_definitions=self.operator_definitions
             )
             root,feature_set = tot.construct_tree(subquery)
-
-            prompt, schema = tot.generate_pruning_prompt(subquery,feature_set)
-            feature_relevance = tot.generate_scores_level_1(prompt, schema)
-            json_feature_relevance = json.loads(feature_relevance)
-            tot.prune_tree_on_relevance(json_feature_relevance, root)
-            #self.tot_instances[subquery] = tot
+            schema = self.build_pruning_schema(list(self.feature_glossary.keys()))
+            sys_prompt,user_prompt = tot.generate_pruning_prompt(subquery,feature_set)
+            feature_relevance = tot.generate_scores_level_1(sys_prompt,user_prompt, schema)
+            #json_feature_relevance = json.loads(feature_relevance)
+            tot.prune_tree_on_relevance(feature_relevance, root)
             # Traverse and build tree
             tot.traverse_expand_tree()
 
@@ -271,7 +318,9 @@ class Explanatory_Agent:
                     plan.append({
                         "operator": app_op["operator"],
                         "input_features": app_op["applied_to"],
-                        "output_feature": app_op["output"]
+                        "output_feature": app_op["output"],
+                        "agg_metric": app_op.get("agg_metric"),
+                        "extreme_metric": app_op.get("extreme_metric")
                     })
 
                 query_params = self.get_query_params(subquery)
@@ -295,30 +344,159 @@ class Explanatory_Agent:
 
     def route_after_selection(self) -> str:
         def router(state: ExpSubgraphState):
+            print("In action router: ", state.get("reasoning"))
             results = state.get("subquery_results", [])
-            if not results:
-                return "S3_retrieval"
 
-            first_op = results[-1].get("subquery_plan", [{}])[0].get("operator", "")
-            if first_op in {"document_lookup", "concept_retrieval"}:
-                return "S3_retrieval"
-            else:
+            needs_db = any(
+                any(step["operator"] != "document_lookup"
+                    for step in sub_req.get("subquery_plan", []))
+                for sub_req in results
+            )
+            needs_s3 = any(
+                any(step["operator"] == "document_lookup"
+                    for step in sub_req.get("subquery_plan", []))
+                for sub_req in results
+            )
+            if needs_db and needs_s3:
+                return "both"
+            elif needs_db:
                 return "DynamoDB_retrieval"
+            else:
+                return "S3_retrieval"
 
         return router
 
     def structured_operations(self):
         def node(state: ExpSubgraphState):
-            return state
+            print("In structured operations")
+            sub_res = state.get("subquery_results", [])
+            results = {}
+
+            for result in sub_res:
+                if result["query_type"] not in {"computational", "retrieval"}:
+                    continue
+                subquery = result["subquery"]
+                params = result["query_params"]
+                if isinstance(params, dict):
+                    params = QueryParams(**params)
+                plan = result["subquery_plan"]
+
+                data = None
+                start_date, end_date = self.build_date_range(params)
+                for step in plan:
+                    operator = step["operator"]
+                    if operator == "time_window_filter":
+                        county_name = params.county.replace(' County', '').strip()
+
+                        data = self.dynamo_tool.time_window_filter(
+                            features=step["input_features"],
+                            start_date=start_date,
+                            end_date=end_date,
+                            counties=[county_name],
+                        )
+                    elif operator == "extreme_event_subset":
+
+                        raw_features = [get_base_feature(f) for f in step["input_features"]]
+
+                        data = self.dynamo_tool.extreme_event_subset(
+                            data, input_features=raw_features
+                        )
+                    elif operator == "aggregation":
+                        raw_features = [get_base_feature(f) for f in step["input_features"]]
+
+                        data = self.dynamo_tool.aggregation(data,raw_features,step["agg_metric"])
+
+                    elif operator == "normalization":
+                        raw_features = [get_base_feature(f) for f in step["input_features"]]
+                        if len(raw_features) < 2:
+                            print(f"Normalization needs 2 features, got {raw_features}, skipping")
+                            continue
+                        data = self.dynamo_tool.normalization(data, raw_features[0], raw_features[1])
+
+                results[subquery] = data.to_dict(orient="records") if isinstance(data, pd.DataFrame) else data
+                print("Subquery: ", subquery)
+                print("Data: ", data)
+            return {
+                "tools":{
+                    "tool_results": {
+                        "structured_results": [
+                            {"subquery": k, "answer": v}
+                            for k,v in results.items()
+                        ]
+                    },
+                    "tools_called": ["DynamoDB_retrieval"]
+                }
+            }
         return node
 
-    def structured_to_unstructured(self):
-        def node(state: ExpSubgraphState):
+    def build_date_range(self,params):
 
-            return "internal_synthesis"
-        return node
+        DATA_START = date(2018, 1, 1)
+        DATA_END = date(2023, 12, 31)
+        if params.date_is_relative:
+            return DATA_START.strftime("%Y-%m-%d"), DATA_END.strftime("%Y-%m-%d")
 
+        start_year = params.start_year or DATA_START.year
+        end_year = params.end_year or DATA_END.year
+
+        start_month = params.start_month or 1
+        end_month = params.end_month or 12
+
+        start_day = params.start_day or 1
+        end_day = params.end_day or calendar.monthrange(end_year, end_month)[1]
+
+        start_date = max(date(start_year, start_month, start_day), DATA_START)
+        end_date = min(date(end_year, end_month, end_day), DATA_END)
+
+        return start_date.strftime("%Y-%m-%d"), end_date.strftime("%Y-%m-%d")
+    # def structured_to_unstructured(self):
+    #     def node(state: ExpSubgraphState):
+    #
+    #         return "internal_synthesis"
+    #     return node
+
+    def collate_unstructured_information(self,unstructured_results):
+        if not unstructured_results:
+            return ""
+
+        sections = []
+
+        subquery_docs = unstructured_results.get("subquery_docs", {})
+        for query, results in subquery_docs.items():
+            context = "\n".join([
+                f"[{doc['metadata']['doc_id']}, pg.{doc['metadata']['page_start']}-{doc['metadata']['page_end']}]\n{doc['text']}"
+                for score, doc in results
+            ])
+            sections.append(f"Q: {query}\nContext:\n{context}")
+
+        og_docs = unstructured_results.get("og_query_docs", {})
+        for query, results in og_docs.items():
+            context = "\n".join([
+                f"[{doc['metadata']['doc_id']}, pg.{doc['metadata']['page_start']}-{doc['metadata']['page_end']}]\n{doc['text']}"
+                for score, doc in results
+            ])
+            sections.append(f"Q: {query}\nContext:\n{context}")
+
+        return "\n\n".join(sections)
+    def collate_structured_information(self,structured_results):
+        structured_context = "\n\n".join([
+            f"Q: {res['subquery']}\nData:\n{json.dumps(res['answer'], indent=2)}"
+            for res in structured_results
+        ])
+        return structured_context
     def exp_internal_synthesis(self):
         def node(state: ExpSubgraphState):
-            return state
+            unstructured_context = self.collate_unstructured_information(
+                                state["tools"]["tool_results"].get("unstructured_results", []))
+            structured_context = self.collate_structured_information(
+                                state["tools"]["tool_results"].get("structured_results", []))
+            return {
+                "internal_output":{
+                    "subgraph_output":{
+                        "original_query": state["input"]["input"]["input"],
+                        "unstructured_context": unstructured_context,
+                        "structured_context": structured_context,
+                    }
+                }
+            }
         return node

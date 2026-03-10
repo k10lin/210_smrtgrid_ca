@@ -7,6 +7,29 @@ from langchain_core.prompts import ChatPromptTemplate
 from ollama._client import Client
 from ollama._types import Options
 import editdistance
+from openai import OpenAI
+from pydantic import BaseModel
+from typing import List, Optional
+from agentic_pipeline.Agentic_RAG_Utils import get_base_feature
+
+class AppliedOperator(BaseModel):
+    operator: str
+    applied_to: List[str]
+    output: str
+    agg_metric: Optional[str] = None
+
+class OperatorEvalOutput(BaseModel):
+    output_features: List[str]
+    sufficient: bool
+    applied_operators: List[AppliedOperator]
+
+class FeatureEvalOutput(BaseModel):
+    sufficient: bool
+    missing_operators: List[str]
+    missing_feature_groups: List[str]
+
+class BestPlanSelection(BaseModel):
+    best_index: int
 
 class ToTReasoner:
     def __init__(self, client, feature_taxonomy, feature_glossary, operator_transitions, operator_definitions):
@@ -17,6 +40,7 @@ class ToTReasoner:
         self.operator_definitions = operator_definitions
         self.tree_of_thoughts = []
         self.sufficient_terminal = None
+        self.oai_client = OpenAI()
 
     def construct_tree(self, query: str):
         self.tree_of_thoughts = []
@@ -42,66 +66,75 @@ class ToTReasoner:
     def generate_pruning_prompt(self, query, feature_set):
         feature_records = []
         feature_desc_records = []
-        prompt = (
-            "[INST]\n"
-            "Your task is feature pruning, not reasoning.\n\n"
-            "Determine which features are relevant for answering the query.\n"
-            "A feature is RELEVANT if its definition semantically matches any concept, "
-            "entity, or measurement mentioned in the query, including synonyms and domain equivalents.\n\n"
+        sys_prompt = (
+            """You are a binary feature selection expert for a data retrieval pipeline.
 
-            "Rules:\n"
-            "- Output 1 if the feature is relevant.\n"
-            "- Output 0 if the feature is irrelevant.\n"
-            "- date, month, hour_of_max are NEVER relevant on their own. Only include them if "
-            "  the query specifically asks about temporal patterns.\n"
-            "- total_pop is only relevant for per-capita queries.\n"
-            "- Only include features that directly measure what the query asks about.\n"
-            "  'peak' matches features measuring maximums or extremes\n"
-            "- If the query asks for actual, existing, or historical values, exclude predicted/forecasted features."
-            "- If the query asks for forecasted, predicted, or projected values, exclude actual/historical features."
-            "- Select document retrieval features ONLY if the answer requires policy text, "
-            "  planning assumptions, definitions, or qualitative judgments.\n"
-            "- When in doubt, include the feature (output 1).\n\n"
-            "You must return a single valid JSON object.\n"
-            "Keys must be exactly the features names listed.\n"
-            "Values must be integers: 0 or 1.\n"
-            "Do not add or remove keys.\n"
-            "Do not output any text outside the JSON.\n\n"
-            "Features:\n{features}\n\n"
-            "Feature definitions:\n{feature_definitions}\n\n"
-            "Query:\n{query}\n"
-            "[/INST]"
+            <task>
+            Score each feature as RELEVANT (1) or IRRELEVANT (0) based on whether it directly measures a concept in the query.
+            </task>
+            
+            <rules>
+            - Match on semantics not keywords: 'peak demand' matches electricity usage features, not capacity features
+            - 'existing', 'actual', 'historical' → exclude pred_ prefixed features
+            - 'forecasted', 'predicted', 'projected' → exclude non-pred_ features
+            - 'per capita', 'per person' → include total_pop
+            - 'ratio', 'relative to', 'as a percentage of' → include BOTH numerator and denominator features
+            - date, month, hour_of_max → always 0 unless query explicitly asks about time patterns
+            - total_pop → 0 unless query asks for per-capita values
+            - document retrieval features → 1 only if query requires policy text, definitions, or qualitative context unavailable in structured data
+            - When multiple features measure the same concept, select the one whose name most closely matches the query terminology
+            - If genuinely ambiguous between two features, output 1 for both
+            </rules>
+            
+            <output_format>
+            Return a single JSON object only. Keys must exactly match the provided feature names. Values must be 0 or 1. No additional text, no markdown, no explanation.
+            </output_format>"""
         )
-        prompt = ChatPromptTemplate.from_template(prompt)
-
-        def generate_schema(feature_set):
-            schema = {
-                "type": "object",
-                "properties": {
-                    feature: {"type": "integer", "enum": [0, 1]}
-                    for feature in feature_set
-                },
-                "required": list(feature_set),
-                "additionalProperties": False
-            }
-            return schema
-
-        for ft in feature_set:
-            feature_records.append(f"- {ft}")
-            if ft in self.feature_glossary:
-                feature_desc_records.append(f"- {ft}: {self.feature_glossary[ft]}")
-        return prompt.format(query=query, features="\n".join(feature_records),
-                             feature_definitions="\n".join(feature_desc_records)), generate_schema(feature_set)
-
-    def generate_scores_level_1(self, prompt, schema):
-        response = self.client.generate(
-            model="qwen3:4b",
-            prompt=prompt,
-            options=Options(temperature=0.05, top_p=0.95, num_predict=2048),
-            think=True,
-            format=schema
+        user_prompt = (
+                f"<query>{query}</query>\n\n"
+                "<features>\n"
+                + "\n".join([f"  <feature name='{f}'>{self.feature_glossary[f]}</feature>" for f in feature_set])
+                + "\n</features>"
         )
-        return response.thinking.strip()
+
+        # def generate_schema(feature_set):
+        #     schema = {
+        #         "type": "object",
+        #         "properties": {
+        #             feature: {"type": "integer", "enum": [0, 1]}
+        #             for feature in feature_set
+        #         },
+        #         "required": list(feature_set),
+        #         "additionalProperties": False
+        #     }
+        #     return schema
+
+        # for ft in feature_set:
+        #     feature_records.append(f"- {ft}")
+        #     if ft in self.feature_glossary:
+        #         feature_desc_records.append(f"- {ft}: {self.feature_glossary[ft]}")
+        return (sys_prompt,user_prompt)
+
+    def generate_scores_level_1(self, sys_prompt, user_prompt, schema):
+        #model_id = "us.anthropic.claude-sonnet-4-6"
+        response = self.oai_client.responses.parse(
+            model="gpt-5.2",
+            input=[
+                {"role": "system", "content":sys_prompt},
+                {"role": "user", "content": user_prompt}
+            ],
+            temperature=0.1,
+            text_format=schema
+        )
+        return response.output_parsed.model_dump()
+        # response = self.client.generate(
+        #     model="qwen3:4b",
+        #     prompt=prompt,
+        #     options=Options(temperature=0.05, top_p=0.95, num_predict=2048),
+        #     think=True,
+        #     format=schema
+        # )
+        # return response.thinking.strip()
 
     def prune_tree_on_relevance(self, json_feature_relevance, root):
         relevant_feature_set = set()
@@ -120,6 +153,7 @@ class ToTReasoner:
 
     def generate_feature_eval_prompt(self, root, node):
         feature_desc_records = []
+        valid_agg_metrics = {"max", "min", "median","mean", "sum","count"}
         prompt =  ( "[INST]"
                     "You are evaluating whether a feature needs additional operators to answer a query.\n\n"
                     "Query: {query}\n"
@@ -127,9 +161,10 @@ class ToTReasoner:
                     "Operators already applied: {applied_operators}\n"
                     "Visited feature groups: {visited_feature_groups}\n\n"
                     "Available operators:\n"
-                    "- time_window_filter: restrict to date range\n"
-                    "- extreme_event_subset: filter to extreme events (95th/99th percentile, max)\n"
-                    "- aggregation: summarize values (sum, mean, count)\n"
+                    "- time_window_filter: restrict to contiguous date range\n"
+                    "- extreme_event_subset: filter to extreme events (95th percentile)\n"
+                    "- aggregation: summarize values:"
+                    " The following are the ONLY valid aggregation metrics: {valid_agg_metrics}\n"
                     "- normalization: ratio between two features (demand/capacity, per capita)\n"
                     "- document_lookup: retrieve document chunks\n"
                     "- concept_retrieval: extract concept from retrieved chunks\n\n"
@@ -139,9 +174,9 @@ class ToTReasoner:
                     "- Only suggest missing_feature_groups if strictly required to answer the query.\n"
                     "- Do NOT suggest groups already in visited feature groups.\n"
                     "- List only operators not yet applied that are needed to answer the query.\n\n"
+                    " NEVER suggest pred_ prefixed features unless the query specifies predicted/forecasted values."
                     "Return JSON only: {{\"sufficient\": bool, \"missing_feature_groups\": [], \"missing_operators\": []}}\n"
                     "[/INST]")
-
         prompt = ChatPromptTemplate.from_template(prompt)
         for ft in node.record["features"]:
             if ft in self.feature_glossary:
@@ -160,113 +195,68 @@ class ToTReasoner:
                 f"{op['operator']}({', '.join(op['applied_to'])}) -> {op['output']}"
                 for op in node.record.get("applied_operators", [])
             ) or "none",
+            valid_agg_metrics=valid_agg_metrics
         )
 
-        def generate_schema():
-            schema = {
-                "type": "object",
-                "properties": {
-                    "sufficient": {"type": "boolean"},
-                    "missing_feature_groups": {
-                        "type": "array",
-                        "items": {"type": "string"}
-                    },
-                    "missing_operators": {
-                        "type": "array",
-                        "items": {"type": "string"}
-                    }
-                },
-                "required": ["sufficient", "missing_feature_groups", "missing_operators"]
-            }
-            return schema
-        return filled_prompt, generate_schema()
+        # def generate_schema():
+        #     schema = {
+        #         "type": "object",
+        #         "properties": {
+        #             "sufficient": {"type": "boolean"},
+        #             "missing_feature_groups": {
+        #                 "type": "array",
+        #                 "items": {"type": "string"}
+        #             },
+        #             "missing_operators": {
+        #                 "type": "array",
+        #                 "items": {"type": "string"}
+        #             }
+        #         },
+        #         "required": ["sufficient", "missing_feature_groups", "missing_operators"]
+        #     }
+        #     return schema
+        return filled_prompt
 
     def generate_operator_eval_prompt(self, root, node):
         feature_desc_records = []
         valid_next_operators = self.operator_transitions.get(node.feature, set())
-        # prompt = ("[INST]"
-        #     "Question: {query}\n\n"
-        #     "Visited features:\n{features}\n\n"
-        #     "Feature descriptions:\n{feature_description}\n\n"
-        #     "Derived features from operators:\n{derived_features}\n\n"
-        #     "Current operator: {operator}\n"
-        #     "Operator definition: {operator_definition}\n\n"
-        #     "Operators already applied: {applied_operators}\n"
-        #     "Valid next operators after this one: {valid_next_operators}\n\n"
-        #     "Instructions:\n"
-        #     "1. Select the most relevant input feature(s) for this operator.\n"
-        #     "   ALWAYS prefer derived features over raw features when available.\n"
-        #     "   Current derived features: {derived_features}\n"
-        #     "   Use derived features as input if they exist, otherwise use raw features.\n"
-        #     "   Use the EXACT feature name as listed — do not modify or truncate it.\n"
-        #     "2. Apply the current operator to those feature(s).\n"
-        #     "   You are simulating the application of this operator conceptually, not on real data."
-        #     "   Always populate applied_operators and output_features based on the feature names alone."
-        #     "- Normalization REQUIRES exactly two input features from node.record['features']: "
-        #     "- a numerator and a denominator.\n"
-        #     "  Both must come from visited features or derived features.\n"
-        #     "  applied_to should contain exactly two feature names: [numerator, denominator]\n"
-        #     "  Select the most relevant numerator and denominator from visited features.\n"
-        #     "  a numerator feature and a denominator feature.\n"
-        #     "- If fewer than two features are available in visited features, "
-        #     "  set sufficient=False and applied_operators=[].\n"
-        #     "- Do NOT apply normalization to a single feature.\n"
-        #     "  Output as <numerator>_per_<denominator_base> or <numerator>_relative_to_<denominator_base>.\n"
-        #     "3. ALWAYS put the NEW derived feature name in 'output_features', not the input feature.\n"
-        #     "   Name the output as <operator>_<primary_feature_name> where primary_feature_name "
-        #     "   is ONLY the original base feature name, not the full derived feature chain.\n"
-        #     "   Example: aggregation applied to time_window_filter_electricity_usage\n"
-        #     "            -> output_features: ['aggregation_electricity_usage']\n"
-        #     "   WRONG: output_features: ['time_window_filter_electricity_usage']  <- this is the input, not output\n"
-        #     "4. Record the application in 'applied_operators' with the operator name, "
-        #     "   the feature(s) it was applied to, and the resulting output feature name.\n"
-        #     "   CRITICAL: Copy feature names EXACTLY as they appear in 'Visited features' or "
-        #     "   'Derived features from operators'. Do NOT truncate, abbreviate, or modify feature names.\n"
-        #     "   If the input feature is 'total_daily_electricity_usage', write exactly "
-        #     "   'total_daily_electricity_usage' — never 'total_daily_electric:electricity_usage' "
-        #     "   or any other variation.\n"
-        #     "5. Set 'sufficient' to true ONLY if the output feature directly and completely answers "
-        #     "   the question with no further transformation needed.\n"
-        #     "   Sufficiency rules by operator:\n"
-        #     "- time_window_filter: sufficient ONLY if the query uses explicit retrieval language: "
-        #     "  'show me', 'list', 'retrieve', 'give me the records', 'what are the entries'.\n"
-        #     "- extreme_event_subset is sufficient ONLY if the query asks to LIST or SHOW extreme events "
-        #     "  using language like 'show me', 'list', 'which days'.\n"
-        #     "- extreme_event_subset is NOT sufficient if the query asks 'how many', 'what was the number', "
-        #     "  'count', 'total' — these require aggregation after filtering.\n"
-        #     "- aggregation: sufficient if query asks for a numeric summary (count, sum, mean, max)\n"
-        #     "- normalization: sufficient if query asks for a ratio or relative metric\n"
-        #     "- concept_retrieval: sufficient if query asks for policy text or qualitative information\n"
-        #     "- document_lookup: sufficient if query asks to retrieve a specific document\n"
-        #     "Match the operator's output type to what the query is asking for.\n"
-        #     "6. Respond strictly in JSON with keys: "
-        #     "'output_features', 'applied_operators', 'sufficient'.\n"
-        #     "No explanation or text outside the JSON."
-        #     "[/INST]"
-        # )
+
         system = (
-                    "[INST]Apply the operator to the most relevant feature(s).\n"
-                    "Rules:\n"
-                    "- Prefer derived features over raw features\n"
-                    " Unless query specifies forecasted/predicted daily load/electricity usage, use the daily load feature.\n"
-                    "- Copy feature names EXACTLY\n"
-                    "ALWAYS put the NEW derived feature name in 'output_features', not the input feature.\n"
-                    "   Name the output as <operator>_<primary_feature_name> where primary_feature_name "
-                    "   is ONLY the original base feature name, not the full derived feature chain.\n"
-                    "   Example: aggregation applied to time_window_filter_electricity_usage\n"
-                    "            -> output_features: ['aggregation_electricity_usage']\n"
-                    "   WRONG: output_features: ['time_window_filter_electricity_usage']  <- this is the input, not output\n"
-                    "- A single feature is NEVER sufficient on its own. "
-                    "- missing_feature_groups: ONLY for normalization/ratio queries, otherwise return []\n"
-                    "Sufficiency rules — read carefully:\n"
-                    "- time_window_filter: sufficient=false UNLESS query contains 'show', 'list', 'retrieve'\n"
-                    "- extreme_event_subset: sufficient=false UNLESS query contains 'show', 'list', 'which days'\n"
-                    "- aggregation: sufficient=true if query asks for count/sum/mean/max\n"
-                    "- normalization: sufficient=true if query asks for ratio or relative metric\n"
-                    "IMPORTANT: 'What was the peak', 'How many', 'What was the existing' queries "
-                    "require aggregation. time_window_filter alone is NEVER sufficient for these.\n"
-                    "Return JSON only: {{\"output_features\": [...], \"applied_operators\": [...], \"sufficient\": bool}}\n"
-                )
+            "[INST]Apply the operator to the most relevant feature(s).\n"
+            "Rules:\n"
+            "- Prefer derived features over raw features\n"
+            " Unless query specifies forecasted/predicted daily load/electricity usage, use the daily load feature.\n"
+            "- Copy feature names EXACTLY\n"
+            "ALWAYS put the NEW derived feature name in 'output_features', not the input feature.\n"
+            "   Name the output as <operator>_<primary_feature_name> where primary_feature_name "
+            "   is ONLY the original base feature name, not the full derived feature chain.\n"
+            "   Example: aggregation applied to time_window_filter_electricity_usage\n"
+            "            -> output_features: ['aggregation_electricity_usage']\n"
+            "   WRONG: output_features: ['time_window_filter_electricity_usage']  <- this is the input, not output\n"
+            "- A single feature is NEVER sufficient on its own.\n"
+            "- missing_feature_groups: ONLY for normalization/ratio queries, otherwise return []\n\n"
+
+            "Metric selection — REQUIRED fields in applied_operators:\n"
+            "agg_metric (aggregation only):\n"
+            "- 'max' if query contains: peak, highest, worst-case, exceeded, maximum\n"
+            "- 'sum' if query contains: total, cumulative, combined\n"
+            "- 'count' if query contains: how many, number of, count\n"
+            "- 'mean' if query contains: average, typical, mean\n"
+            "- 'min' if query contains: lowest, minimum\n"
+            "- You MUST set agg_metric when operator is aggregation. Never return null for aggregation.\n\n"
+            
+            "Sufficiency rules — read carefully:\n"
+            "- time_window_filter: sufficient=false UNLESS query contains 'show', 'list', 'retrieve'\n"
+            "- extreme_event_subset: sufficient=false UNLESS query contains 'show', 'list', 'which days'\n"
+            "- normalization: sufficient=True if query contains 'relative to', 'as a percentage of', "
+            "'ratio', 'per unit', 'divided by', or compares one metric against another as a denominator.\n"
+            "- aggregation: sufficient=True ONLY if the query asks for a standalone numeric summary "
+            " with no comparison to another metric.\n"
+            "IMPORTANT: 'What was the peak', 'How many', 'What was the existing' queries "
+            "require aggregation. time_window_filter alone is NEVER sufficient for these.\n"
+            "Return JSON only: {{\"output_features\": [...], \"applied_operators\": [...], \"sufficient\": bool}}\n"
+            "[/INST]"
+        )
 
         context = (
             "Query: {query}\n"
@@ -296,35 +286,35 @@ class ToTReasoner:
             ) or "none",
             valid_next_operators=", ".join(valid_next_operators) if valid_next_operators else "none"
         )
-        def generate_schema():
-            schema = {
-                "type": "object",
-                "properties": {
-                    "output_features": {
-                      "type": "array",
-                      "items": {"type": "string"}
-                    },
-                    "sufficient": {"type": "boolean"},
-                    "applied_operators": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "operator": {"type": "string"},
-                          "applied_to": {
-                              "type": "array",
-                              "items": {"type": "string"}
-                          },
-                          "output": {"type": "string"}
-                        },
-                        "required": ["operator", "applied_to", "output"]
-                      }
-                    }
-                  },
-                "required": ["output_features", "sufficient", "applied_operators"]
-            }
-            return schema
-        return filled_prompt, generate_schema()
+        # def generate_schema():
+        #     schema = {
+        #         "type": "object",
+        #         "properties": {
+        #             "output_features": {
+        #               "type": "array",
+        #               "items": {"type": "string"}
+        #             },
+        #             "sufficient": {"type": "boolean"},
+        #             "applied_operators": {
+        #               "type": "array",
+        #               "items": {
+        #                 "type": "object",
+        #                 "properties": {
+        #                   "operator": {"type": "string"},
+        #                   "applied_to": {
+        #                       "type": "array",
+        #                       "items": {"type": "string"}
+        #                   },
+        #                   "output": {"type": "string"}
+        #                 },
+        #                 "required": ["operator", "applied_to", "output"]
+        #               }
+        #             }
+        #           },
+        #         "required": ["output_features", "sufficient", "applied_operators"]
+        #     }
+        #     return schema
+        return filled_prompt
 
     def get_parent_operator(self,node):
         current = node.parent
@@ -353,26 +343,8 @@ class ToTReasoner:
                 nodes_queue.append(child)
         return visited
 
-    def get_base_feature(self, feature: str) -> str:
-        base = feature
-        op_prefixes = sorted(
-            [op for op in self.operator_transitions if op],
-            key=len,
-            reverse=True
-        )
-        changed = True
-        while changed:
-            changed = False
-            for op in op_prefixes:
-                prefix = f"{op}_"
-                if base.startswith(prefix):
-                    base = base[len(prefix):]
-                    changed = True
-                    break
-        return base
-
     def canonical_derived_name(self, operator: str, feature: str) -> str:
-        base = self.get_base_feature(feature)
+        base = get_base_feature(feature)
         return f"{operator}_{base}"
 
     def traverse_expand_tree(self):
@@ -380,7 +352,7 @@ class ToTReasoner:
         root.depth = 0
         max_depth = 5
         nodes_queue = deque([root])
-        sufficient_terminal = None
+        sufficient_terminals = []
         print(f"traverse start - root children: {[c.feature for c in root.children]}")
         print(f"traverse start - root hypothesis: {root.hypothesis}")
         while nodes_queue:
@@ -394,8 +366,8 @@ class ToTReasoner:
                 node.record["features"].add(node.feature)
                 node.record["feature_groups"].add(node.feature_grp)
                 parent_op = self.get_parent_operator(node)
-                feature_prompt, output_schema = self.generate_feature_eval_prompt(root, node)
-                assessed_evidence = self.generate_score(feature_prompt, output_schema)
+                feature_prompt = self.generate_feature_eval_prompt(root, node)
+                assessed_evidence = self.generate_score(feature_prompt, FeatureEvalOutput)
                 print(f"RAW feature eval {node.feature}: {assessed_evidence}")
 
                 if assessed_evidence.get("sufficient"):
@@ -444,11 +416,11 @@ class ToTReasoner:
                                 #print(f"Skipping {missing_operator} - not valid under parent_op={parent_op}")
 
             elif node.node_type == "operator":
-                print(
-                    f"evaluating operator: {node.feature}, depth: {node.depth}, record: {node.record['applied_operators']}")
+                print(f"evaluating operator: {node.feature}, depth: {node.depth}, "
+                      f"features in record: {node.record['features']}")
                 node.record["operators"].add(node.feature)
-                operator_prompt, output_schema = self.generate_operator_eval_prompt(root, node)
-                assessed_evidence = self.generate_score(operator_prompt, output_schema)
+                operator_prompt = self.generate_operator_eval_prompt(root, node)
+                assessed_evidence = self.generate_score(operator_prompt,OperatorEvalOutput)
                 #print(f"RAW {node.feature} response: {assessed_evidence}")
 
                 node.evidence = assessed_evidence
@@ -472,7 +444,7 @@ class ToTReasoner:
                     ]
                     # rebuild output canonically
                     if op["applied_to"]:
-                        base = self.get_base_feature(op["applied_to"][0])
+                        base = get_base_feature(op["applied_to"][0])
                         op["output"] = self.canonical_derived_name(op["operator"], base)
                         valid_ops.append(op)
 
@@ -489,10 +461,9 @@ class ToTReasoner:
 
                 if node.evidence["sufficient"]:
                     node.terminal = True
-                    sufficient_terminal = node
                     print(f"marked terminal: {node.feature}")
-                    nodes_queue.clear()  # stop BFS
-                    break
+                    sufficient_terminals.append(node)
+
 
                 valid_next = self.operator_transitions.get(node.feature, set())
                 for next_op in valid_next:
@@ -511,15 +482,60 @@ class ToTReasoner:
                 if not child.terminal:
                     nodes_queue.append(child)
 
-        self.sufficient_terminal = sufficient_terminal
-    def generate_score(self,prompt, json_schema):
+        self.sufficient_terminal = self.select_best_terminal(sufficient_terminals, root.hypothesis)
 
-        response = self.client.generate(
-                        model="qwen3:4b",
-                        prompt=prompt,
-                        options=Options(temperature=0, top_p=0.95, num_predict=4096),
-                        format=json_schema
+    def select_best_terminal(self, terminals, hypothesis, max_retries=3):
+        if not terminals:
+            print(f"No sufficient terminals found for: {hypothesis}")
+            return None
+
+        if len(terminals) == 1:
+            return terminals[0]
+
+        def get_path_features(node: Treenode) -> list:
+            return list(node.record["features"])
+
+        prompt = (
+                f"Query: {hypothesis}\n\n"
+                "Select the most relevant execution plan. "
+                "Prefer features without 'pred_' prefix for queries that don't explicitly ask for predicted/forecasted historical values.\n"
+                "Prefer plans whose feature names most closely match the key concepts in the query."
+                "If tied, prefer the plan with fewer operators.\n"
+                + "\n".join([
+                    f"{i}: features={get_path_features(t)}, "
+                    f"operators={[op['operator'] for op in t.record['applied_operators']]}"
+                    for i, t in enumerate(terminals)
+                ])
+                + f"\nChoose the index associated with the most relevant execution plan."
+                  f" The index must be between from 0 to {len(terminals) - 1}."
+                    "\nReturn JSON only: {\"best_index\": <int>}"
         )
-        json_str = response.thinking.strip()
-        parsed = json.loads(json_str)
-        return parsed
+        for attempt in range(max_retries):
+            response = self.oai_client.responses.parse(
+                model="gpt-5.2",
+                input=[{"role": "user", "content": prompt}],
+                temperature=0.1,
+                text_format=BestPlanSelection
+            )
+            best_index = response.output_parsed.best_index
+            if 0 <= best_index < len(terminals):
+                return terminals[best_index]
+            print(f"Invalid best_index {best_index} on attempt {attempt + 1}, retrying...")
+
+            # all retries failed, fall back to first terminal
+        print(f"select_best_terminal failed after {max_retries} retries, defaulting to index 0")
+        return terminals[0]
+
+    def generate_score(self, prompt,output_schema):
+        response = self.oai_client.responses.parse(
+            model="gpt-5.2",
+            input=[
+                {"role": "system", "content":
+                    "Think step by step before answering, then return your conclusion as JSON."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.1,
+            text_format=output_schema
+        )
+        return response.output_parsed.model_dump()
+

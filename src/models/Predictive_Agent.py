@@ -24,3 +24,5 @@ class Predictive_Agent:
         def node(state: PredSubgraphState):
             return state
         return node
+
+# "- data_retrieval: custom function to retrieve data based on the user criteria (use only for retrieval not for solving)\n\n"
