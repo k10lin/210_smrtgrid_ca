@@ -1,0 +1,9 @@
+{
+  "question": "Example Question",
+  "gold_answer": "Example Gold answer",
+  "model_answer": "Model Answer",
+  "retrieved_contexts": [
+      "Source: ... source1 ...",
+      "Source: ... source2 ..."
+  ]
+}

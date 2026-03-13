@@ -1,0 +1,14 @@
+[
+  {
+    "question": "What does ClimateFEAT project for CAISO peak demand in 2040 under SSP3-7.0?",
+    "gold_answer": "ClimateFEAT projects approximately X MW of peak demand in 2040 under SSP3-7.0."
+  },
+  {
+    "question": "How does ClimateFEAT handle humidity and heat stress differently from the CEC forecast?",
+    "gold_answer": "ClimateFEAT explicitly models humidity-driven heat stress using dew point depression and climate interactions, whereas the CEC forecast primarily relies on econometric weather relationships."
+  },
+  {
+    "question": "How much battery storage does CAISO have?",
+    "gold_answer": "California currently has approximately X GW of battery storage capacity."
+  }
+]

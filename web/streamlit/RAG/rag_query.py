@@ -16,7 +16,12 @@ Run from the RAG/ directory:
 
 import os
 import sys
+import chromadb
 
+def get_collection():
+    client = chromadb.PersistentClient(path="chroma_db")
+    collection = client.get_or_create_collection(name="climatefeat_corpus")
+    return collection
 # ---------------------------------------------------------------------------
 # SECRET HANDLING — try all sources in order
 # ---------------------------------------------------------------------------
@@ -165,7 +170,14 @@ Context from the ClimateFEAT documentation corpus:
 # ---------------------------------------------------------------------------
 # STEP 4: Pretty-print the full result
 # ---------------------------------------------------------------------------
-def ask(question: str, collection, category_filter: str = None, show_sources: bool = True):
+def ask(
+    question: str,
+    collection,
+    category_filter: str = None,
+    show_sources: bool = True,
+    print_answer: bool = True,
+    eval_mode: bool = False,
+):
     chunks = retrieve(question, collection, category_filter)
 
     if show_sources:
@@ -175,12 +187,21 @@ def ask(question: str, collection, category_filter: str = None, show_sources: bo
             print(f"  [{i+1}] {chunk['source']} → {chunk['section']} (dist: {chunk['distance']:.3f})")
         print(f"{'─' * 60}")
 
-    print(f"\nGenerating answer...\n")
-    answer = generate_answer(question, chunks)
-    print(answer)
-    print()
+    if not eval_mode:
+        print("\nGenerating answer...\n")
 
-    return answer
+    answer = generate_answer(question, chunks)
+
+    if print_answer and not eval_mode:
+        print(answer)
+        print()
+
+    return {
+        "question": question,
+        "model_answer": answer,
+        "retrieved_chunks": chunks,
+        "retrieved_contexts": [chunk["text"] for chunk in chunks],
+    }
 
 
 # ---------------------------------------------------------------------------
