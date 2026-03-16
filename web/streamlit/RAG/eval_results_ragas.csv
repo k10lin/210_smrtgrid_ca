@@ -1,0 +1,16 @@
+question,gold_answer,model_answer,answer_relevancy,faithfulness,adherence,document_relevancy,overall_score
+What does ClimateFEAT project for CAISO peak demand in 2040 under SSP3-7.0?,ClimateFEAT projects approximately X MW of peak demand in 2040 under SSP3-7.0.,"# ClimateFEAT 2040 Peak Demand Projection Under SSP3-7.0
+
+Based on the provided context, ClimateFEAT projects **statewide average peak demand (top 20% of days) at approximately 70,000 MWh by 2040 under SSP3-7.0** [Source 3].
+
+## Key Points:
+
+1. **Scenario Convergence**: The SSP3-7.0 (high emissions) ensemble mean tracks nearly identically to SSP2-4.5 (moderate mitigation) through 2040, with both scenarios showing roughly a **40% increase in peak electricity demand** from ~49,000 MWh to ~70,000 MWh [Source 3].
+
+2. **Ensemble Spread**: Individual ClimateFEAT model runs range from approximately 45,000 to 75,000 MWh by 2040, though the ensemble means remain within each other's confidence bands [Source 3].
+
+3. **Model Details**: ClimateFEAT uses 24 SSP3-7.0 ensemble members from LOCA2 downscaling [Source 2].
+
+4. **Planning Implication**: The two emissions scenarios do not meaningfully diverge by 2040, meaning the infrastructure buildout needed is scenario-independent on this near-term planning horizon [Source 6].
+
+**Note**: This ClimateFEAT figure (~70,000 MWh statewide average peak) differs from the CEC 2025 IEPR CAISO coincident peak forecasts, which are expressed in different units and represent different geographic/operational scopes [Sources 1, 5].",0.746685402692545,0.8,2,0.16666666665,0.6946732242723908
