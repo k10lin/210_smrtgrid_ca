@@ -1,46 +1,73 @@
-from collections import defaultdict
+import json
+import os
+import asyncio
 
-import boto3
+from dotenv import load_dotenv
+from openai import AsyncOpenAI
+
 from ragas.llms import llm_factory
 from ragas.metrics.collections import Faithfulness
-from ragas.embeddings.base import embedding_factory
-from ragas.metrics.collections import AnswerRelevancy
-from ragas.metrics.collections import TopicAdherence
-from ragas.messages import HumanMessage, AIMessage, ToolMessage, ToolCall
-from ragas.metrics.collections import ToolCallF1
-from ragas.messages import HumanMessage, AIMessage, ToolCall
+
+load_dotenv()
+
+INPUT_FILE = "rag_eval_dataset.json"
+
 
 class RAG_Evaluation:
     def __init__(self):
-        self.result = defaultdict(list)
-        self.dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
-        self.text_db = self.dynamodb.Table('Text_Chunks')
-        self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
+        # OpenAI client for Ragas judge model
+        self.openai_client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+        # Ragas LLM judge
+        self.ragas_llm = llm_factory(
+            "gpt-4o-mini",
+            client=self.openai_client,
+            provider="openai",
+            temperature=0,
+        )
+
+        # Initialize metric once
+        self.faithfulness_metric = Faithfulness(llm=self.ragas_llm)
+
+    def load_data(self):
+        with open(INPUT_FILE, "r") as f:
+            return json.load(f)
+
+    def flatten_context_list(self, row):
+        if "retrieved_contexts" in row and row["retrieved_contexts"]:
+            return [str(x) for x in row["retrieved_contexts"]]
+
+        if "chunks" in row and row["chunks"]:
+            if isinstance(row["chunks"][0], dict):
+                return [chunk.get("text", "") for chunk in row["chunks"]]
+            return [str(x) for x in row["chunks"]]
+
+        return []
+
+    async def compute_faithfulness(self, row):
+        result = await self.faithfulness_metric.ascore(
+            user_input=row["question"],
+            response=row["model_answer"],
+            retrieved_contexts=self.flatten_context_list(row),
+        )
+
+        return getattr(result, "value", result)
 
     def main(self):
-        self.scan_and_evaluate()
+        records = self.load_data()
+        row = records[0]   # just first record for smoke test
 
-    def scan_and_evaluate(self):
-        response = self.text_db.scan()
-        for item in response["Items"]:
-            self.result[item['answer']].append(self.compute_faithfulness())
-            self.result[item['answer']].append(self.compute_answer_relevancy())
-            self.result[item['answer']].append(self.compute_topic_adherence())
-            self.result[item['answer']].append(self.compute_tool_call_f1())
+        print("Question:", row["question"])
+        print("Gold answer:", row["gold_answer"])
+        print("Model answer:", row["model_answer"])
+        print("Num contexts:", len(self.flatten_context_list(row)))
 
-    def compute_faithfulness(self):
-        modelId = "us.anthropic.claude-sonnet-4-6"
+        score = asyncio.run(self.compute_faithfulness(row))
 
-    def compute_answer_relevancy(self):
-        modelId = "us.anthropic.claude-sonnet-4-6"
-
-    def compute_topic_adherence(self):
-        modelId = "us.anthropic.claude-sonnet-4-6"
-
-    def compute_tool_call_f1(self):
-        modelId = "us.anthropic.claude-sonnet-4-6"
+        print("\nFaithfulness score:")
+        print(score)
 
 
 if __name__ == "__main__":
-    eval = RAG_Evaluation()
-    eval.main()
+    evaluator = RAG_Evaluation()
+    evaluator.main()
