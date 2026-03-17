@@ -254,6 +254,28 @@ def evaluate_records_sync(records):
     """
     return asyncio.run(evaluate_records(records))
 
+def transform_dynamo_item(item):
+    """
+    Convert a raw DynamoDB item into evaluator format.
+    """
+    retrieved_contexts = []
+
+    structured = item.get("structured_context", "")
+    unstructured = item.get("unstructured_context", "")
+
+    if structured:
+        retrieved_contexts.append(structured)
+    if unstructured:
+        retrieved_contexts.append(unstructured)
+
+    return {
+        "record_id": item.get("key", ""),
+        "question": item.get("input", ""),
+        "model_answer": item.get("answer", ""),
+        "retrieved_contexts": retrieved_contexts,
+        "citations": item.get("citations", []),
+    }
+
 def evaluate_dynamo_items_sync(items):
     """
     Accept raw DynamoDB Final_state_logging items directly.
@@ -262,35 +284,66 @@ def evaluate_dynamo_items_sync(items):
     return evaluate_records_sync(records)
 
 async def main_async():
-    records = load_data()[:3]  # test small first
+    REGION = "us-east-1"
+    TABLE_NAME = "Final_state_logging"
+    OUTPUT_FILE = "vishnu_eval_results_bedrock.csv"
+    LIMIT = 10  # change later if you want more rows
 
-    rows = []
-    for i, row in enumerate(records, start=1):
-        print(f"Scoring Q{i}/{len(records)}...")
-        result = await score_row(row)
-        rows.append(result)
+    dynamodb = boto3.resource("dynamodb", region_name=REGION)
+    table = dynamodb.Table(TABLE_NAME)
+
+    print(f"Approximate item count in table: {table.item_count}")
+
+    items = []
+
+    response = table.scan(Limit=LIMIT)
+    items.extend(response.get("Items", []))
+
+    while "LastEvaluatedKey" in response and len(items) < LIMIT:
+        response = table.scan(
+            ExclusiveStartKey=response["LastEvaluatedKey"],
+            Limit=LIMIT
+        )
+        items.extend(response.get("Items", []))
+
+    items = items[:LIMIT]
+
+    print(f"Number of items pulled: {len(items)}")
+
+    if not items:
+        print(f"No items found in {TABLE_NAME}.")
+        return
+
+    records = [transform_dynamo_item(item) for item in items]
+    rows = await evaluate_records(records)
 
     df = pd.DataFrame(rows)
     df.to_csv(OUTPUT_FILE, index=False)
 
     print("\nMetric Summary")
     print("--------------")
-    print(f"Faithfulness Avg: {df['faithfulness'].mean():.3f}")
-    print(f"Document Relevancy Avg: {df['document_relevancy'].mean():.3f}")
 
-    valid_adherence = df["adherence"].dropna()
-    if not valid_adherence.empty:
-        print(f"Adherence Avg: {valid_adherence.mean():.3f} / 2")
-    else:
-        print("Adherence Avg: no valid scores")
+    if "faithfulness" in df.columns:
+        print(f"Faithfulness Avg: {df['faithfulness'].mean():.3f}")
 
-    valid_overall = df["overall_score"].dropna()
-    if not valid_overall.empty:
-        print(f"Overall Score Avg: {valid_overall.mean():.3f}")
-    else:
-        print("Overall Score Avg: no valid scores")
+    if "document_relevancy" in df.columns:
+        print(f"Document Relevancy Avg: {df['document_relevancy'].mean():.3f}")
 
-    print(f"\nSaved per-question results to {OUTPUT_FILE}")
+    if "adherence" in df.columns:
+        valid_adherence = df["adherence"].dropna()
+        if not valid_adherence.empty:
+            print(f"Adherence Avg: {valid_adherence.mean():.3f} / 2")
+        else:
+            print("Adherence Avg: no valid scores")
+
+    if "overall_score" in df.columns:
+        valid_overall = df["overall_score"].dropna()
+        if not valid_overall.empty:
+            print(f"Overall Score Avg: {valid_overall.mean():.3f}")
+        else:
+            print("Overall Score Avg: no valid scores")
+
+    print(f"\nSaved per-record results to {OUTPUT_FILE}")
 
 
 if __name__ == "__main__":
