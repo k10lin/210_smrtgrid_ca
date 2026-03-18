@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClimateFEAT — Climate-Forward Electricity &amp; Adaptation Toolkit</title>
+<meta name="description" content="Forecasting California county-level peak electricity demand through 2040 using CMIP6 climate ensembles and deep learning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:wght@400;600;700&family=Manrope:wght@300;400;500;600;700&family=Inconsolata:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --accent: #5AAAE8;
+  --accent-dim: rgba(90,170,232,0.12);
+  --accent-border: rgba(90,170,232,0.22);
+  --green-muted: #4E8878;
+  --green-bright: #5EA880;
+  --text-primary: #DEE8E2;
+  --text-body: #8AA8A0;
+  --text-dim: #5A8A78;
+  --text-faint: #3A6858;
+  --serif: 'Literata', Georgia, serif;
+  --sans: 'Manrope', -apple-system, sans-serif;
+  --mono: 'Inconsolata', monospace;
+  --border: rgba(90,170,232,0.08);
+  --card-bg: rgba(14,28,26,0.55);
+  --card-border: rgba(90,170,232,0.1);
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  color: var(--text-primary);
+  background: #080E18;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.bg-gradient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg,
+    #080E18 0%,
+    #0A1520 8%,
+    #0C1822 20%,
+    #0D1A22 32%,
+    #0E1C22 42%,
+    #0F1E1C 55%,
+    #0F1E1A 68%,
+    #0E1D18 80%,
+    #0C1A14 100%
+  );
+}
+
+.bg-gradient::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 256px;
+  pointer-events: none;
+}
+
+.container { max-width: 1080px; margin: 0 auto; padding: 0 32px; }
+section { padding: 100px 0; }
+
+/* NAV */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 18px 0;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  background: rgba(8,14,24,0.75);
+  border-bottom: 1px solid var(--border);
+}
+nav .container { display: flex; align-items: center; justify-content: space-between; }
+.nav-brand {
+  font-family: var(--sans); font-weight: 700; font-size: 16px;
+  letter-spacing: -0.02em; color: var(--text-primary); text-decoration: none;
+}
+.nav-brand span { color: var(--accent); }
+.nav-links { display: flex; gap: 32px; list-style: none; }
+.nav-links a {
+  font-size: 13px; font-weight: 400; color: var(--text-body);
+  text-decoration: none; transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--accent); }
+
+/* HERO */
+.hero { padding: 180px 0 120px; }
+.hero-label {
+  font-family: var(--mono); font-size: 12px; color: var(--green-muted);
+  letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 24px;
+  opacity:0; animation: fadeUp .8s ease forwards .2s;
+}
+.hero-eyebrow {
+  font-family: var(--sans); font-weight: 600; font-size: 13px;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 14px;
+  opacity:0; animation: fadeUp .8s ease forwards .3s;
+}
+.hero h1 {
+  font-family: var(--serif); font-weight: 700;
+  font-size: clamp(56px, 9vw, 96px); line-height: 1.0;
+  letter-spacing: -0.035em; max-width: 780px; margin-bottom: 20px;
+  opacity:0; animation: fadeUp .8s ease forwards .45s;
+}
+.hero h1 .dim { color: var(--text-dim); }
+.hero-tagline {
+  font-family: var(--serif); font-size: clamp(20px, 2.5vw, 28px); font-weight: 400;
+  font-style: italic; color: var(--accent); letter-spacing: -0.01em;
+  margin-bottom: 16px;
+  opacity:0; animation: fadeUp .8s ease forwards .55s;
+}
+.hero-sub {
+  font-size: 17px; font-weight: 300; line-height: 1.7;
+  color: var(--text-body); max-width: 560px; margin-bottom: 36px;
+  opacity:0; animation: fadeUp .8s ease forwards .6s;
+}
+.hero-stats {
+  display: flex; gap: 40px; margin-bottom: 40px;
+  opacity:0; animation: fadeUp .8s ease forwards .8s;
+}
+.hero-stat .number {
+  font-family: var(--mono); font-size: 28px; font-weight: 500;
+  color: var(--accent); line-height: 1;
+}
+.hero-stat .label { font-size: 12px; color: var(--text-dim); margin-top: 6px; line-height: 1.4; }
+.hero-ctas {
+  display: flex; gap: 14px;
+  opacity:0; animation: fadeUp .8s ease forwards 1s;
+}
+
+.btn-primary {
+  font-family: var(--sans); font-size: 14px; font-weight: 500;
+  padding: 12px 28px; border-radius: 8px;
+  background: var(--accent); color: #080E18;
+  text-decoration: none; transition: all .2s; border: none; cursor: pointer;
+}
+.btn-primary:hover { background: #6DB8F0; transform: translateY(-1px); }
+.btn-ghost {
+  font-family: var(--sans); font-size: 14px; font-weight: 500;
+  padding: 12px 28px; border-radius: 8px;
+  background: transparent; color: var(--accent);
+  text-decoration: none; border: 1px solid var(--accent-border); transition: all .2s;
+}
+.btn-ghost:hover { border-color: var(--accent); background: var(--accent-dim); }
+
+/* SECTION HEADERS */
+.section-label {
+  font-family: var(--mono); font-size: 11px; color: var(--green-muted);
+  letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 16px;
+}
+.section-title {
+  font-family: var(--serif); font-weight: 700;
+  font-size: clamp(28px, 3.5vw, 40px); line-height: 1.15;
+  letter-spacing: -0.02em; margin-bottom: 16px;
+}
+.section-desc {
+  font-size: 16px; font-weight: 300; color: var(--text-body);
+  line-height: 1.7; max-width: 640px; margin-bottom: 48px;
+}
+
+/* PIPELINE */
+.pipeline-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.pipeline-card {
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: 12px; padding: 28px 24px;
+  backdrop-filter: blur(8px); transition: border-color .3s, transform .3s;
+  display: flex; flex-direction: column;
+}
+.pipeline-card:hover { border-color: var(--accent-border); transform: translateY(-2px); }
+.pipeline-step { font-family: var(--mono); font-size: 11px; color: var(--accent); margin-bottom: 12px; }
+.pipeline-card h3 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.pipeline-card p { font-size: 13.5px; font-weight: 300; color: var(--text-body); line-height: 1.6; flex: 1; }
+.pipeline-card .tech {
+  font-family: var(--mono); font-size: 11px; color: var(--text-faint);
+  margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+}
+
+/* ARCHITECTURE */
+.arch-section { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+.arch-text h3 { font-family: var(--serif); font-size: 24px; font-weight: 600; margin-bottom: 14px; }
+.arch-text p { font-size: 14.5px; font-weight: 300; color: var(--text-body); line-height: 1.7; margin-bottom: 16px; }
+.arch-detail {
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: 12px; padding: 28px; backdrop-filter: blur(8px);
+}
+.arch-detail h4 { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 16px; }
+.stream-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.stream-list li { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; color: var(--text-body); line-height: 1.5; }
+.stream-list .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 6px; }
+.stream-list .stream-name { font-weight: 500; color: var(--text-primary); }
+
+/* RESULTS */
+.results-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.result-card {
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: 12px; padding: 28px 24px; backdrop-filter: blur(8px);
+}
+.result-card .model-name { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 16px; }
+.metric-row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.metric-row:last-child { border-bottom: none; }
+.metric-label { font-size: 13px; font-weight: 300; color: var(--text-body); }
+.metric-value { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--text-primary); }
+.metric-value.highlight { color: var(--accent); }
+
+.comparison-note {
+  margin-top: 32px; padding: 24px;
+  background: var(--accent-dim); border: 1px solid var(--accent-border);
+  border-radius: 10px; font-size: 14px; color: var(--text-body); line-height: 1.6;
+}
+.comparison-note strong { color: var(--text-primary); font-weight: 600; }
+
+.cec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 32px; }
+.cec-col h4 { font-size: 13px; font-weight: 600; margin-bottom: 14px; }
+.cec-col.ours h4 { color: var(--accent); }
+.cec-col.theirs h4 { color: var(--green-muted); }
+.cec-item { font-size: 13px; font-weight: 300; color: var(--text-body); line-height: 1.5; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.cec-item:last-child { border-bottom: none; }
+.cec-item span { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+
+/* CITATIONS */
+.citations-row {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  margin-top: 20px; padding-top: 20px;
+  border-top: 1px solid var(--border);
+  align-items: flex-start;
+}
+.citations-label {
+  font-family: var(--mono); font-size: 10px; color: var(--text-faint);
+  letter-spacing: .08em; text-transform: uppercase;
+  padding-top: 2px; flex-shrink: 0;
+  margin-right: 4px;
+}
+.cite-tag {
+  font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+  background: rgba(14,28,26,.55); border: 1px solid var(--border);
+  border-radius: 4px; padding: 3px 9px; line-height: 1.5;
+  text-decoration: none; transition: border-color .2s, color .2s;
+  white-space: nowrap;
+}
+.cite-tag:hover { border-color: rgba(90,170,232,.35); color: var(--accent); }
+
+/* DATA POINTS */
+.data-points { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 48px; }
+.data-point {
+  text-align: center; padding: 24px 16px;
+  background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 10px;
+}
+.data-point .val { font-family: var(--mono); font-size: 32px; font-weight: 500; color: var(--accent); line-height: 1; margin-bottom: 8px; }
+.data-point .desc { font-size: 12px; color: var(--text-dim); line-height: 1.4; }
+
+/* DEMO */
+.demo-section { text-align: center; }
+.demo-section .section-desc { margin-left: auto; margin-right: auto; }
+.demo-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 40px; }
+.demo-feature {
+  padding: 24px 20px; background: var(--card-bg);
+  border: 1px solid var(--card-border); border-radius: 10px; text-align: left;
+}
+.demo-feature h4 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.demo-feature p { font-size: 13px; font-weight: 300; color: var(--text-body); line-height: 1.55; }
+
+/* FOOTER */
+footer { padding: 48px 0; border-top: 1px solid var(--border); }
+.footer-inner { display: flex; justify-content: space-between; align-items: center; }
+.footer-left { font-size: 13px; font-weight: 300; color: var(--text-dim); line-height: 1.6; }
+.footer-left a { color: var(--accent); text-decoration: none; }
+.footer-left a:hover { text-decoration: underline; }
+.footer-links { display: flex; gap: 24px; }
+.footer-links a { font-size: 13px; color: var(--text-body); text-decoration: none; transition: color .2s; }
+.footer-links a:hover { color: var(--accent); }
+
+.github-link {
+  font-family: var(--mono); font-size: 12px; color: var(--accent);
+  text-decoration: none; opacity: .75; transition: opacity .2s;
+  white-space: nowrap;
+}
+.github-link:hover { opacity: 1; text-decoration: underline; }
+
+/* DIVIDER */
+.divider { height: 1px; background: linear-gradient(90deg, transparent, var(--accent-border), transparent); margin: 0 auto; max-width: 400px; }
+
+/* ANIMATIONS */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .container { padding: 0 20px; }
+  section { padding: 64px 0; }
+  .hero { padding: 140px 0 80px; }
+  .hero-stats { flex-wrap: wrap; gap: 24px; }
+  .hero-ctas { flex-direction: column; }
+  .pipeline-grid, .arch-section, .results-grid, .cec-grid { grid-template-columns: 1fr; }
+  .data-points { grid-template-columns: repeat(2, 1fr); }
+  .demo-features { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+  .footer-inner { flex-direction: column; gap: 16px; text-align: center; }
+}
+</style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+<canvas id="hero-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;transition:opacity .1s"></canvas>
+
+<nav>
+  <div class="container">
+    <a href="#" class="nav-brand">Climate<span>FEAT</span></a>
+    <ul class="nav-links">
+      <li><a href="#methodology">Methodology</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#demo">Wattson</a></li>
+    </ul>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="container">
+    <div class="hero-label">Climate-Forward Electricity &amp; Adaptation Toolkit</div>
+    <h1>Peak demand.<br><span class="dim">Projected.</span></h1>
+    <p class="hero-tagline">We forecast so California can prepare.</p>
+    <p class="hero-sub">Dynamic, adjustable demand projections powered by state-of-the-art climate science. Built for the teams planning California's electric future.</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="number">2</div><div class="label"> Climate<br>Futures</div></div>
+      <div class="hero-stat"><div class="number">39</div><div class="label"> Simulations <br>between each future</div></div>
+      <div class="hero-stat"><div class="number">1.5 mi</div><div class="label">Granularity<br></div></div>
+      <div class="hero-stat"><div class="number">2040</div><div class="label">Forecast<br>horizon</div></div>
+    </div>
+    <div class="hero-ctas">
+      <a href="wattson_landing.html" class="btn-primary">Explore Wattson →</a>
+      <a href="#methodology" class="btn-ghost">How was this built?</a>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="methodology">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Why ClimateFEAT?</div>
+      <div class="section-title">Learning from every Californian's life.</div>
+      <p class="section-desc">Our model learns using <b>neighborhood-level data</b>, with <b>high-resolution models</b> reflecting hyper-local climate impacts to forecast California peak electricity demand. <br><a href="#" class="https://github.com/aestew/california_peak_demand_cmip6/tree/main/pipeline">See pipeline on GitHub →<br></a></p>
+    </div>
+    <div class="pipeline-grid">
+      <div class="pipeline-card reveal">
+        <div class="pipeline-step">01 — Learning from reality</div>
+        <h3>Your Weather Experience</h3>
+        <p>Using real-life hyper-local weather observations compiled by NOAA and synthesized by population, this model knows how Californians' unique weather experience impacts your electricity usage.</p>
+        <div class="tech">URMA 2.5km · WorldPop · xarray · Dask</div>
+      </div>
+      <div class="pipeline-card reveal">
+        <div class="pipeline-step">02 — Climate futures</div>
+        <h3>Frontier Climate Forecasts</h3>
+        <p>Cutting-edge climate forecasts mapped for your experience. Helping Californians be prepared for the next 15 years through accounting for outcome probabilities. </p>
+        <div class="tech">LOCA2-Hybrid · 7 GCMs · SSP2-4.5 · SSP3-7.0</div>
+      </div>
+      <div class="pipeline-card reveal">
+        <div class="pipeline-step">03 — Demand forecasting</div>
+        <h3>Five Sensing Layers</h3>
+        <p>Models calibrated to learn complex interactions between weather, location, and lived experiences to provide customizable demand outcomes.</p>
+        <div class="tech">Feature Streams · PyTorch · MLflow · county embeddings · 2-phase attention</div>
+      </div>
+    </div>
+
+    <!-- Data citations -->
+    <div class="citations-row reveal">
+      <span class="citations-label">Data sources</span>
+      <a class="cite-tag" href="https://www.nco.ncep.noaa.gov/pmb/products/rtma/" target="_blank" rel="noopener">URMA · NOAA NCEP</a>
+      <a class="cite-tag" href="https://doi.org/10.1175/JHM-D-22-0194.1" target="_blank" rel="noopener">LOCA2-Hybrid · Pierce et al. 2023</a>
+      <a class="cite-tag" href="https://catalog.data.gov/dataset/hourly-electricity-demand-profiles-for-each-county-in-the-contiguous-united-states" target="_blank" rel="noopener">Electricity Demand · Data.gov</a>
+      <a class="cite-tag" href="https://www.datacenters.com/locations/united-states/california" target="_blank" rel="noopener">Data Centers · datacenters.com</a>
+      <a class="cite-tag" href="https://www.energy.ca.gov/files/zev-and-infrastructure-stats-data" target="_blank" rel="noopener">EV Population · CEC</a>
+      <a class="cite-tag" href="https://dof.ca.gov/forecasting/economics/" target="_blank" rel="noopener">Income · CA DOF</a>
+      <a class="cite-tag" href="https://dof.ca.gov/forecasting/demographics/estimates/" target="_blank" rel="noopener">Population · CA DOF</a>
+      <a class="cite-tag" href="https://globalenergymonitor.org/projects/global-power-plant-tracker/" target="_blank" rel="noopener">Global Power Plant Tracker · GEM Mar 2026</a>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="architecture">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Architecture</div>
+      <div class="section-title">Five streams, one forecast</div>
+    </div>
+    <div class="arch-section">
+      <div class="arch-text reveal">
+        <h3>Why multiple sensing layers?</h3>
+        <p>Peak electricity demand isn't driven by any single factor. It emerges from the interaction of extreme heat, population growth, EV adoption curves, datacenter buildout, and the built environment's thermal inertia.</p>
+        <p>The five-stream sensing layer architecture treats each domain as a separate token sequence. County embeddings are prepended as learned context vectors, allowing the model to capture county-specific demand signatures that a flat feature vector would miss.</p>
+        <p>Cross-stream attention then lets the model learn the interactions — how a heatwave's impact on demand differs in a county with high EV penetration versus one with expanding datacenter load.</p>
+      </div>
+      <div class="arch-detail reveal">
+        <h4>Input streams</h4>
+        <ul class="stream-list">
+          <li><span class="dot"></span><div><span class="stream-name">Weather + Time</span> — Temperature, humidity, solar radiation, wind, temporal encoding</div></li>
+          <li><span class="dot"></span><div><span class="stream-name">Extended Weather Patterns + Time</span> — 3/7/14-day rolling aggregations capturing thermal accumulation</div></li>
+          <li><span class="dot"></span><div><span class="stream-name">Geography / Demographics</span> — Population density, urban fraction, elevation, climate zone</div></li>
+          <li><span class="dot"></span><div><span class="stream-name">Heatwave Patterns</span> — Duration, intensity, and nighttime recovery metrics</div></li>
+          <li><span class="dot"></span><div><span class="stream-name">Planning for a sustainable future</span> — Datacenter capacity, BEV adoption trajectories, grid infrastructure</div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="results">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">The nitty-gritty</div>
+      <div class="section-title">Model performance</div>
+      <p class="section-desc">Trained on 2018–2021, validated on 2022, tested on the 2023 holdout year. The transformer beats the LightGBM baseline on test data where it matters most — unseen conditions. <br><a href="#" class="https://github.com/aestew/california_peak_demand_cmip6/tree/main/models">See code on GitHub →<br></a></p>
+    </div>
+    <div class="results-grid reveal">
+      <div class="result-card">
+        <div class="model-name">Multi-stream transformer</div>
+        <div class="metric-row"><span class="metric-label">Validation RMSE</span><span class="metric-value">139 MWh</span></div>
+        <div class="metric-row"><span class="metric-label">Validation RMSE %</span><span class="metric-value">12.0%</span></div>
+        <div class="metric-row"><span class="metric-label">Test RMSE</span><span class="metric-value highlight">172 MWh</span></div>
+        <div class="metric-row"><span class="metric-label">Test RMSE %</span><span class="metric-value highlight">14.8%</span></div>
+      </div>
+      <div class="result-card">
+        <div class="model-name" style="color:var(--green-muted)">LightGBM v4 baseline</div>
+        <div class="metric-row"><span class="metric-label">Validation RMSE</span><span class="metric-value">141 MWh</span></div>
+        <div class="metric-row"><span class="metric-label">Validation RMSE %</span><span class="metric-value">12.0%</span></div>
+        <div class="metric-row"><span class="metric-label">Test RMSE</span><span class="metric-value">199 MWh</span></div>
+        <div class="metric-row"><span class="metric-label">Test RMSE %</span><span class="metric-value">17.4%</span></div>
+      </div>
+    </div>
+    <div class="comparison-note reveal">
+      <strong>vs. CEC 2024 IEPR:</strong> The California Energy Commission uses ~33 airport weather stations and 8 single-member WRF runs. ClimateFEAT uses URMA at 2.5 km with WorldPop population weighting and 25 CMIP6 ensemble members across 7 global climate models — substantially higher spatial resolution and deeper uncertainty quantification.
+    </div>
+    <div class="cec-grid reveal">
+      <div class="cec-col ours">
+        <h4>ClimateFEAT</h4>
+        <div class="cec-item">Spatial resolution <span>URMA 2.5 km</span></div>
+        <div class="cec-item">Population weighting <span>WorldPop gridded</span></div>
+        <div class="cec-item">Climate models <span>25 members / 7 GCMs</span></div>
+        <div class="cec-item">Scenarios <span>SSP2-4.5, SSP3-7.0</span></div>
+        <div class="cec-item">Datacenter baseline <span>2,269 MW (2024)</span></div>
+      </div>
+      <div class="cec-col theirs">
+        <h4>CEC 2024 IEPR</h4>
+        <div class="cec-item">Spatial resolution <span>~33 airport stations</span></div>
+        <div class="cec-item">Population weighting <span>None</span></div>
+        <div class="cec-item">Climate models <span>8 WRF single-member</span></div>
+        <div class="cec-item">Scenarios <span>RCP 4.5</span></div>
+        <div class="cec-item">Datacenter baseline <span>987 MW (2024)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section>
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Data scope</div>
+      <div class="section-title">What goes in</div>
+    </div>
+    <div class="data-points reveal">
+      <div class="data-point"><div class="val">7</div><div class="desc">CMIP6 global<br>climate models</div></div>
+      <div class="data-point"><div class="val">2</div><div class="desc">SSP warming<br>scenarios</div></div>
+      <div class="data-point"><div class="val">4,123</div><div class="desc">MW projected DC<br>load by 2040</div></div>
+      <div class="data-point"><div class="val">78,570</div><div class="desc">MW firm + storage<br>CA capacity</div></div>
+    </div>
+    <p class="section-desc reveal" style="max-width:800px">The CLEAN_ENSEMBLE for SSP3-7.0 includes ACCESS-CM2, EC-Earth3, EC-Earth3-Veg, GFDL-ESM4, INM-CM5-0, MPI-ESM1-2-HR, and MRI-ESM2-0. Datacenter projections assembled from datacenters.com with daily granularity 2016–2040 by county and TAC area. LOCA2-Hybrid was chosen over WRF for scenario coverage and ensemble depth.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="demo" class="demo-section">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Interactive app</div>
+      <div class="section-title">Meet Wattson</div>
+      <p class="section-desc">Explore the forecasts yourself. Wattson is a Streamlit application with choropleth maps, time-series forecasts, and a RAG-powered chat interface backed by a cited 20-document corpus on California energy planning.</p>
+    </div>
+    <div class="demo-features reveal">
+      <div class="demo-feature"><h4>Choropleth map</h4><p>County-level peak demand visualized across California, with scenario and year selectors.</p></div>
+      <div class="demo-feature"><h4>Forecast time series</h4><p>Compare transformer projections against LightGBM and CEC baselines across SSP 245 (hot) and SSP 370 (hotter) scenarios through 2040.</p></div>
+      <div class="demo-feature"><h4>RAG chat</h4><p>Ask questions about the methodology, data, or results. Powered by ChromaDB with 438 embedded chunks via Voyage AI.</p></div>
+    </div>
+    <div class="reveal">
+      <a href="#" class="btn-primary" style="font-size:16px;padding:14px 36px">Launch Wattson →</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-left">
+        <strong style="color:var(--text-primary)">ClimateFEAT</strong> — UC Berkeley MIDS Capstone, 2026<br>
+        Built by <a href="#">Amy</a> · <a href="#">GitHub</a> · <a href="#">LinkedIn</a>
+      </div>
+      <div class="footer-links">
+        <a href="#">Paper (forthcoming)</a>
+        <a href="#">CEC presentation</a>
+        <a href="#">Contact</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Scroll reveal
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+reveals.forEach(el => observer.observe(el));
+
+// Hero canvas animation
+const cv = document.getElementById('hero-canvas');
+const ctx = cv.getContext('2d');
+let W, H, nodes = [], sparks = [], t = 0;
+
+function resize() {
+  W = cv.width = cv.offsetWidth * 2;
+  H = cv.height = cv.offsetHeight * 2;
+  nodes = []; sparks = [];
+  for (let i = 0; i < 40; i++) nodes.push({
+    x: Math.random() * W, y: Math.random() * H,
+    vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3,
+    r: Math.random() * 2 + 1.5, pulse: Math.random() * Math.PI * 2,
+    bright: Math.random() > .7, connections: new Set()
+  });
+}
+resize();
+window.addEventListener('resize', resize);
+
+function addSpark(x, y) {
+  for (let i = 0; i < 5; i++) {
+    let angle = Math.random() * Math.PI * 2;
+    let speed = Math.random() * 3 + 1.5;
+    sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      life: 1, decay: .015 + Math.random() * .02, size: Math.random() * 1.5 + .5 });
+  }
+}
+
+function drawContours() {
+  for (let i = 0; i < 20; i++) {
+    let yBase = i * (H / 18) - H * .08;
+    let phase = t * .4 + i * .15;
+    ctx.beginPath();
+    for (let px = 0; px <= W; px += 3) {
+      let nx = px / W;
+      let y = yBase
+        + Math.sin(nx * 4 + phase) * 30
+        + Math.sin(nx * 2.5 + phase * 1.3 + i * .4) * 45
+        + Math.sin(nx * 7 + phase * .7) * 15
+        + Math.cos(nx * 3 + phase * 1.8 + i * .2) * 25;
+      if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
+    }
+    let alpha = .35 + Math.sin(t * 1.5 + i * .5) * .08;
+    if (i > 14) alpha *= .65;
+    ctx.strokeStyle = `rgba(40,100,75,${alpha})`;
+    ctx.lineWidth = 1.2; ctx.stroke();
+    if (i % 3 === 0) {
+      ctx.beginPath();
+      for (let px = 0; px <= W; px += 3) {
+        let nx = px / W;
+        let y = yBase + 3
+          + Math.sin(nx * 4 + phase) * 30
+          + Math.sin(nx * 2.5 + phase * 1.3 + i * .4) * 45
+          + Math.sin(nx * 7 + phase * .7) * 15
+          + Math.cos(nx * 3 + phase * 1.8 + i * .2) * 25;
+        if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
+      }
+      ctx.strokeStyle = `rgba(60,140,110,${alpha * .6})`;
+      ctx.lineWidth = .7; ctx.stroke();
+    }
+  }
+}
+
+function drawGrid() {
+  for (let i = 0; i < nodes.length; i++) {
+    let n = nodes[i];
+    n.x += n.vx; n.y += n.vy;
+    if (n.x < 0 || n.x > W) n.vx *= -1;
+    if (n.y < 0 || n.y > H) n.vy *= -1;
+    for (let j = i + 1; j < nodes.length; j++) {
+      let m = nodes[j];
+      let dx = m.x - n.x, dy = m.y - n.y, d = Math.sqrt(dx * dx + dy * dy);
+      let key = i * 100 + j;
+      if (d < 180) {
+        if (!n.connections.has(key)) { n.connections.add(key); addSpark((n.x + m.x) / 2, (n.y + m.y) / 2); }
+        let a = .15 * (1 - d / 180);
+        let pulse = Math.sin(t * 2 + i * .3) * .5 + .5;
+        if (n.bright || m.bright) a *= 1 + pulse * .5;
+        ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y);
+        ctx.strokeStyle = n.bright ? `rgba(90,170,232,${a})` : `rgba(78,136,120,${a * .7})`;
+        ctx.lineWidth = n.bright ? .8 : .4; ctx.stroke();
+      } else { n.connections.delete(key); }
+    }
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    let s = sparks[i];
+    s.x += s.vx; s.y += s.vy; s.vx *= .96; s.vy *= .96; s.life -= s.decay;
+    if (s.life <= 0) { sparks.splice(i, 1); continue; }
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.size * s.life, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(90,170,232,${s.life * .8})`; ctx.fill();
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.size * s.life * 3, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(90,170,232,${s.life * .12})`; ctx.fill();
+  }
+  for (let n of nodes) {
+    let glow = Math.sin(t * 3 + n.pulse) * .5 + .5;
+    if (n.bright) { ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 4, 0, Math.PI * 2); ctx.fillStyle = `rgba(90,170,232,${.05 + glow * .08})`; ctx.fill(); }
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = n.bright ? `rgba(90,170,232,${.5 + glow * .5})` : `rgba(78,136,120,${.3 + glow * .2})`; ctx.fill();
+  }
+}
+
+// Scroll fade — canvas disappears as you scroll past the hero
+function updateCanvasOpacity() {
+  let heroEnd = document.querySelector('.hero').offsetTop + document.querySelector('.hero').offsetHeight;
+  let scrollY = window.scrollY;
+  let fadeStart = heroEnd * 0.4;
+  let fadeEnd = heroEnd * 0.95;
+  let opacity = 1;
+  if (scrollY > fadeStart) {
+    opacity = 1 - (scrollY - fadeStart) / (fadeEnd - fadeStart);
+    opacity = Math.max(0, Math.min(1, opacity));
+  }
+  cv.style.opacity = opacity;
+}
+window.addEventListener('scroll', updateCanvasOpacity, { passive: true });
+
+function draw() {
+  ctx.clearRect(0, 0, W, H); t += .008;
+  drawContours(); drawGrid();
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
