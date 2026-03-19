@@ -1,0 +1,10 @@
+[
+  {
+    "question": "For San Francisco county and Los Angeles county from 2018 to 2023, how would the peak electricity demand relative to existing cumulative utility capacity have changed if there was an 10% increase in extreme summer heat days over the same timeframe. What has been the effect of EV vehicles on load forecasting in recent times?",
+    "gold_answer": "A 10% increase in extreme summer heat days from 2018 to 2023 would likely have increased peak electricity demand in both San Francisco County and Los Angeles County, raising the ratio of peak demand to existing cumulative utility capacity. The effect would likely be more pronounced in Los Angeles County than in San Francisco County because Los Angeles has higher air-conditioning load, greater absolute demand, and stronger summer peak sensitivity. San Francisco would also see increased peak demand, but with a smaller relative increase because of its milder coastal climate and lower cooling-driven load."
+  },
+  {
+    "question": "What has been the effect of EV vehicles on load forecasting in recent times?On the other hand, what has been the effect of datacenters on load forecasting in recent times?",
+    "gold_answer": "In recent years, EVs have made load forecasting more challenging by increasing demand and changing the timing of electricity consumption. Their effect is often distributed across many customers and depends heavily on charging patterns, rate design, and the extent of managed charging. EV load can create new evening peaks or increase existing ones, especially in areas with rapid transportation electrification. Because charging behavior is partly policy- and behavior-driven, EV growth has increased forecasting uncertainty and made bottom-up adoption and hourly load-shape assumptions more important."
+  }
+]
