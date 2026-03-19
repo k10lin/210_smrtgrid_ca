@@ -1,5 +1,5 @@
 from typing_extensions import TypedDict, List, Dict
-from typing import Annotated
+from typing import Annotated, Optional
 from operator import add
 from agentic_pipeline.ToT_Treenode import Treenode
 
@@ -18,12 +18,12 @@ class DecomposedState(TypedDict):
     input: InputState
     new_output: dict
 
-class SubqueryBranchState(TypedDict, total=False):
-    subquery: str
-    query_type: str
-    tree: Annotated[list[Treenode],add]
-    plan: Annotated[list[dict],add]
-    result: dict
+# class SubqueryBranchState(TypedDict, total=False):
+#     subquery: str
+#     query_type: str
+#     tree: Annotated[list[Treenode],add]
+#     plan: Annotated[list[dict],add]
+#     result: dict
 
 class ControlState(TypedDict,total=False):
     unsupported: bool
@@ -55,17 +55,19 @@ class ProvenanceState(TypedDict,total=False):
     citations: Annotated[list[str],add]
     assumptions: Annotated[list[str],add]
     operator_trace: Annotated[list[dict], add]
-
-class CounterfactualState(TypedDict,total=False):
-    counterfactual_query: str
-    counterfactual_data: dict
-    counterfactual_answer: str
+#
+# class CounterfactualState(TypedDict,total=False):
+#     counterfactual_query: str
+#     counterfactual_data: dict
+#     counterfactual_answer: str
 
 class ExpSubgraphState(TypedDict,total=False):
     input: DecomposedState
     internal_output: Annotated[InternalState, merge_dicts]
-    internal_routing : Annotated[list[dict],add]
-    expected_subquery_count: int
+    internal_routing_input: dict
+    internal_routing_output: list[dict]
+    needs_graph: bool
+    canonical: dict
     control: Annotated[ControlState,merge_dicts]
     reasoning: Annotated[ReasoningState,merge_dicts]
     tools: Annotated[ToolState,merge_dicts]
@@ -74,18 +76,24 @@ class ExpSubgraphState(TypedDict,total=False):
     #subquery_branches
     subquery: str
     query_type: str
-    subquery_plan: Annotated[list[dict],add]
     result: dict
 
-class PredSubgraphState(TypedDict,total=False):
-    input: DecomposedState
-    internal_routing : Annotated[list[dict],add]
-    internal_output: Annotated[InternalState, merge_dicts]
+class PredSubagentState(TypedDict,total=False):
+    subquery: str
+    query_type: str
+    prediction_results: dict
+    provenance: Annotated[ProvenanceState, merge_dicts]
+
+class GraphBuilderState(TypedDict, total=False):
+    subquery: str
+    query_type: str
+    retrieved_data: dict        # passed in from exp agent
+    graph_output: dict          # populated by graph builder
+    provenance: Annotated[ProvenanceState, merge_dicts]
 
 class ParentState(TypedDict,total=False):
     input: InputState
     decomposed_input: DecomposedState
     routing: dict
     explanatory: Annotated[ExpSubgraphState, merge_dicts]
-    predictive: Annotated[PredSubgraphState, merge_dicts]
     output: Annotated[OutputState, merge_dicts]

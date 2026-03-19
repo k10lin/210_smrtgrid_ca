@@ -1,12 +1,10 @@
 from agentic_pipeline.State import ExpSubgraphState
 from agentic_pipeline.State import ParentState
-from openai import OpenAI
 import boto3
 import uuid
 
 class Output_Generation:
     def __init__(self):
-        self.oai_client = OpenAI()
         self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
         self.dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
         self.table = self.dynamodb.Table('Final_state_logging')
@@ -14,16 +12,14 @@ class Output_Generation:
     def parent_synthesis(self) -> ParentState:
         def node(state: ParentState):
             query = state["input"]["query"]
-            print(state["explanatory"]["internal_output"])
             unstructured_context = state["explanatory"]["internal_output"]["subgraph_output"]["unstructured_context"]
             structured_context = state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"]
             routed_subqueries = []
-            for routing in state["explanatory"]["internal_routing"]:
+            for routing in state["explanatory"]["internal_routing_output"]:
                 routed_subqueries.append((routing["subquery"], routing["route"]))
 
             ctextualized_routes= "\n".join([f"{subquery}: {route}" for subquery, route in routed_subqueries])
             final_response = self.generate_final_response(ctextualized_routes,query,unstructured_context, structured_context)
-            print("FINAL RESPONSE:", final_response)
             return {
                 "output": {
                     "answer": final_response,
@@ -34,20 +30,44 @@ class Output_Generation:
 
     def generate_final_response(self,sub_queries, question,unstructured_context,structured_context):
         system = ("You are an expert in energy and public utilities. Answer based only on the provided context."
-                  "Cite data values where available.")
+                  "Cite data values where available and always provide citations from the textual context.")
         user = (
+            "<input>\n"
             f"Unstructured context:\n{unstructured_context or 'None'}\n\n"
             f"Structured context:\n{structured_context or 'None'}\n\n"
+            "</input>\n\n"
             "If any of the following sub-queries were routed to 'unsupported' you must answer with 'I cannot answer this question':\n"
             f"<subqueries>{sub_queries}</subqueries>"
-            "The provided context represents all the information necessary to answer the decomposed sub-questions.\n"
+            "The provided context represents all the information necessary to answer the decomposed sub-questions."
+            "If there is conflicting evidence from unstructured context and structured context, state both pieces of evidence in your answer.\n"
+            "If the main question cannot be answered, but the supporting questions can be answered, answer those in the answer.\n"
             f"Now put everything together to answer the original question: {question}"
-        )
+            f"Units reference — always include units when reporting these values:\n"
+            "- total_daily_electricity_usage: MWh\n"
+            "- pred_total_daily_electricity_usage: MWh\n"
+            "- hdd65_pop: degree-days\n"
+            "- cdd65_pop: degree-days\n"
+            "- tavg_k: Kelvin (convert to °F or °C if reporting to user: K - 273.15 = °C)\n"
+            "- tmin_k_pop: Kelvin (convert to °F or °C)\n"
+            "- dpt_morning_k_pop: Kelvin (convert to °F or °C)\n"
+            "- dpt_afternoon_k_pop: Kelvin (convert to °F or °C)\n"
+            "- dpt_afternoon_k_mean: Kelvin (convert to °F or °C)\n"
+            "- spfh_peak_kgkg_pop: kg/kg\n"
+            "- cloud_cover_pct_pop: %\n"
+            "- wind_low_ms_pop: m/s\n"
+            "- wind_peak_ms_mean: m/s\n"
+            "- cuml_utility_cap: MW\n"
+            "- per_capita_personal_income_adjusted: USD\n"
+            "- bev: registered vehicles\n"
+            "- total_pop: persons\n"
+            "For temperature values in Kelvin, always convert and report in °F (formula: (K - 273.15) × 9/5 + 32) "
+            "unless the user explicitly asks for Kelvin.\n"
+            )
         response = self.claude_rt_bdrck.converse(
             modelId="us.anthropic.claude-sonnet-4-6",
             system=[{"text": system}],
             messages=[{"role": "user", "content": [{"text": user}]}],
-            inferenceConfig={"maxTokens": 4096, "temperature": 0.4}
+            inferenceConfig={"maxTokens": 8192, "temperature": 0.4}
         )
 
         # extract plain text

@@ -1,0 +1,89 @@
+import hashlib
+import json
+from dataclasses import dataclass
+
+import boto3
+
+
+@dataclass
+class CacheLayer:
+    table: None
+    index: None
+    threshold: float
+    key_type: str
+
+class PipelineCache:
+    def __init__(self):
+        self.s3vectors = boto3.client('s3vectors', region_name='us-east-1')
+        self.dynamo = boto3.resource('dynamodb', region_name='us-east-1')
+
+        self.cached_layers = {
+            "Dense_interpretations":CacheLayer(
+                table='dense-interpretations-cache',
+                index="climate-feat-cache-index",
+                threshold=0.90,
+                key_type="semantic"
+            ),
+            "ToT_Plan":CacheLayer(
+                table=self.dynamo.Table('ToT_Plan_cache'),
+                index=None,
+                threshold=None,
+                key_type="hash"
+            )
+        }
+
+    def get_query_cls(self):
+        pass
+    def set_query_cls(self):
+        pass
+
+    def get_dense_int(self, embedded_query):
+        bucket = self.cached_layers["Dense_interpretations"].table
+        index = self.cached_layers["Dense_interpretations"].index
+
+        dense_rewrite = self.s3vectors.query_vectors(
+            vectorBucketName=bucket,
+            indexName=index,
+            queryVector={"float32": embedded_query},
+            topK=1,
+            returnDistance=True,
+            returnMetadata=True
+        )
+        if not dense_rewrite.get("vectors"):
+            return None
+        cached_payload = dense_rewrite["vectors"][0]
+        if cached_payload["distance"] > (1 - self.cached_layers["Dense_interpretations"].threshold): # Hit in the cache_index bucket
+            return cached_payload
+        return None
+
+    def set_dense_int(self, payload):
+        bucket = self.cached_layers["Dense_interpretations"].table
+        index = self.cached_layers["Dense_interpretations"].index
+
+        self.s3vectors.put_vectors(
+            vectorBucketName=bucket,
+            indexName=index,
+            vectors=[payload]
+        )
+
+    def get_tot_plan(self, cache_key):
+        table = self.cached_layers["ToT_Plan"].table
+        response = table.get_item(Key={"cache_key":cache_key})
+
+        item = response.get("Item")
+        if not item:
+            return None
+
+        return json.loads(item["operator_plan"])
+
+    def set_tot_plan(self, cache_key,plan_determinants, plan):
+        table = self.cached_layers["ToT_Plan"].table
+
+        table.put_item(Item={
+            "cache_key":cache_key,
+            "plan_determinants": json.dumps(plan_determinants),
+            "operator_plan": json.dumps(plan),
+            }
+        )
+
+
