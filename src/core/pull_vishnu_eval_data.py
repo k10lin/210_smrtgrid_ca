@@ -3,7 +3,7 @@ import json
 
 REGION = "us-east-1"
 TABLE_NAME = "Final_state_logging"
-OUTPUT_FILE = "eval_dataset.json"
+OUTPUT_FILE = "output_dataset.json"
 
 
 def transform_item(item):
