@@ -1,6 +1,9 @@
 import json
 from rag_query import ask, get_collection
 
+from dotenv import load_dotenv
+load_dotenv()
+
 # load vector database
 collection = get_collection()
 

@@ -1,0 +1,49 @@
+question,gold_answer,model_answer,answer_relevancy,faithfulness,adherence,document_relevancy,overall_score
+What does ClimateFEAT project for CAISO peak demand in 2040 under SSP3-7.0?,ClimateFEAT projects approximately X MW of peak demand in 2040 under SSP3-7.0.,"# ClimateFEAT 2040 Peak Demand Projection Under SSP3-7.0
+
+Based on the provided context, ClimateFEAT projects **statewide average peak demand (top 20% of days) at approximately 70,000 MWh by 2040 under SSP3-7.0** [Source 3].
+
+## Key Points:
+
+1. **Scenario Convergence**: The SSP3-7.0 (high emissions) ensemble mean tracks nearly identically to SSP2-4.5 (moderate mitigation) through 2040, with both scenarios showing roughly a **40% increase in peak electricity demand** from ~49,000 MWh to ~70,000 MWh [Source 3].
+
+2. **Ensemble Spread**: Individual ClimateFEAT model runs range from approximately 45,000 to 75,000 MWh by 2040, though the ensemble means remain within each other's confidence bands [Source 3].
+
+3. **Model Details**: ClimateFEAT uses 24 SSP3-7.0 ensemble members from LOCA2 downscaling [Source 2].
+
+4. **Planning Implication**: The two emissions scenarios do not meaningfully diverge by 2040, meaning the infrastructure buildout needed is scenario-independent on this near-term planning horizon [Source 6].
+
+**Note**: This ClimateFEAT figure (~70,000 MWh statewide average peak) differs from the CEC 2025 IEPR CAISO coincident peak forecasts, which are expressed in different units and represent different geographic/operational scopes [Sources 1, 5].",0.8092242479324341,2,2,2,0.9332284867763518
+How does ClimateFEAT handle humidity and heat stress differently from the CEC forecast?,"ClimateFEAT explicitly models humidity-driven heat stress using dew point depression and climate interactions, whereas the CEC forecast primarily relies on econometric weather relationships.","# How ClimateFEAT Handles Humidity and Heat Stress Differently from the CEC Forecast
+
+## Humidity: The Key Gap
+
+**CEC approach:** The CEC forecast **does not include humidity variables** in its climate/weather inputs to demand models. [Source 6]
+
+**ClimateFEAT approach:** ClimateFEAT incorporates humidity through three dedicated features: [Source 7]
+- **Specific humidity (spfh_peak_kgkg_pop)** — population-weighted direct input
+- **Dew point depression (dpd_k)** — derived from specific humidity via the Magnus formula, capturing moisture stress
+- **5-day rolling mean dew point depression (dpd_k_roll5)** — captures persistence of humid conditions
+
+## Why This Matters
+
+The exclusion of humidity in the CEC forecast misses a critical demand signal. As documented: [Source 1]
+
+> ""The CEC's exclusion of humidity variables misses the demand signal from humid heat events, where AC load is driven by the combination of temperature and moisture, not temperature alone.""
+
+ClimateFEAT's transformer architecture with cross-attention fusion specifically models **nonlinear interactions—how humidity amplifies cooling demand response to temperature**. [Source 3]
+
+## Heat Stress Modeling
+
+**ClimateFEAT's explicit heat stress features:** [Source 7]
+- **CDD75** (population-weighted cooling degree days above 75°F) as a dedicated extreme heat feature fed to the heat wave stream
+- **Heat wave persistence** through rolling 5-day and 7-day aggregates [Source 2]
+
+This captures multi-day compounding effects—sustained heat events create demand beyond what single-day degree-day models capture. [Source 3]
+
+**Validation evidence:** Dew point depression (dpd_k) correlates at r=0.46 and CDD75 at r=0.51 with log demand in September, confirming both temperature and humidity carry independent demand signal. [Source 7]",0.8077101111412048,2,2,2,0.9326985388994216
+How much battery storage does CAISO have?,California currently has approximately X GW of battery storage capacity.,"Based on the provided context from the ClimateFEAT documentation corpus, **I cannot answer this question**. 
+
+The documentation does not contain information about CAISO's battery storage capacity. The context focuses on electricity demand forecasting, peak demand projections, load modifiers, and data center growth, but does not discuss battery storage inventory or capacity.
+
+To answer your question about CAISO's battery storage, you would need to consult CAISO's own operational reports or resource adequacy documents, which are not included in this corpus.",0.6180487871170044,2,2,0,0.6663170754909515
