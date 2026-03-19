@@ -30,7 +30,7 @@ for q in questions:
     })
 
 # save evaluation dataset
-with open("rag_eval_dataset.json", "w") as f:
+with open("eval_dataset.json", "w") as f:
     json.dump(results, f, indent=2)
 
 print("Saved evaluation dataset.")
