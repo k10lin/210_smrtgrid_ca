@@ -1,0 +1,16 @@
+langgraph
+langchain-core
+langchain
+transformers
+openai
+ollama
+boto3
+pandas
+matplotlib
+seaborn
+numpy
+pydantic
+bm25s
+PyStemmer
+editdistance
+typing-extensions
