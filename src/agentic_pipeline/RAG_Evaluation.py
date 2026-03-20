@@ -29,16 +29,16 @@ class RAG_Evaluation:
             self.result[item['answer']].append(self.compute_tool_call_f1())
 
     def compute_faithfulness(self):
-        modelId = "us.anthropic.claude-sonnet-4-6"
+        modelId = "global.anthropic.claude-sonnet-4-6"
 
     def compute_answer_relevancy(self):
-        modelId = "us.anthropic.claude-sonnet-4-6"
+        modelId = "global.anthropic.claude-sonnet-4-6"
 
     def compute_topic_adherence(self):
-        modelId = "us.anthropic.claude-sonnet-4-6"
+        modelId = "global.anthropic.claude-sonnet-4-6"
 
     def compute_tool_call_f1(self):
-        modelId = "us.anthropic.claude-sonnet-4-6"
+        modelId = "global.anthropic.claude-sonnet-4-6"
 
 
 if __name__ == "__main__":

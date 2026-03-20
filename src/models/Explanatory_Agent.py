@@ -1,3 +1,4 @@
+from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
 import calendar
 import hashlib
 from datetime import date
@@ -330,10 +331,10 @@ class Explanatory_Agent:
         }
 
     def generate_canonical_response(self,query, input_schema=QueryClassification):
-        model_id = "us.anthropic.claude-sonnet-4-6"
+        model_id = "global.anthropic.claude-sonnet-4-6"
         sys_prompt, user_prompt = self.generate_canonical_prompt(query)
         schema = input_schema.model_json_schema()
-        response = self.claude_rt_bdrck.converse(
+        response = bedrock_converse(self.claude_rt_bdrck,
             modelId=model_id ,
             system=[{"text": sys_prompt}],
             messages=[
@@ -453,7 +454,7 @@ class Explanatory_Agent:
 
     # def get_query_params(self,query):
     #     reference_date = "2024-01-01"
-    #     model_id = "us.anthropic.claude-sonnet-4-6"
+    #     model_id = "global.anthropic.claude-sonnet-4-6"
     #     schema = QueryParams.model_json_schema()
     #     sys_prompt = (
     #         '''
@@ -480,7 +481,7 @@ class Explanatory_Agent:
     #         </task>
     #         '''
     #         )
-    #     response = self.claude_rt_bdrck.converse(
+    #     response = bedrock_converse(self.claude_rt_bdrck,
     #         modelId=model_id,
     #         system=[{"text": sys_prompt}],
     #         messages=[
@@ -522,8 +523,8 @@ class Explanatory_Agent:
                 f"- {name}: {meta['description']}"
                 for name, meta in self.feature_glossary.items()
             ])
-            response = self.claude_rt_bdrck.converse(
-                modelId="us.anthropic.claude-sonnet-4-6",
+            response = bedrock_converse(self.claude_rt_bdrck,
+                modelId="global.anthropic.claude-sonnet-4-6",
                 system=[{"text":
                              "You are a query intent classifier for a climate data retrieval pipeline.\n"
                              "Available intents: ratio, peak, count, sum, threshold_exceedance, trend, retrieve, average\n"

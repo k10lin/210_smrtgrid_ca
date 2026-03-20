@@ -1,3 +1,4 @@
+from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
 from typing import Optional, Literal
 from urllib import response
 from pydantic import BaseModel, field_validator, Field
@@ -54,7 +55,7 @@ class GraphBuilderAgent:
             'cuml_utility_cap', 'BEV', 'date', 'month', 'hour_of_max'
         ]
 
-        self.model_id = "us.anthropic.claude-sonnet-4-6"
+        self.model_id = "global.anthropic.claude-sonnet-4-6"
         self.plotter = Plotting_Tool()
     def init_graph_workflow(self):
         def node(state:ExpSubgraphState):
@@ -173,7 +174,7 @@ class GraphBuilderAgent:
 
     # def identify_variables(self, query):
     #     system_prompt, user_prompt = self.generate_variables_prompt(query)
-    #     response = self.claude_rt_bdrck.converse(
+    #     response = bedrock_converse(self.claude_rt_bdrck,
     #         modelId=self.model_id,
     #         system=[{"text": system_prompt}],
     #         messages=[
@@ -195,7 +196,7 @@ class GraphBuilderAgent:
     def identify_variable_types(self, variables: list[str]) -> list[dict]:
         prompt = self.generate_variable_types_prompt(variables)
         schema = GraphParamTypes.model_json_schema()
-        response = self.claude_rt_bdrck.converse(
+        response = bedrock_converse(self.claude_rt_bdrck,
             modelId=self.model_id,
             system=[{"text": "You are a data scientist classifying variables."}],
             messages=[{"role": "user", "content": [{"text": prompt}]}],
@@ -259,7 +260,7 @@ class GraphBuilderAgent:
         ])
         chart_prompt, task_prompt  = self.generate_chart_prompt(type_descriptions, query)
         schema = ChartType.model_json_schema()
-        response = self.claude_rt_bdrck.converse(
+        response = bedrock_converse(self.claude_rt_bdrck,
             modelId=self.model_id,
             system=[{"text": chart_prompt}],
             messages=[
@@ -350,7 +351,7 @@ class GraphBuilderAgent:
             '''
         )
 
-        response = self.claude_rt_bdrck.converse(
+        response = bedrock_converse(self.claude_rt_bdrck,
             modelId=self.model_id,
             system=[{"text": evaluation_system_prompt}],
             messages=[

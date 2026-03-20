@@ -1,3 +1,4 @@
+from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
 from dataclasses import dataclass
 
 import boto3
@@ -207,8 +208,8 @@ class ToTReasoner:
         return sys_prompt,user_prompt
 
     def generate_scores_level_1(self, sys_prompt, user_prompt,schema):
-        model_id = "us.anthropic.claude-sonnet-4-6"
-        response = self.claude_rt_bdrck.converse(
+        model_id = "global.anthropic.claude-sonnet-4-6"
+        response = bedrock_converse(self.claude_rt_bdrck,
             modelId=model_id,
             system=[{"text": sys_prompt}],
             messages=[
@@ -677,8 +678,8 @@ class ToTReasoner:
 
         for attempt in range(max_retries):
             try:
-                response = self.claude_rt_bdrck.converse(
-                    modelId="us.anthropic.claude-sonnet-4-6",
+                response = bedrock_converse(self.claude_rt_bdrck,
+                    modelId="global.anthropic.claude-sonnet-4-6",
                     system=[{"text": "You are an expert at selecting optimal query execution plans."}],
                     messages=[{"role": "user", "content": [{"text": prompt}]}],
                     inferenceConfig={"maxTokens": 256, "temperature": 0.1},
@@ -732,7 +733,7 @@ class ToTReasoner:
             schema = OperatorEvalOutput.model_json_schema()
             tool_name = "operator_eval"
 
-        response = self.claude_rt_bdrck.converse(
+        response = bedrock_converse(self.claude_rt_bdrck,
             modelId=model_id,
             system=[{"text": sys_prompt}],
             messages=[{"role": "user", "content": [{"text": user_prompt}]}],

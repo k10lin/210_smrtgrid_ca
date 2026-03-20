@@ -1,3 +1,4 @@
+from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
 import re
 from collections import defaultdict
 
@@ -26,7 +27,7 @@ class Query_Decomposition:
 
         self.claude_bdrck = boto3.client("bedrock", region_name="us-east-1")
         self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
-        self.model_id = "us.anthropic.claude-sonnet-4-6"
+        self.model_id = "global.anthropic.claude-sonnet-4-6"
 
     def decompose_and_classify_query(self):
         def node(state: ParentState):
@@ -89,7 +90,7 @@ class Query_Decomposition:
 
     def generate_decomp_response(self,prompt,query):
 
-        response = self.claude_rt_bdrck.converse(
+        response = bedrock_converse(self.claude_rt_bdrck,
             modelId=self.model_id ,
             system=[{"text": prompt}],
             messages=[
@@ -116,7 +117,7 @@ class Query_Decomposition:
 
     # def generate_cls_response(self,prompt,query):
     #     schema = SubQuery.model_json_schema()
-    #     response = self.claude_rt_bdrck.converse(
+    #     response = bedrock_converse(self.claude_rt_bdrck,
     #         modelId=self.model_id ,
     #         system=[{"text": prompt}],
     #         messages=[
@@ -140,7 +141,7 @@ class Query_Decomposition:
 
     def generate_cls_response(self,prompt,query):
         schema = SubQuery.model_json_schema()
-        response = self.claude_rt_bdrck.converse(
+        response = bedrock_converse(self.claude_rt_bdrck,
             modelId=self.model_id ,
             system=[{"text": prompt}],
             messages=[

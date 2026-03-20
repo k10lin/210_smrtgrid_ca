@@ -1,3 +1,4 @@
+from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
 from agentic_pipeline.State import ExpSubgraphState
 from agentic_pipeline.State import ParentState
 import boto3
@@ -63,8 +64,8 @@ class Output_Generation:
             "For temperature values in Kelvin, always convert and report in °F (formula: (K - 273.15) × 9/5 + 32) "
             "unless the user explicitly asks for Kelvin.\n"
             )
-        response = self.claude_rt_bdrck.converse(
-            modelId="us.anthropic.claude-sonnet-4-6",
+        response = bedrock_converse(self.claude_rt_bdrck,
+            modelId="global.anthropic.claude-sonnet-4-6",
             system=[{"text": system}],
             messages=[{"role": "user", "content": [{"text": user}]}],
             inferenceConfig={"maxTokens": 8192, "temperature": 0.4}

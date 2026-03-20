@@ -1,10 +1,10 @@
+from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
 import uuid
 
 import Stemmer
 import ollama
 import json
 import boto3
-from FlagEmbedding import FlagReranker
 
 from agentic_pipeline.Cache import PipelineCache
 from agentic_pipeline.State import ExpSubgraphState
@@ -21,7 +21,7 @@ class Hybrid_Retrieval_Reranker:
     def __init__(self,cache: PipelineCache):
         self.s3vectors = boto3.client('s3vectors', region_name='us-east-1')
         self.s3_bucket = "climate-feat-vector"
-        self.reranker = FlagReranker("BAAI/bge-reranker-large",use_fp16=True)
+        #self.reranker = FlagReranker("BAAI/bge-reranker-large",use_fp16=True)
         self.dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
         self.text_db = self.dynamodb.Table('Text_Chunks')
         self.cache = cache
@@ -217,9 +217,9 @@ class Hybrid_Retrieval_Reranker:
 
     def generate_sparse_interpretation(self, prompt, queries):
         query_text = "\n".join([f"Sub_Query_{i + 1}: {q}" for i, q in enumerate(queries)])
-        model_id = "us.anthropic.claude-sonnet-4-6"
+        model_id = "global.anthropic.claude-sonnet-4-6"
         schema = SparseInterpretedQuery.model_json_schema()
-        response = self.claude_rt_bdrck.converse(
+        response = bedrock_converse(self.claude_rt_bdrck,
             modelId=model_id,
             system=[{"text": prompt}],
             messages=[
@@ -257,9 +257,9 @@ class Hybrid_Retrieval_Reranker:
 
     def generate_dense_interpretation(self, prompt, queries):
         query_text = "\n".join([f"Sub_Query_{i + 1}: {q}" for i, q in enumerate(queries)])
-        model_id = "us.anthropic.claude-sonnet-4-6"
+        model_id = "global.anthropic.claude-sonnet-4-6"
         schema = DenseInterpretedQuery.model_json_schema()
-        response = self.claude_rt_bdrck.converse(
+        response = bedrock_converse(self.claude_rt_bdrck,
             modelId=model_id,
             system=[{"text": prompt}],
             messages=[
@@ -386,15 +386,38 @@ class Hybrid_Retrieval_Reranker:
             for item in response["Responses"][self.text_db.name]
         }
 
-    def rerank(self,raw_docs,query):
+    def rerank(self, raw_docs, query):
+    	documents = [doc["text"] for doc in raw_docs]
+    
+    	response = bedrock_invoke(
+        	self.claude_rt_bdrck,
+        	modelId="cohere.rerank-v3-5:0",
+        	body=json.dumps({
+            		"api_version": 2,
+           		 "query": query,
+   			 "documents": documents,
+           		 "top_n": 10
+        	}),
+        contentType="application/json",
+        accept="application/json"
+    	)
+    
+    	result = json.loads(response["body"].read())
+    	return [
+        	(item["relevance_score"], raw_docs[item["index"]])
+        	for item in result["results"]
+    	]
+
+    #def rerank(self,raw_docs,query):
         # pairs = [doc for doc in raw_docs]
         # print(pairs)
-        pairs = [[query, doc["text"]] for doc in raw_docs]
-        scores = self.reranker.compute_score(pairs)
+        
+	#pairs = [[query, doc["text"]] for doc in raw_docs]
+        #scores = self.reranker.compute_score(pairs)
 
-        reranked = sorted(zip(scores, raw_docs), key=lambda x: x[0], reverse=True)
-        top_k_docs = reranked[:10]
-        return top_k_docs
+        #reranked = sorted(zip(scores, raw_docs), key=lambda x: x[0], reverse=True)
+        #top_k_docs = reranked[:10]
+        #return top_k_docs
 
     def reciprocal_rank_fusion(self,sparse_results,dense_results, k=60):
         fused_scores = {}

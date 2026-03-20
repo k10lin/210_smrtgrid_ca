@@ -1,5 +1,4 @@
 import boto3
-import BM25
 import bm25s
 import json
 def get_base_feature(feature: str) -> str:
