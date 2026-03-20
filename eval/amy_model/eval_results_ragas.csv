@@ -1,18 +1,26 @@
 question,gold_answer,model_answer,answer_relevancy,faithfulness,adherence,document_relevancy,overall_score
-What does ClimateFEAT project for CAISO peak demand in 2040 under SSP3-7.0?,ClimateFEAT projects approximately X MW of peak demand in 2040 under SSP3-7.0.,"# ClimateFEAT Projection for CAISO Peak Demand in 2040 under SSP3-7.0
+What metric is used in Climatefeat Model Performance to evaluate model accuracy?,RMSE and population-weighted error metrics.,"# ClimateFEAT Model Accuracy Metrics
 
-Based on the ClimateFEAT documentation, **the project does not report a separate, isolated SSP3-7.0 peak demand figure for 2040**. Instead, here's what is reported:
+The primary metric used in ClimateFEAT Model Performance to evaluate model accuracy is **population-weighted RMSE as a percentage of population-weighted mean demand** [Source 1].
 
-## Key Finding: Scenario Convergence
+## Definition
 
-ClimateFEAT's SSP3-7.0 (high emissions) and SSP2-4.5 (moderate mitigation) ensemble projections **converge through ~2040**, both showing statewide average predicted peak demand rising to approximately **70,000 MWh by 2040** — a ~40% increase from ~49,000 MWh in the baseline period [Source 2, Source 3].
+Population-weighted RMSE is calculated as [Source 8]:
 
-The ensemble spread is substantial (individual model runs range from ~45,000 to ~75,000 MWh by 2040), but the two scenario means remain within each other's confidence bands throughout the projection period, with no meaningful divergence by 2040 [Source 3].
+```
+pop_weighted_rmse_pct = 100 × sqrt(sum(pop_i × (actual_i - pred_i)²) / sum(pop_i)) / weighted_mean_demand
+```
 
-## Important Distinction
+where `weighted_mean_demand = sum(pop_i × actual_i) / sum(pop_i)`
 
-This ClimateFEAT statewide figure (~70,000 MWh) should not be confused with the **CAISO coincident peak** reported in the 2025 IEPR preliminary results. The CEC's 2025 IEPR Planning scenario with known loads projects CAISO 1-in-2 peak at **66,318 MW** in 2040 [Source 1].
+## Rationale
 
----
+This metric accounts for the fact that large counties dominate total state demand [Source 1]. By weighting by population, it ensures that prediction accuracy in high-load areas like Los Angeles (population ~10M) is prioritized over smaller counties like Alpine County (population ~1,100), which better reflects real grid planning requirements [Source 8].
 
-**Note:** ClimateFEAT's key finding is that emissions pathway does *not* drive materially different peak demand outcomes through 2040 on California's planning horizon [Source 6].",0.7816451178174427,0.8,2,0.16666666665,0.7069091245661049
+## Example Performance Values
+
+For reference, the ClimateFEAT Transformer achieved [Source 4]:
+- **Validation (2022):** 12.4% pop-weighted RMSE
+- **Test (2023):** 15.9% pop-weighted RMSE
+
+The model also reports absolute RMSE in MWh alongside the population-weighted percentage metric [Source 1].",0.8708580341768922,1.0,2,0.8260204081514649,0.9200043935922052
