@@ -7,9 +7,20 @@ class DynamoDB_Retrieval_Tool:
         self.dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
         self.table = self.dynamodb.Table('demand_hist')
         self.stat_table = self.dynamodb.Table('summary_stats')
-        self.all_counties = ['Alameda', 'Alpine', 'Amador', 'Butte', 'Calaveras', 'Colusa', 'Contra Costa', 'Del Norte', 'El Dorado', 'Fresno', 'Glenn', 'Humboldt', 'Imperial', 'Inyo', 'Kern', 'Kings', 'Lake', 'Lassen', 'Los Angeles', 'Madera', 'Marin', 'Mariposa', 'Mendocino', 'Merced', 'Modoc', 'Mono', 'Monterey', 'Napa', 'Nevada', 'Orange', 'Placer', 'Plumas', 'Riverside', 'Sacramento', 'San Benito', 'San Bernardino', 'San Diego', 'San Francisco', 'San Joaquin', 'San Luis Obispo', 'San Mateo', 'Santa Barbara', 'Santa Clara', 'Santa Cruz', 'Shasta', 'Sierra', 'Siskiyou', 'Solano', 'Sonoma', 'Stanislaus', 'Sutter', 'Tehama', 'Trinity', 'Tulare', 'Tuolumne', 'Ventura', 'Yolo', 'Yuba']
-
-        self.all_features = {
+        self.forecast = self.dynamodb.Table('demand_forecast')
+        self.all_counties = [
+            'Alameda', 'Alpine', 'Amador', 'Butte', 'Calaveras', 'Colusa',
+            'Contra Costa', 'Del Norte', 'El Dorado', 'Fresno', 'Glenn',
+            'Humboldt', 'Imperial', 'Inyo', 'Kern', 'Kings', 'Lake', 'Lassen',
+            'Los Angeles', 'Madera', 'Marin', 'Mariposa', 'Mendocino', 'Merced', 
+            'Modoc', 'Mono', 'Monterey', 'Napa', 'Nevada', 'Orange', 'Placer', 
+            'Plumas', 'Riverside', 'Sacramento', 'San Benito', 'San Bernardino', 
+            'San Diego', 'San Francisco', 'San Joaquin', 'San Luis Obispo', 'San Mateo', 
+            'Santa Barbara', 'Santa Clara', 'Santa Cruz', 'Shasta', 'Sierra', 'Siskiyou', 
+            'Solano', 'Sonoma', 'Stanislaus', 'Sutter', 'Tehama', 'Trinity', 'Tulare', 
+            'Tuolumne', 'Ventura', 'Yolo', 'Yuba'
+        ]
+        self.hist_features = {
             'total_daily_electricity_usage', 'pred_total_daily_electricity_usage',
             'area','per_capita_personal_income_adjusted', 'total_pop',
             'hdd65_pop', 'cdd65_pop', 'tavg_k', 'tmin_k_pop', 'dpt_morning_k_pop',
@@ -17,33 +28,62 @@ class DynamoDB_Retrieval_Tool:
             'cloud_cover_pct_pop', 'wind_low_ms_pop', 'wind_peak_ms_mean',
             'cuml_utility_cap', 'bev', 'est_median_income', 'date', 'month', 'hour_of_max'
         }
+        self.pred_feature = {'model','avg_pred_mwh', 'max_pred_mwh', 'std_pred_mwh'}
 
-    def time_window_filter(self, features: list, start_date:str='2018-01-01', end_date:str='2024-12-31', counties:list | None = None) -> pd.DataFrame:
+
+    def time_window_filter(self, features: list, start_date:str='2018-01-01', end_date:str='2040-12-31', counties:list | None = None, predict:bool | None = None) -> pd.DataFrame:
         """
         Filters on dates and county if present. Pass counties as list.
+        Prediction (forecast) = True
         """
         results = []
         features = [f.lower() for f in features]
         selected_counties = counties if counties else self.all_counties
 
-        for county in selected_counties:
-            filter_expr = Key('county').eq(county) & Key('date').between(start_date, end_date)
+        if predict:
+            pkeys = [f"{county}_{m}" for m in ['ssp245', 'ssp370'] for county in selected_counties]
 
-            kwargs = {
-                'KeyConditionExpression': filter_expr,
-                'ProjectionExpression': 'county, #d, ' + ', '.join(f'#{f}' for f in features),
-                'ExpressionAttributeNames': {'#d': 'date', **{f'#{f}': f for f in features}}
-            }
-            while True:
-                response = self.table.query(**kwargs)
-                results.extend(response.get('Items', []))
+            for pk in pkeys:
+                filter_expr = Key('partition_key').eq(pk) & Key('date').between(start_date, end_date)
 
-                # If there are more pages, continue
-                last_key = response.get('LastEvaluatedKey')
-                if not last_key:
-                    break
-                kwargs['ExclusiveStartKey'] = last_key
-        df = pd.DataFrame(results)
+                kwargs = {
+                    'KeyConditionExpression': filter_expr,
+                    'ProjectionExpression': 'county, #d, ' + ', '.join(f'#{f}' for f in features),
+                    'ExpressionAttributeNames': {'#d': 'date', **{f'#{f}': f for f in features}}
+                }
+                while True:
+                    response = self.forecast.query(**kwargs)
+                    results.extend(response.get('Items',[]))
+
+                    last_key = response.get('LastEvaluatedKey')
+                    if not last_key:
+                        break
+                    kwargs['ExclusiveStartKey'] = last_key
+
+            df = pd.DataFrame(results)
+            df = df.rename(columns={'max_pred_mwh': 'peak_pred_mwh'})
+            features =['peak_pred_mwh' if f == 'max_pred_mwh' else f for f in features]
+
+        else:
+            for county in selected_counties:
+                filter_expr = Key('county').eq(county) & Key('date').between(start_date, end_date)
+
+                kwargs = {
+                    'KeyConditionExpression': filter_expr,
+                    'ProjectionExpression': 'county, #d, ' + ', '.join(f'#{f}' for f in features),
+                    'ExpressionAttributeNames': {'#d': 'date', **{f'#{f}': f for f in features}}
+                }
+                while True:
+                    response = self.table.query(**kwargs)
+                    results.extend(response.get('Items', []))
+
+                    # If there are more pages, continue
+                    last_key = response.get('LastEvaluatedKey')
+                    if not last_key:
+                        break
+                    kwargs['ExclusiveStartKey'] = last_key
+
+            df = pd.DataFrame(results)
 
         if df.empty:
             # Return empty df with correct columns so downstream code doesn't break
@@ -54,9 +94,10 @@ class DynamoDB_Retrieval_Tool:
             if f not in df.columns:
                 df[f] = None  # or pd.NA
             else:
-                df[f] = pd.to_numeric(df[f], errors='coerce')
-
+                df[f] = pd.to_numeric(df[f], errors='ignore')
+ 
         return df
+    
             # filter = Key('county').eq(county) & Key('date').between(start_date, end_date)
             # response = self.table.query(KeyConditionExpression=filter,
             #                             ProjectionExpression='county, #d, ' + ', '.join(f'#{f}' for f in features),
@@ -69,7 +110,7 @@ class DynamoDB_Retrieval_Tool:
             #return results
     
 
-    def extreme_event_subset(self, results:pd.DataFrame, input_features:list, percent:int=95,direction:str="high") -> pd.DataFrame:
+    def extreme_event_subset(self, results:pd.DataFrame, input_features:list, percent:int=95, direction:str="high", group_by:str | None = None) -> pd.DataFrame:
         """
         Executes after time_window_filter for timeframe (and county if specified).
         Filters extreme events (>= 95th or 99th percentile); asks for peak, extreme, or worst-case values       
@@ -91,11 +132,19 @@ class DynamoDB_Retrieval_Tool:
         # thresholds = {item['feature']: float(item[pct_col]) for item in stats}
         input_features = [f.lower() for f in input_features]
         feature_data = results[input_features].apply(pd.to_numeric, errors='coerce')
-        if direction == "low":
-            thresholds = feature_data.quantile(1 - percent / 100.0)  # e.g. 5th percentile
+
+        if direction == "low": # e.g. 5th percentile
+            if group_by:
+                thresholds = feature_data.groupby(results[group_by]).transform(lambda x: x.quantile(1 - percent / 100.0))
+            else:
+                thresholds = feature_data.quantile(1 - percent / 100.0)
             extreme_mask = (feature_data <= thresholds).any(axis=1)
+
         else:  # default "high"
-            thresholds = feature_data.quantile(percent / 100.0)  # e.g. 95th percentile
+            if group_by:
+                thresholds = feature_data.groupby(results[group_by]).transform(lambda x: x.quantile(percent / 100.0))
+            else:
+                thresholds = feature_data.quantile(percent / 100.0)  # e.g. 95th percentile
             extreme_mask = (feature_data >= thresholds).any(axis=1)
 
         print(f"threshold: {thresholds.values}, matches: {extreme_mask.sum()}")
@@ -108,7 +157,7 @@ class DynamoDB_Retrieval_Tool:
         # return results
 
 
-    def aggregation(self, results:pd.DataFrame, input_features:list, metric:str ) -> pd.DataFrame:
+    def aggregation(self, results:pd.DataFrame, input_features:list, metric:str, group_by:str | None = None) -> pd.DataFrame:
         """
         list=['count','sum','mean','min','max']
         Executes after time_window_filter for timeframe (and county if specified).
@@ -117,14 +166,17 @@ class DynamoDB_Retrieval_Tool:
         """
         input_features = [f.lower() for f in input_features]
         agg_df = results[input_features].apply(pd.to_numeric, errors='coerce') # careful of NaNs
-        agg_results = agg_df.agg([metric])
 
-        results = agg_results.T
+        if group_by:
+            agg_results = agg_df.groupby(results[group_by]).agg(metric)
+        else:
+            agg_results = agg_df.agg([metric])
 
+        results = agg_results
         return results
 
 
-    def normalization(self, results:pd.DataFrame, numerator, denominator) -> pd.DataFrame:
+    def normalization(self, results:pd.DataFrame, numerator:str, denominator:str, group_by:str | None = None) -> pd.DataFrame:
         """
         Executes after time_window_filter for timeframe (and county if specified).
         Scales feature(s) relative to population.
@@ -136,7 +188,13 @@ class DynamoDB_Retrieval_Tool:
         denominator = denominator.lower()
         norm_df = results[[numerator, denominator]].apply(pd.to_numeric, errors='coerce')
         ratio_col = f"{numerator}_per_{denominator}"
-        results[ratio_col] = norm_df[numerator] / norm_df[denominator]
+
+        if group_by:
+            num = norm_df.groupby(results[group_by])[numerator].transform('sum')
+            denom = norm_df.groupby(results[group_by])[denominator].transform('sum')
+            results[ratio_col] = num/denom
+        else:
+            results[ratio_col] = norm_df[numerator] / norm_df[denominator]
 
         # only include date/county if they exist
         base_cols = [c for c in ['date', 'county'] if c in results.columns]
@@ -152,4 +210,17 @@ class DynamoDB_Retrieval_Tool:
         #
         # results = results[['date', 'county'] + pop_cols]
 
-        return results
+
+    def predict_call(self, results) -> pd.DataFrame:
+        """
+        Executes after time_window_filter for timeframe (and county if specified).
+        Scales feature(s) relative to population.
+        """
+        results['date'] = pd.to_datetime(results['date'])
+        df = results.copy()
+        df["year"] = df["date"].dt.year
+        df['threshold'] = df.groupby(['model', 'year'])['peak_pred_mwh'].transform(lambda x: x.quantile(0.99))
+        top_1pct = df[df['peak_pred_mwh'] >= df['threshold']]
+        df = top_1pct.groupby(['model', 'year'])['peak_pred_mwh'].mean().reset_index()
+        df = df.rename(columns={'peak_pred_mwh': 'top1pct_mean'})
+        return df
