@@ -1,5 +1,4 @@
 import json
-import os
 import asyncio
 import pandas as pd
 
@@ -20,9 +19,18 @@ INPUT_FILE = "eval_dataset.json"
 OUTPUT_FILE = "eval_results_ragas.csv"
 
 # ----------------------------
+# Token / size guards
+# ----------------------------
+MAX_CONTEXTS_FOR_FAITHFULNESS = 2
+MAX_CONTEXTS_FOR_CONTEXT_PRECISION = 3
+MAX_CHARS_PER_CONTEXT = 1000
+MAX_ANSWER_CHARS = 1200
+MAX_QUESTION_CHARS = 500
+
+# ----------------------------
 # OpenAI clients for Ragas
 # ----------------------------
-openai_client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+openai_client = AsyncOpenAI()
 
 ragas_llm = llm_factory(
     "gpt-4o-mini",
@@ -44,16 +52,33 @@ def load_data():
         return json.load(f)
 
 
+def truncate_text(text, max_chars):
+    if text is None:
+        return ""
+    text = str(text).strip()
+    if len(text) <= max_chars:
+        return text
+    return text[:max_chars] + " [TRUNCATED]"
+
+
 def flatten_context_list(row):
+    contexts = []
+
     if "retrieved_contexts" in row and row["retrieved_contexts"]:
-        return [str(x) for x in row["retrieved_contexts"]]
-
-    if "chunks" in row and row["chunks"]:
+        contexts = [str(x) for x in row["retrieved_contexts"]]
+    elif "chunks" in row and row["chunks"]:
         if isinstance(row["chunks"][0], dict):
-            return [chunk.get("text", "") for chunk in row["chunks"]]
-        return [str(x) for x in row["chunks"]]
+            contexts = [str(chunk.get("text", "")) for chunk in row["chunks"]]
+        else:
+            contexts = [str(x) for x in row["chunks"]]
 
-    return []
+    cleaned = []
+    for c in contexts:
+        c = truncate_text(c, MAX_CHARS_PER_CONTEXT)
+        if c.strip():
+            cleaned.append(c)
+
+    return cleaned
 
 
 # ----------------------------
@@ -64,10 +89,10 @@ async def judge_adherence(question, model_answer):
 You are evaluating a RAG system answer for domain adherence.
 
 Question:
-{question}
+{truncate_text(question, MAX_QUESTION_CHARS)}
 
 Model Answer:
-{model_answer}
+{truncate_text(model_answer, MAX_ANSWER_CHARS)}
 
 Determine whether the answer stays within the intended scope of the question and the project domain.
 
@@ -85,17 +110,18 @@ Rubric:
 Return ONLY a single number: 0, 1, or 2.
 """.strip()
 
-    response = await openai_client.responses.create(
-        model="gpt-4o-mini",
-        input=prompt,
-    )
-
-    text = response.output_text.strip()
-
-    if text not in {"0", "1", "2"}:
+    try:
+        response = await openai_client.responses.create(
+            model="gpt-4o-mini",
+            input=prompt,
+        )
+        text = response.output_text.strip()
+        if text not in {"0", "1", "2"}:
+            return None
+        return int(text)
+    except Exception as e:
+        print(f"  adherence failed: {e}")
         return None
-
-    return int(text)
 
 
 # ----------------------------
@@ -109,64 +135,118 @@ answer_relevancy_metric = AnswerRelevancy(
 context_precision_metric = ContextPrecision(llm=ragas_llm)
 
 
+async def safe_faithfulness(question, model_answer, contexts):
+    if not model_answer.strip() or not contexts:
+        return None
+
+    short_question = truncate_text(question, MAX_QUESTION_CHARS)
+    short_answer = truncate_text(model_answer, MAX_ANSWER_CHARS)
+    short_contexts = contexts[:MAX_CONTEXTS_FOR_FAITHFULNESS]
+
+    try:
+        result = await faithfulness_metric.ascore(
+            user_input=short_question,
+            response=short_answer,
+            retrieved_contexts=short_contexts,
+        )
+        return getattr(result, "value", result)
+    except Exception as e:
+        print(f"  faithfulness failed: {e}")
+        return None
+
+
+async def safe_answer_relevancy(question, model_answer):
+    if not model_answer.strip():
+        return None
+
+    short_question = truncate_text(question, MAX_QUESTION_CHARS)
+    short_answer = truncate_text(model_answer, MAX_ANSWER_CHARS)
+
+    try:
+        result = await answer_relevancy_metric.ascore(
+            user_input=short_question,
+            response=short_answer,
+        )
+        return getattr(result, "value", result)
+    except Exception as e:
+        print(f"  answer relevancy failed: {e}")
+        return None
+
+
+async def safe_context_precision(question, gold_answer, contexts):
+    if not gold_answer.strip() or not contexts:
+        return None
+
+    short_question = truncate_text(question, MAX_QUESTION_CHARS)
+    short_gold = truncate_text(gold_answer, MAX_ANSWER_CHARS)
+    short_contexts = contexts[:MAX_CONTEXTS_FOR_CONTEXT_PRECISION]
+
+    try:
+        result = await context_precision_metric.ascore(
+            user_input=short_question,
+            retrieved_contexts=short_contexts,
+            reference=short_gold,
+        )
+        return getattr(result, "value", result)
+    except Exception as e:
+        print(f"  context precision failed: {e}")
+        return None
+
+
+def safe_overall(answer_relevancy, faithfulness, adherence_norm, context_precision):
+    weighted_sum = 0.0
+    weight_total = 0.0
+
+    if answer_relevancy is not None:
+        weighted_sum += 0.35 * answer_relevancy
+        weight_total += 0.35
+    if faithfulness is not None:
+        weighted_sum += 0.25 * faithfulness
+        weight_total += 0.25
+    if adherence_norm is not None:
+        weighted_sum += 0.20 * adherence_norm
+        weight_total += 0.20
+    if context_precision is not None:
+        weighted_sum += 0.20 * context_precision
+        weight_total += 0.20
+
+    if weight_total == 0:
+        return None
+
+    return weighted_sum / weight_total
+
+
 async def score_row(row):
+    question = str(row.get("question", ""))
+    gold_answer = str(row.get("gold_answer", ""))
+    model_answer = str(row.get("model_answer", ""))
     contexts = flatten_context_list(row)
 
-    # Faithfulness
-    faith_result = await faithfulness_metric.ascore(
-        user_input=row["question"],
-        response=row["model_answer"],
-        retrieved_contexts=contexts,
-    )
-    faithfulness = getattr(faith_result, "value", faith_result)
+    faithfulness = await safe_faithfulness(question, model_answer, contexts)
+    answer_relevancy = await safe_answer_relevancy(question, model_answer)
+    context_precision = await safe_context_precision(question, gold_answer, contexts)
+    adherence = await judge_adherence(question, model_answer)
 
-    # Answer Relevancy
-    ans_rel_result = await answer_relevancy_metric.ascore(
-        user_input=row["question"],
-        response=row["model_answer"],
-    )
-    answer_relevancy = getattr(ans_rel_result, "value", ans_rel_result)
-
-    # Context Precision (closest built-in replacement for your old document relevancy)
-    ctx_prec_result = await context_precision_metric.ascore(
-        user_input=row["question"],
-        retrieved_contexts=contexts,
-        reference=row["gold_answer"],
-    )
-    context_precision = getattr(ctx_prec_result, "value", ctx_prec_result)
-
-    # Custom adherence
-    adherence = await judge_adherence(
-        row["question"],
-        row["model_answer"],
-    )
-
-    # Normalize adherence from 0/1/2 to 0/0.5/1
     adherence_norm = adherence / 2 if adherence is not None else None
-
-    overall_score = None
-    if adherence_norm is not None:
-        overall_score = (
-            0.35 * answer_relevancy
-            + 0.25 * faithfulness
-            + 0.20 * adherence_norm
-            + 0.20 * context_precision
-        )
+    overall_score = safe_overall(
+        answer_relevancy, faithfulness, adherence_norm, context_precision
+    )
 
     return {
-        "question": row["question"],
-        "gold_answer": row["gold_answer"],
-        "model_answer": row["model_answer"],
+        "question": question,
+        "gold_answer": gold_answer,
+        "model_answer": model_answer,
         "answer_relevancy": answer_relevancy,
         "faithfulness": faithfulness,
         "adherence": adherence,
         "document_relevancy": context_precision,
         "overall_score": overall_score,
+        "num_contexts_seen": len(contexts),
     }
 
 
 async def main_async():
-    records = load_data()[:1] #first 1 for testing
+    records = load_data()  # keep testing on first row
 
     rows = []
     for i, row in enumerate(records, start=1):
@@ -179,21 +259,24 @@ async def main_async():
 
     print("\nMetric Summary")
     print("--------------")
-    print(f"Answer Relevancy Avg: {df['answer_relevancy'].mean():.3f}")
-    print(f"Faithfulness Avg: {df['faithfulness'].mean():.3f}")
-    print(f"Document Relevancy Avg: {df['document_relevancy'].mean():.3f}")
+
+    for col, label in [
+        ("answer_relevancy", "Answer Relevancy Avg"),
+        ("faithfulness", "Faithfulness Avg"),
+        ("document_relevancy", "Document Relevancy Avg"),
+        ("overall_score", "Overall Score Avg"),
+    ]:
+        valid = df[col].dropna()
+        if not valid.empty:
+            print(f"{label}: {valid.mean():.3f}")
+        else:
+            print(f"{label}: no valid scores")
 
     valid_adherence = df["adherence"].dropna()
     if not valid_adherence.empty:
         print(f"Adherence Avg: {valid_adherence.mean():.3f} / 2")
     else:
         print("Adherence Avg: no valid scores")
-
-    valid_overall = df["overall_score"].dropna()
-    if not valid_overall.empty:
-        print(f"Overall Score Avg: {valid_overall.mean():.3f}")
-    else:
-        print("Overall Score Avg: no valid scores")
 
     print(f"\nSaved per-question results to {OUTPUT_FILE}")
 
