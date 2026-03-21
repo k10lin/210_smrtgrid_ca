@@ -1,4 +1,3 @@
-from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
 import calendar
 import hashlib
 from datetime import date
@@ -23,7 +22,7 @@ import boto3
 from pydantic import create_model
 import re
 from datetime import datetime
-
+import threading
 class QueryClassification(BaseModel):
     classification: Literal["Definitional","Descriptive","Quantitative_Causal","Qualitative_Causal","Comparative",
                             "Computational","Counterfactual","Historical_Retrieval","Future_Retrieval"]
@@ -61,6 +60,7 @@ class Explanatory_Agent:
         self.dynamo_tool = DynamoDB_Retrieval_Tool()
         self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
 
+        self.bedrock_lock = threading.Semaphore(3)
     def initialize(self) -> ExpSubgraphState:
         def node(state: ExpSubgraphState):
             print("In exp agent")
@@ -100,8 +100,8 @@ class Explanatory_Agent:
                 "area":["area"]
             },
             "Weather features": {
-                "heating_demand": ["hdd65_pop"],
-                "cooling_demand": ["cdd65_pop"],
+                "heating_demand": ["hdd65"],
+                "cooling_demand": ["cdd65"],
                 "avg_temperature": ["tavg_k"],
                 "min_temperature": ["tmin_k_pop"],
                 "dew_point_effect": [
@@ -110,7 +110,7 @@ class Explanatory_Agent:
                     "dpt_afternoon_k_mean"
                 ],
                 "humidity_effect": ["spfh_peak_kgkg_pop"],
-                "cloud_effect": ["cloud_cover_pct_pop"],
+                "cloud_effect": ["cloud_cover_pct_mean"],
                 "wind_effect": ["wind_low_ms_pop","wind_peak_ms_mean"]
             },
             "Infrastructure features": {
@@ -119,9 +119,6 @@ class Explanatory_Agent:
             "EV features": {
                 "Battery metrics": ["bev"]
             },
-            # "Socioeconomic features": {
-            #     "median_income": ["est_median_income"]
-            # },
 
         }
 
@@ -146,9 +143,9 @@ class Explanatory_Agent:
                 "type": "continuous",
                 "agg_default": "sum"
             },
-            "hdd65_pop": {
+            "hdd65": {
                 "description": (
-                    "Heating degree days at 65°F threshold, population-weighted. "
+                    "Heating degree days at 65°F threshold. "
                     "Measures cumulative cold exposure below 65°F per day. "
                     "A proxy for extreme winter cold days, cold weather events, and heating demand intensity. "
                     "Synonyms: cold days, winter cold days, extreme cold events, heating demand days."
@@ -156,9 +153,9 @@ class Explanatory_Agent:
                 "type": "ordinal",
                 "agg_default": "count"
             },
-            "cdd65_pop": {
+            "cdd65": {
                 "description": (
-                    "Cooling degree days at 65°F threshold, population-weighted. "
+                    "Cooling degree days at 65°F threshold. "
                     "Measures cumulative heat exposure above 65°F per day. "
                     "A proxy for extreme summer heat days, hot weather events, and heat wave intensity. "
                     "Synonyms: heat days, summer heat days, extreme heat events, hot days."
@@ -221,9 +218,9 @@ class Explanatory_Agent:
                 "type": "continuous",
                 "agg_default": "max"
             },
-            "cloud_cover_pct_pop": {
+            "cloud_cover_pct_mean": {
                 "description": (
-                    "Daily cloud cover as a percentage, population-weighted. "
+                    "Daily mean cloud cover. "
                     "Measures fraction of sky covered by clouds per day. "
                     "Affects solar radiation and temperature extremes. "
                     "Synonyms: cloud coverage, sky cover, overcast percentage, solar obstruction."
@@ -331,28 +328,29 @@ class Explanatory_Agent:
         }
 
     def generate_canonical_response(self,query, input_schema=QueryClassification):
-        model_id = "global.anthropic.claude-sonnet-4-6"
+        model_id = "us.anthropic.claude-sonnet-4-6"
         sys_prompt, user_prompt = self.generate_canonical_prompt(query)
         schema = input_schema.model_json_schema()
-        response = bedrock_converse(self.claude_rt_bdrck,
-            modelId=model_id ,
-            system=[{"text": sys_prompt}],
-            messages=[
-                {"role": "user", "content": [{"text": user_prompt}]}
-            ],
-            inferenceConfig={"maxTokens": 2048, "temperature": 0.1},
-            toolConfig={
-                "tools": [{
-                    "toolSpec": {
-                        "name": "query_normalization",
-                        "description": "Convert the question into structured JSON format. ",
-                        "inputSchema": {"json": schema},
-                    }
-                }],
-                "toolChoice": {"tool": {"name": "query_normalization"}}
-            }
-        )
-        result = response["output"]["message"]["content"][0]["toolUse"]["input"]
+        with self.bedrock_lock:
+            response = self.claude_rt_bdrck.converse(
+                modelId=model_id ,
+                system=[{"text": sys_prompt}],
+                messages=[
+                    {"role": "user", "content": [{"text": user_prompt}]}
+                ],
+                inferenceConfig={"maxTokens": 2048, "temperature": 0.1},
+                toolConfig={
+                    "tools": [{
+                        "toolSpec": {
+                            "name": "query_normalization",
+                            "description": "Convert the question into structured JSON format. ",
+                            "inputSchema": {"json": schema},
+                        }
+                    }],
+                    "toolChoice": {"tool": {"name": "query_normalization"}}
+                }
+            )
+            result = response["output"]["message"]["content"][0]["toolUse"]["input"]
 
         return input_schema(**result)
 
@@ -454,7 +452,7 @@ class Explanatory_Agent:
 
     # def get_query_params(self,query):
     #     reference_date = "2024-01-01"
-    #     model_id = "global.anthropic.claude-sonnet-4-6"
+    #     model_id = "us.anthropic.claude-sonnet-4-6"
     #     schema = QueryParams.model_json_schema()
     #     sys_prompt = (
     #         '''
@@ -481,7 +479,7 @@ class Explanatory_Agent:
     #         </task>
     #         '''
     #         )
-    #     response = bedrock_converse(self.claude_rt_bdrck,
+    #     response = self.claude_rt_bdrck.converse(
     #         modelId=model_id,
     #         system=[{"text": sys_prompt}],
     #         messages=[
@@ -523,8 +521,8 @@ class Explanatory_Agent:
                 f"- {name}: {meta['description']}"
                 for name, meta in self.feature_glossary.items()
             ])
-            response = bedrock_converse(self.claude_rt_bdrck,
-                modelId="global.anthropic.claude-sonnet-4-6",
+            response = self.claude_rt_bdrck.converse(
+                modelId="us.anthropic.claude-sonnet-4-6",
                 system=[{"text":
                              "You are a query intent classifier for a climate data retrieval pipeline.\n"
                              "Available intents: ratio, peak, count, sum, threshold_exceedance, trend, retrieve, average\n"
@@ -533,7 +531,7 @@ class Explanatory_Agent:
                              "The variable(s) must be the EXACT feature name from this list that the query is asking about:\n"
                              "total_daily_electricity_usage, pred_total_daily_electricity_usage, hdd65_pop, "
                              "cdd65_pop, tavg_k, tmin_k_pop, dpt_morning_k_pop, dpt_afternoon_k_pop, "
-                             "dpt_afternoon_k_mean, spfh_peak_kgkg_pop, cloud_cover_pct_pop, wind_low_ms_pop, "
+                             "dpt_afternoon_k_mean, spfh_peak_kgkg_pop, cloud_cover_pct_mean, wind_low_ms_pop, "
                              "wind_peak_ms_mean, cuml_utility_cap, per_capita_personal_income_adjusted, "
                              "bev, area, total_pop\n"
                              
@@ -1103,6 +1101,7 @@ class Explanatory_Agent:
                 sections.append(f"Q: {subquery}\nData:\n{json.dumps(answer, indent=2)}")
 
         return "\n\n".join(sections)
+
     def exp_internal_synthesis(self):
         def node(state: ExpSubgraphState):
             unstructured_context = self.collate_unstructured_information(
@@ -1115,6 +1114,7 @@ class Explanatory_Agent:
                         "original_query": state["input"]["input"]["input"],
                         "unstructured_context": unstructured_context,
                         "structured_context": structured_context,
+                        "predictive_context": state.get("predictive", {}).get("interpretation", None)
                     }
                 }
             }
