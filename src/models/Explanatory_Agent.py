@@ -865,6 +865,10 @@ class Explanatory_Agent:
                     if operator == "time_window_filter":
                         raw_features = [get_base_feature(f) for f in step["input_features"]]
                         raw_features = [f for f in raw_features if f in self.dynamo_tool.hist_features]
+                        if not raw_features:
+                            print(
+                                f"[structured_ops] No valid features found for step: {step}, skipping subquery: {subquery}")
+                            break
 
                         county_names = [c.replace(' County', '').strip() for c in
                                         params.counties] if params.counties else None

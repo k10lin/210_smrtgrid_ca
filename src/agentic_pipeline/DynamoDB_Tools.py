@@ -21,11 +21,11 @@ class DynamoDB_Retrieval_Tool:
             'Tuolumne', 'Ventura', 'Yolo', 'Yuba'
         ]
         self.hist_features = {
-            'total_daily_electricity_usage', 'pred_total_daily_electricity_usage',
+            'total_daily_electricity_usage',
             'area','per_capita_personal_income_adjusted', 'total_pop',
             'hdd65_pop', 'cdd65_pop', 'tavg_k', 'tmin_k_pop', 'dpt_morning_k_pop',
             'dpt_afternoon_k_pop', 'dpt_afternoon_k_mean', 'spfh_peak_kgkg_pop',
-            'cloud_cover_pct_pop', 'wind_low_ms_pop', 'wind_peak_ms_mean',
+            'cloud_cover_pct_mean', 'wind_low_ms_pop', 'wind_peak_ms_mean',
             'cuml_utility_cap', 'bev', 'est_median_income', 'date', 'month', 'hour_of_max'
         }
         self.pred_feature = {'model','avg_pred_mwh', 'max_pred_mwh', 'std_pred_mwh'}
