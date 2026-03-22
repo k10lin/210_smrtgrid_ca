@@ -435,53 +435,130 @@ class Agentic_Backbone:
 
 
         # GOLD QUESTION TESTS:
+
+        # Question 1
+        # initialState = self.initialize_state("What metric is used in Climatefeat Model Performance to evaluate model accuracy?",decomposed_queries={})
+
+        # Question 2
+        # initialState = self.initialize_state(
+        #     "According to Data Centers and Their Energy Consumption: Frequently Asked Questions, what major technological "
+        #     "trend is driving increased electricity demand from data centers?", decomposed_queries={})
+
+        # Question 3
+        # initialState = self.initialize_state(
+        #     "What is ClimateFEAT's model architecture?", decomposed_queries={})
+
+        # Question 4
+        # initialState = self.initialize_state(
+        #     "Which document best evaluates summer electricity demand, generation availability, and reliability risks "
+        #     "under extreme heat conditions?", decomposed_queries={})
+
+        # Question 5
+        # initialState = self.initialize_state(
+        #     "What is the projected peak electricity load in 2045 according to the transmission outlook?", decomposed_queries={})
+
+        # Question 6
+        # initialState = self.initialize_state(
+        #     "What are the main stages of the ClimateFEAT data pipeline?", decomposed_queries={})
+
+        # Question 7
+        # initialState = self.initialize_state(
+        #     "What are the main drivers of electricity demand growth in the US and in California?", decomposed_queries={})
+
+        # Question 8
+        # initialState = self.initialize_state(
+        #     "How do extreme heat events impact electricity demand and grid reliability, and h"
+        #     "ow are these effects incorporated into forecasting models?",
+        #     decomposed_queries={})
+
         # Question 9
-        # initial_state = self.initialize_state(
-        #     "Which county has the highest and lowest average income?", decomposed_queries={}
-        # )
+        # initialState = self.initialize_state(
+        #     "Which county has the highest and lowest average income?",
+        #     decomposed_queries={})
+
+        # Question 10
+        # initialState = self.initialize_state(
+        #     "What was the load forecast measured in 2022, and what will it be in 2032?",
+        #     decomposed_queries={})
+
+        # Question 11
+        # initialState = self.initialize_state(
+        #     "How many extreme heat days happened during the summer (june to august) of 2019?",
+        #     decomposed_queries={})
+
+        # Question 12
+        # initialState = self.initialize_state(
+        #     "What is the county in Oregon that has the most load forecast projected in 2028?",
+        #     decomposed_queries={})
 
         # Question 13
-        # initial_state = self.initialize_state(
-        #     "Retrieve extreme humidity days for San Francisco between 2019-2020", decomposed_queries={}
-        # )
+        # initialState = self.initialize_state(
+        #     "Which county had the smallest number of people entering for their commute who didn’t live there on "
+        #     "January 1st, 2018?",
+        #     decomposed_queries={})
 
         # Question 14
-        # initial_state = self.initialize_state(
+        # initialState = self.initialize_state(
         #     "How many more Electric Vehicles (BEVs) were there in San Mateo at the start of 2021 compared to 2020?",
-        #     decomposed_queries={}
-        # )
+        #     decomposed_queries={})
 
         # Question 15
-        # initial_state = self.initialize_state(
-        #     "Which county saw the largest increase in population density between 2019 and 2021?", decomposed_queries={}
-        # )
+        # initialState = self.initialize_state(
+        #     "Which county saw the largest % increase in population density between Jan 1, 2019 and Jan 1, 2021?",
+        #     decomposed_queries={})
 
-        #Question 16
-        initial_state = self.initialize_state(
-        "What was the min and max cloud cover percentage for Monterey county in 2018?", decomposed_queries={}
-        )
+        # Question 16
+        # initialState = self.initialize_state(
+        #     "What was the min and max cloud cover percentage for Monterey county in 2018?",
+        #     decomposed_queries={})
 
         # Question 17
-        # initial_state = self.initialize_state(
-        #     "Was the peak electricity demand higher in San Francisco than Los Angeles county in 2021?", decomposed_queries={}
-        # )
+        # initialState = self.initialize_state(
+        #     "Was the peak max daily electricity demand higher in San Francisco or San Mateo county in 2021?",
+        #     decomposed_queries={})
 
         # Question 18
-        # initial_state = self.initialize_state(
-        #     "How many extreme heat days happened during the summer (june to august) of 2019?",
-        #     decomposed_queries={}
-        # )
+        # initialState = self.initialize_state(
+        #     "Retrieve extreme humidity days for San Francisco between 2019-2020?",
+        #     decomposed_queries={})
 
         # Question 19
-        # initial_state = self.initialize_state(
-        #     "What was the ratio of hot days to cold days in Santa Cruz between 2018-2020?", decomposed_queries={}
-        # )
+        # initialState = self.initialize_state(
+        #     "What was the ratio of hot days to cold days in Santa Cruz between 2018-2020?",
+        #     decomposed_queries={})
 
         # Question 20
-        # initial_state = self.initialize_state(
+        # initialState = self.initialize_state(
         #     "What was the relationship between the number of battery electric vehicles (BEVs) and the income per capita "
-        #     "in Alameda between Jan 1, 2018 - Jan 1, 2019?", decomposed_queries={}
-        # )
+        #     "in Alameda between Jan 1, 2018 - Jan 1, 2019?",
+        #     decomposed_queries={})
+
+        # Hard questions
+        # Question 21
+        # initialState = self.initialize_state(
+        #     "How will the increased usage of AI over the next 10 years contribute to load forecast, and which 3 "
+        #     "counties are likely to be most affected by this?",
+        #     decomposed_queries={})
+
+        # Question 22
+        # initialState = self.initialize_state(
+        #     "Are there any factors in the data which are driving the load forecast down opposed to up over the next 10 years? ",
+        #     decomposed_queries={})
+
+        # Question 23
+        # initialState = self.initialize_state(
+        #     "What is the impact of weather on load forecasting in San Francisco compared to Inyo county in 2020?",
+        #     decomposed_queries={})
+
+        # Question 24
+        # initialState = self.initialize_state(
+        #     "How many counties in California saw average temperatures above 95 degrees F for 10 days straight in 2020?",
+        #     decomposed_queries={})
+
+        # Question 25
+        # initialState = self.initialize_state(
+        #     "What are the main drivers of electricity demand growth in the US and in California?",
+        #     decomposed_queries={})
 
         self.graph = self.graph_builder.compile()
 
