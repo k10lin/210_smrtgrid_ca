@@ -173,7 +173,7 @@ class Explanatory_Agent:
             },
             "tavg_k": {
                 "description": (
-                    "Daily average temperature in Kelvin, population-weighted. "
+                    "Daily average temperature in Kelvin. "
                     "General temperature level indicator. "
                     "Synonyms: average temperature, mean temperature, daily temperature."
                 ),
@@ -191,7 +191,7 @@ class Explanatory_Agent:
             },
             "dpt_morning_k_mean": {
                 "description": (
-                    "Morning dew point temperature in Kelvin, population-weighted. "
+                    "Morning dew point temperature in Kelvin. "
                     "Measures atmospheric moisture in the morning. "
                     "Synonyms: morning humidity, morning moisture, dew point morning."
                 ),
@@ -218,7 +218,7 @@ class Explanatory_Agent:
             },
             "spfh_peak_kgkg_mean": {
                 "description": (
-                    "Peak daily specific humidity in kg/kg, population-weighted. "
+                    "Peak daily specific humidity in kg/kg. "
                     "Measures maximum moisture content in the atmosphere per day. "
                     "Higher values indicate more humid conditions associated with heat stress. "
                     "Synonyms: peak humidity, maximum humidity, daily humidity peak, moisture peak, heat stress indicator."
@@ -238,7 +238,7 @@ class Explanatory_Agent:
             },
             "wind_low_ms_mean": {
                 "description": (
-                    "Daily minimum wind speed in meters per second, population-weighted. "
+                    "Daily minimum wind speed in meters per second. "
                     "Captures calmest wind conditions of the day. "
                     "Low wind speeds associated with heat retention and poor air quality. "
                     "Synonyms: minimum wind speed, calm wind, low wind conditions, wind minimum."
