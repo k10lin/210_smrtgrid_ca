@@ -50,39 +50,37 @@ class QueryIntent(BaseModel):
 
     concept: Literal[
         "total_daily_electricity_usage",
-        "hdd65_pop",
-        "cdd65_pop",
+        "hdd65",
+        "cdd65",
         "tavg_k",
-        "tmin_k_pop",
-        "dpt_morning_k_pop",
-        "dpt_afternoon_k_pop",
+        "tmin_k",
+        "dpt_morning_k_mean",
         "dpt_afternoon_k_mean",
-        "spfh_peak_kgkg_pop",
+        "spfh_peak_kgkg_mean",
         "cloud_cover_pct_mean",
-        "wind_low_ms_pop",
+        "wind_low_ms_mean",
         "wind_peak_ms_mean",
         "cuml_utility_cap",
         "per_capita_personal_income_adjusted",
-        "BEV",
+        "bev",
         "total_pop",
         "multiple"
     ]
     secondary_concept: Optional[Literal[
         "total_daily_electricity_usage",
-        "hdd65_pop",
-        "cdd65_pop",
+        "hdd65",
+        "cdd65",
         "tavg_k",
-        "tmin_k_pop",
-        "dpt_morning_k_pop",
-        "dpt_afternoon_k_pop",
+        "tmin_k",
+        "dpt_morning_k_mean",
         "dpt_afternoon_k_mean",
-        "spfh_peak_kgkg_pop",
+        "spfh_peak_kgkg_mean",
         "cloud_cover_pct_mean",
-        "wind_low_ms_pop",
+        "wind_low_ms_mean",
         "wind_peak_ms_mean",
         "cuml_utility_cap",
         "per_capita_personal_income_adjusted",
-        "BEV",
+        "bev",
         "total_pop"
     ]] = None
     requires_comparison: bool
@@ -107,16 +105,14 @@ class ToTReasoner:
         self.OPERATOR_FEATURE_ELIGIBILITY = {
             "extreme_event_subset": {
                 "total_daily_electricity_usage",
-                "pred_total_daily_electricity_usage",
-                "hdd65_pop",
-                "cdd65_pop",
+                "hdd65",
+                "cdd65",
                 "tavg_k",
-                "tmin_k_pop",
+                "tmin_k",
                 "wind_peak_ms_mean",
                 "cloud_cover_pct_mean",
-                "spfh_peak_kgkg_pop",
-                "dpt_morning_k_pop",
-                "dpt_afternoon_k_pop",
+                "spfh_peak_kgkg_mean",
+                "dpt_morning_k_mean",
                 "dpt_afternoon_k_mean",
             }
             # time_window_filter, aggregation, normalization = all features
@@ -184,8 +180,8 @@ class ToTReasoner:
             - 'ratio', 'relative to', 'as a percentage of' → include BOTH numerator and denominator features
             - total_pop → 0 unless query asks for per-capita values
             - Prefer domain-specific features over general ones:
-               cdd65_pop is more specific than tavg_k for extreme heat day queries
-            - Only include tavg_k if no degree-day feature (cdd65_pop, hdd65_pop) is available
+               cdd65 is more specific than tavg_k for extreme heat day queries
+            - Only include tavg_k if no degree-day feature (cdd65, hdd65) is available
             - When multiple features measure the same concept, select the one whose name most closely 
               matches the query terminology
             - If genuinely ambiguous between two features, output 1 for both
