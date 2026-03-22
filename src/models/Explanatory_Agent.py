@@ -111,15 +111,14 @@ class Explanatory_Agent:
                 "heating_demand": ["hdd65"],
                 "cooling_demand": ["cdd65"],
                 "avg_temperature": ["tavg_k"],
-                "min_temperature": ["tmin_k_pop"],
+                "min_temperature": ["tmin_k"],
                 "dew_point_effect": [
-                    "dpt_morning_k_pop",
-                    "dpt_afternoon_k_pop",
+                    "dpt_morning_k_mean",
                     "dpt_afternoon_k_mean"
                 ],
-                "humidity_effect": ["spfh_peak_kgkg_pop"],
+                "humidity_effect": ["spfh_peak_kgkg_mean"],
                 "cloud_effect": ["cloud_cover_pct_mean"],
-                "wind_effect": ["wind_low_ms_pop", "wind_peak_ms_mean"]
+                "wind_effect": ["wind_low_ms_mean", "wind_peak_ms_mean"]
             },
             "Infrastructure features": {
                 "utility_capacity": ["cuml_utility_cap"]
@@ -181,16 +180,16 @@ class Explanatory_Agent:
                 "type": "continuous",
                 "agg_default": "mean"
             },
-            "tmin_k_pop": {
+            "tmin_k": {
                 "description": (
-                    "Daily minimum temperature in Kelvin, population-weighted. "
+                    "Daily minimum temperature in Kelvin. "
                     "Captures coldest point of the day. "
                     "Synonyms: minimum temperature, overnight temperature, low temperature."
                 ),
                 "type": "continuous",
                 "agg_default": "mean"
             },
-            "dpt_morning_k_pop": {
+            "dpt_morning_k_mean": {
                 "description": (
                     "Morning dew point temperature in Kelvin, population-weighted. "
                     "Measures atmospheric moisture in the morning. "
@@ -199,15 +198,15 @@ class Explanatory_Agent:
                 "type": "continuous",
                 "agg_default": "mean"
             },
-            "dpt_afternoon_k_pop": {
-                "description": (
-                    "Afternoon dew point temperature in Kelvin, population-weighted. "
-                    "Measures atmospheric moisture in the afternoon. "
-                    "Synonyms: afternoon humidity, afternoon moisture, dew point afternoon."
-                ),
-                "type": "continuous",
-                "agg_default": "mean"
-            },
+            # "dpt_afternoon_k_pop": {
+            #     "description": (
+            #         "Afternoon dew point temperature in Kelvin, population-weighted. "
+            #         "Measures atmospheric moisture in the afternoon. "
+            #         "Synonyms: afternoon humidity, afternoon moisture, dew point afternoon."
+            #     ),
+            #     "type": "continuous",
+            #     "agg_default": "mean"
+            # },
             "dpt_afternoon_k_mean": {
                 "description": (
                     "Afternoon dew point temperature in Kelvin, simple spatial area mean across county. "
@@ -217,7 +216,7 @@ class Explanatory_Agent:
                 "type": "continuous",
                 "agg_default": "mean"
             },
-            "spfh_peak_kgkg_pop": {
+            "spfh_peak_kgkg_mean": {
                 "description": (
                     "Peak daily specific humidity in kg/kg, population-weighted. "
                     "Measures maximum moisture content in the atmosphere per day. "
@@ -237,7 +236,7 @@ class Explanatory_Agent:
                 "type": "continuous",
                 "agg_default": "mean"
             },
-            "wind_low_ms_pop": {
+            "wind_low_ms_mean": {
                 "description": (
                     "Daily minimum wind speed in meters per second, population-weighted. "
                     "Captures calmest wind conditions of the day. "
@@ -539,9 +538,9 @@ class Explanatory_Agent:
 
                      "Identify the main variable(s) mentioned in the query. "
                      "The variable(s) must be the EXACT feature name from this list that the query is asking about:\n"
-                     "total_daily_electricity_usage, pred_total_daily_electricity_usage, hdd65_pop, "
-                     "cdd65_pop, tavg_k, tmin_k_pop, dpt_morning_k_pop, dpt_afternoon_k_pop, "
-                     "dpt_afternoon_k_mean, spfh_peak_kgkg_pop, cloud_cover_pct_mean, wind_low_ms_pop, "
+                     "total_daily_electricity_usage, pred_total_daily_electricity_usage, hdd65, "
+                     "cdd65, tavg_k, tmin_k, dpt_morning_k_mean, "
+                     "dpt_afternoon_k_mean, spfh_peak_kgkg_mean, cloud_cover_pct_mean, wind_low_ms_mean, "
                      "wind_peak_ms_mean, cuml_utility_cap, per_capita_personal_income_adjusted, "
                      "bev, area, total_pop\n"
 
@@ -924,7 +923,7 @@ class Explanatory_Agent:
                         agg_metric = step["agg_metric"]
                         stock_features = {
                             "bev", "cuml_utility_cap", "total_pop"}
-                        degree_day_features = {"cdd65_pop", "hdd65_pop"}
+                        degree_day_features = {"cdd65", "hdd65"}
 
                         if "county" in data.columns and data["county"].nunique() > 1:
                             # multi-county comparison — preserve per-county breakdown

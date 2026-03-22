@@ -23,9 +23,9 @@ class DynamoDB_Retrieval_Tool:
         self.hist_features = {
             'total_daily_electricity_usage',
             'area','per_capita_personal_income_adjusted', 'total_pop',
-            'hdd65_pop', 'cdd65_pop', 'tavg_k', 'tmin_k_pop', 'dpt_morning_k_pop',
-            'dpt_afternoon_k_pop', 'dpt_afternoon_k_mean', 'spfh_peak_kgkg_pop',
-            'cloud_cover_pct_mean', 'wind_low_ms_pop', 'wind_peak_ms_mean',
+            'hdd65', 'cdd65', 'tavg_k', 'tmin_k', 'dpt_morning_k_mean',
+            'dpt_afternoon_k_mean', 'spfh_peak_kgkg_mean',
+            'cloud_cover_pct_mean', 'wind_low_ms_mean', 'wind_peak_ms_mean',
             'cuml_utility_cap', 'bev', 'est_median_income', 'date', 'month', 'hour_of_max'
         }
         self.pred_feature = {'model','avg_pred_mwh', 'max_pred_mwh', 'std_pred_mwh'}
@@ -94,7 +94,7 @@ class DynamoDB_Retrieval_Tool:
             if f not in df.columns:
                 df[f] = None  # or pd.NA
             else:
-                df[f] = pd.to_numeric(df[f], errors='coerce')
+                df[f] = pd.to_numeric(df[f], errors='ignore')
  
         return df
     
@@ -131,7 +131,7 @@ class DynamoDB_Retrieval_Tool:
         # stats = response['Responses'].get(self.stat_table.table_name, [])
         # thresholds = {item['feature']: float(item[pct_col]) for item in stats}
         input_features = [f.lower() for f in input_features]
-        feature_data = results[input_features].apply(pd.to_numeric, errors='coerce')
+        feature_data = results[input_features].apply(pd.to_numeric, errors='ignore')
 
         if direction == "low": # e.g. 5th percentile
             if group_by:
@@ -165,7 +165,7 @@ class DynamoDB_Retrieval_Tool:
         Summarize values across counties or time.
         """
         input_features = [f.lower() for f in input_features]
-        agg_df = results[input_features].apply(pd.to_numeric, errors='coerce') # careful of NaNs
+        agg_df = results[input_features].apply(pd.to_numeric, errors='ignore') # careful of NaNs
 
         if group_by:
             agg_results = agg_df.groupby(results[group_by]).agg(metric)
@@ -186,7 +186,7 @@ class DynamoDB_Retrieval_Tool:
         # return results[['date', 'county', f"{numerator}_per_{denominator}"]]
         numerator = numerator.lower()
         denominator = denominator.lower()
-        norm_df = results[[numerator, denominator]].apply(pd.to_numeric, errors='coerce')
+        norm_df = results[[numerator, denominator]].apply(pd.to_numeric, errors='ignore')
         ratio_col = f"{numerator}_per_{denominator}"
 
         if group_by:
