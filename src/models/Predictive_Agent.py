@@ -25,6 +25,16 @@ class Predictive_Agent:
             intent = self.classify_predictive_intent(state["subquery"])
             counties = self.resolve_counties(intent)
             raw_data = self.extract_predictions(intent, counties)
+            if raw_data.empty:
+                return {
+                    "subquery_results": [{
+                        "subquery": state["subquery"],
+                        "query_type": state["query_type"],
+                        "subquery_plan": [{"operator": "document_lookup"}],
+                        "query_params": intent.model_dump()
+                    }]
+                }
+
             processed_df = self.dynamo_tool.predict_call(raw_data)
 
             valid, eval_text = self.evaluate_predictions(state["subquery"], intent, processed_df)

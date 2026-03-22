@@ -125,7 +125,8 @@ class Explanatory_Agent:
     def build_feature_glossary(self):
         self.feature_glossary = {
             "total_daily_electricity_usage": {
-                "description": "Actual measured electricity consumption PER day per county in MWh, historical observed values only.",
+                "description": "Actual measured electricity consumption PER day per county in MWh, historical observed values only. "
+                               "Use for electricity/load demand, electricity generation, electricity consumption. ",
                 "type": "continuous",
                 "agg_default": "sum"
             },

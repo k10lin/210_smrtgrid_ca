@@ -85,6 +85,7 @@ class Output_Generation:
                 'unstructured_context': state["explanatory"]["internal_output"]["subgraph_output"]["unstructured_context"],
                 'structured_context': state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"],
                 'answer': state["output"]["answer"],
+                'operator_trace':state["explanatory"]["provenance"]["operator_trace"],
                 'citations': state["output"]["citations"],
             })
             return {}
