@@ -7,17 +7,22 @@ from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
 from agentic_pipeline.DynamoDB_Tools import DynamoDB_Retrieval_Tool
 from pydantic import BaseModel
 
+
 class PredictiveIntent(BaseModel):
     time_period_start: Optional[str] = "2025-01-01"
     time_period_end: Optional[str] = "2040-12-31"
-    geography_level: Optional[Literal["state", "county", "city", "national"]] = None
+    geography_level: Optional[Literal["state",
+                                      "county", "city", "national"]] = None
     geography_name: Optional[str] = None
     model: Optional[Literal["ssp245", "ssp370"]] = None
 
+
 class Predictive_Agent:
     def __init__(self):
-        self.nova_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
-        self.pred_features = {'model', 'avg_pred_mwh', 'max_pred_mwh', 'std_pred_mwh'}
+        self.nova_rt_bdrck = boto3.client(
+            "bedrock-runtime", region_name="us-east-1")
+        self.pred_features = {'model', 'avg_pred_mwh',
+                              'max_pred_mwh', 'std_pred_mwh'}
         self.dynamo_tool = DynamoDB_Retrieval_Tool()
 
     def retrieve_predictions(self):
@@ -25,6 +30,9 @@ class Predictive_Agent:
             intent = self.classify_predictive_intent(state["subquery"])
             counties = self.resolve_counties(intent)
             raw_data = self.extract_predictions(intent, counties)
+            print("Raw predictive data:")
+            print(raw_data)
+
             if raw_data.empty:
                 return {
                     "subquery_results": [{
@@ -36,13 +44,20 @@ class Predictive_Agent:
                 }
 
             processed_df = self.dynamo_tool.predict_call(raw_data)
+            print("Processed predictive data:")
+            print(processed_df)
 
-            valid, eval_text = self.evaluate_predictions(state["subquery"], intent, processed_df)
+            valid, eval_text = self.evaluate_predictions(
+                state["subquery"], intent, processed_df)
 
-            interpretation = self.interpret_predictions(state["subquery"], intent, processed_df) if valid else eval_text
+            interpretation = self.interpret_predictions(
+                state["subquery"], intent, processed_df) if valid else eval_text
+
+            print("Interpretation:\n")
+            print(interpretation)
 
             return {
-                "predictive":{
+                "predictive": {
                     "valid": valid,
                     "intent": intent.model_dump(),
                     "results": processed_df.to_dict(orient="records"),
@@ -76,7 +91,7 @@ class Predictive_Agent:
         schema = PredictiveIntent.model_json_schema()
         response = bedrock_converse(
             self.nova_rt_bdrck,
-            modelId="amazon.nova-premier-v1:0",
+            modelId="us.amazon.nova-premier-v1:0",
             system=[{"text": sys_prompt}],
             messages=[{"role": "user", "content": [{"text": user_prompt}]}],
             inferenceConfig={"maxTokens": 256, "temperature": 0.0},
@@ -141,7 +156,7 @@ class Predictive_Agent:
         )
         response = bedrock_converse(
             self.nova_rt_bdrck,
-            modelId="amazon.nova-premier-v1:0",
+            modelId="us.amazon.nova-premier-v1:0",
             system=[{"text": sys_prompt}],
             messages=[{"role": "user", "content": [{"text": user_prompt}]}],
             inferenceConfig={"maxTokens": 128, "temperature": 0.0},
@@ -175,12 +190,9 @@ class Predictive_Agent:
 
         response = bedrock_converse(
             self.nova_rt_bdrck,
-            modelId="amazon.nova-premier-v1:0",
+            modelId="us.amazon.nova-premier-v1:0",
             system=[{"text": sys_prompt}],
             messages=[{"role": "user", "content": [{"text": user_prompt}]}],
             inferenceConfig={"maxTokens": 256, "temperature": 0.0},
         )
         return response["output"]["message"]["content"][0]["text"]
-
-
-

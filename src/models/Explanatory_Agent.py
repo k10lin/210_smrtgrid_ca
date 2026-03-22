@@ -23,14 +23,17 @@ from pydantic import create_model
 import re
 from datetime import datetime
 import threading
+
+
 class QueryClassification(BaseModel):
-    classification: Literal["Definitional","Descriptive","Quantitative_Causal","Qualitative_Causal","Comparative",
-                            "Computational","Counterfactual","Historical_Retrieval","Future_Retrieval"]
+    classification: Literal["Definitional", "Descriptive", "Quantitative_Causal", "Qualitative_Causal", "Comparative",
+                            "Computational", "Counterfactual", "Historical_Retrieval", "Future_Retrieval"]
     concept: str
     time_period: Optional[str]
     geography_level: Optional[Literal["state", "county", "city", "national"]]
     geography_name: Optional[str]
     entity: Optional[str]
+
 
 class QueryParams(BaseModel):
     counties: List[str] = None
@@ -42,12 +45,14 @@ class QueryParams(BaseModel):
     end_year: Optional[int] = None
     date_is_exact: bool = False
     date_is_relative: bool = False
+
     @field_validator('start_year', 'end_year', mode='before')
     def cast_to_int(cls, v):
         return int(v) if v is not None else None
 
+
 class Explanatory_Agent:
-    def __init__(self,cache: PipelineCache):
+    def __init__(self, cache: PipelineCache):
         self.feature_taxonomy = None
         self.feature_glossary = None
         self.operator_transitions = None
@@ -58,9 +63,11 @@ class Explanatory_Agent:
         self.cache = cache
 
         self.dynamo_tool = DynamoDB_Retrieval_Tool()
-        self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
+        self.claude_rt_bdrck = boto3.client(
+            "bedrock-runtime", region_name="us-east-1")
 
         self.bedrock_lock = threading.Semaphore(3)
+
     def initialize(self) -> ExpSubgraphState:
         def node(state: ExpSubgraphState):
             print("In exp agent")
@@ -72,7 +79,8 @@ class Explanatory_Agent:
 
             for idx, subquery in state["input"]["new_output"].items():
                 print(f"Subquery {idx}: {subquery}")
-                print(f"Subquery broken down: {self.generate_canonical_response(subquery)}")
+                print(
+                    f"Subquery broken down: {self.generate_canonical_response(subquery)}")
                 canonical = self.generate_canonical_response(subquery)
                 internal_routing_input[subquery] = canonical
                 canonical_map[subquery] = canonical.model_dump()
@@ -97,7 +105,7 @@ class Explanatory_Agent:
             },
             "Population and demographic": {
                 "per_capita_load": ["per_capita_personal_income_adjusted", "total_pop"],
-                "area":["area"]
+                "area": ["area"]
             },
             "Weather features": {
                 "heating_demand": ["hdd65"],
@@ -111,7 +119,7 @@ class Explanatory_Agent:
                 ],
                 "humidity_effect": ["spfh_peak_kgkg_pop"],
                 "cloud_effect": ["cloud_cover_pct_mean"],
-                "wind_effect": ["wind_low_ms_pop","wind_peak_ms_mean"]
+                "wind_effect": ["wind_low_ms_pop", "wind_peak_ms_mean"]
             },
             "Infrastructure features": {
                 "utility_capacity": ["cuml_utility_cap"]
@@ -126,7 +134,7 @@ class Explanatory_Agent:
         self.feature_glossary = {
             "total_daily_electricity_usage": {
                 "description": "Actual measured electricity consumption PER day per county in MWh, historical observed values only. "
-                               "Use for electricity/load demand, electricity generation, electricity consumption. ",
+                               "tse to answer load demand/forecast and other load metric based questions.",
                 "type": "continuous",
                 "agg_default": "sum"
             },
@@ -328,13 +336,13 @@ class Explanatory_Agent:
             op: meta["description"] for op, meta in self.operator_registry.items()
         }
 
-    def generate_canonical_response(self,query, input_schema=QueryClassification):
+    def generate_canonical_response(self, query, input_schema=QueryClassification):
         model_id = "us.anthropic.claude-sonnet-4-6"
         sys_prompt, user_prompt = self.generate_canonical_prompt(query)
         schema = input_schema.model_json_schema()
         with self.bedrock_lock:
             response = self.claude_rt_bdrck.converse(
-                modelId=model_id ,
+                modelId=model_id,
                 system=[{"text": sys_prompt}],
                 messages=[
                     {"role": "user", "content": [{"text": user_prompt}]}
@@ -358,7 +366,7 @@ class Explanatory_Agent:
     def generate_canonical_prompt(self, query):
         c_sys_prompt = (
             "Extract the canonical information need from this query as a structured"
-            "JSON object. Strip away phrasing, synonyms, and surface variation." 
+            "JSON object. Strip away phrasing, synonyms, and surface variation."
             "Classify the question into exactly ONE subtype:\n\n"
             "Here are the classification rules:\n"
             "1. Definitional: Asks for a definition, meaning, or content of a term, concept, or document.\n"
@@ -433,14 +441,15 @@ class Explanatory_Agent:
                                    "canonical": state["canonical"][query]})
                 elif cls.classification == "Quantitative_Causal":
                     routes.append({"subquery": query, "query_type": cls.classification, "route": "ToT_reasoning_agent",
-                                   "needs_graph": True,"canonical": state["canonical"][query]})
+                                   "needs_graph": True, "canonical": state["canonical"][query]})
                 elif cls.classification == "Counterfactual":
                     routes.append({"subquery": query, "query_type": cls.classification, "route": "unsupported",
                                    "canonical": state["canonical"][query]})
                 else:
-                    routes.append({"subquery": query, "query_type": cls.classification, "route": "unsupported"})
+                    routes.append(
+                        {"subquery": query, "query_type": cls.classification, "route": "unsupported"})
             print("Routes:", routes)
-            #valid_routes = [r for r in routes if r["route"] != "unsupported"]
+            # valid_routes = [r for r in routes if r["route"] != "unsupported"]
             return {
                 "internal_routing_output": routes,
             }
@@ -506,86 +515,87 @@ class Explanatory_Agent:
         return [
             op for op, meta in self.operator_registry.items()
             if meta["valid_intents"] is not None
-               and intent.primary_intent not in meta["valid_intents"]
+            and intent.primary_intent not in meta["valid_intents"]
         ]
 
     def get_valid_operators_for_intent(self, intent: QueryIntent) -> list[str]:
         return [
             op for op, meta in self.operator_registry.items()
             if meta["valid_intents"] is None
-               or intent.primary_intent in meta["valid_intents"]
+            or intent.primary_intent in meta["valid_intents"]
         ]
 
-    def classify_query_intent(self,query):
-            schema = QueryIntent.model_json_schema()
-            feature_glossary_str = "\n".join([
-                f"- {name}: {meta['description']}"
-                for name, meta in self.feature_glossary.items()
-            ])
-            response = self.claude_rt_bdrck.converse(
-                modelId="us.anthropic.claude-sonnet-4-6",
-                system=[{"text":
-                             "You are a query intent classifier for a climate data retrieval pipeline.\n"
-                             "Available intents: ratio, peak, count, sum, threshold_exceedance, trend, retrieve, average\n"
-                             
-                             "Identify the main variable(s) mentioned in the query. "
-                             "The variable(s) must be the EXACT feature name from this list that the query is asking about:\n"
-                             "total_daily_electricity_usage, pred_total_daily_electricity_usage, hdd65_pop, "
-                             "cdd65_pop, tavg_k, tmin_k_pop, dpt_morning_k_pop, dpt_afternoon_k_pop, "
-                             "dpt_afternoon_k_mean, spfh_peak_kgkg_pop, cloud_cover_pct_mean, wind_low_ms_pop, "
-                             "wind_peak_ms_mean, cuml_utility_cap, per_capita_personal_income_adjusted, "
-                             "bev, area, total_pop\n"
-                             
-                             "Feature glossary to help map query language to exact feature names:\n"
-                             f"{feature_glossary_str}\n\n"
-                             
-                             "Intent definitions:\n"
-                             "- ratio: query compares two metrics against each other (hot vs cold, demand vs capacity)\n"
-                             "- For population density queries → concept='total_pop', secondary_concept='area', "
-                             "  primary_intent='ratio', output_type='ratio'\n"
-                             "- peak: query asks for maximum, highest, worst-case value\n"
-                             "- sum: query asks for total value, sum of values \n"
-                             "- count: query asks how many days, events, occurrences\n"
-                             "- threshold_exceedance: query asks which/when values crossed a threshold or extreme level\n"
-                             "- trend: query asks for change over time, average, typical\n"
-                             "- retrieve: query asks to list, show, retrieve raw records, OR asks for year-over-year, "
-                             "  month-over-month, or time series data where individual values are needed\n"
-                             "- retrieve: also use when query asks 'which counties had highest X', "
-                             "'top counties by X', 'ranking of counties by X' — these retrieve raw records not compute a metric\n"
-                             "- peak: use ONLY when query asks for a single maximum value (e.g. 'what was the peak demand')\n"
-                             "- peak is NOT appropriate for 'which county had highest X' — use retrieve instead\n"
-                             "- average: query asks for mean, typical, average value\n\n"
-                             "- correlation: query asks for statistical relationship, association, or correlation between two variables\n"
-                             "  agg_direction: set to 'min' if query asks for minimum/lowest,\n" 
-                                               "'max' if asking for maximum/highest/peak,\n"
-                                               "'mean' if asking for average,\n"
-                                               "'sum' if asking for total/cumulative,\n"
-                                               " null if not applicable\n"
-                             "Output type mapping:\n"
-                             "Available output types: scalar, row_set, ratio\n\n"
-                             "- ratio intent → output_type: ratio\n"
-                             "- correlation intent → output_type: row_set\n\n"
-                             "- trend intent → output_type: row_set\n"
-                             "- average intent → output_type: scalar\n"
-                             "- peak, sum, count → output_type: scalar\n"
-                             "- threshold_exceedance, retrieve intent → output_type: row_set\n"
-                         }],
-                messages=[{"role": "user", "content": [{"text": f"Classify this query: {query}"}]}],
-                inferenceConfig={"maxTokens": 512, "temperature": 0.0},
-                toolConfig={
-                    "tools": [{"toolSpec": {
-                        "name": "classify_intent",
-                        "description": "Classify the query intent",
-                        "inputSchema": {"json": schema}
-                    }}],
-                    "toolChoice": {"tool": {"name": "classify_intent"}}
-                }
-            )
+    def classify_query_intent(self, query):
+        schema = QueryIntent.model_json_schema()
+        feature_glossary_str = "\n".join([
+            f"- {name}: {meta['description']}"
+            for name, meta in self.feature_glossary.items()
+        ])
+        response = self.claude_rt_bdrck.converse(
+            modelId="us.anthropic.claude-sonnet-4-6",
+            system=[{"text":
+                     "You are a query intent classifier for a climate data retrieval pipeline.\n"
+                     "Available intents: ratio, peak, count, sum, threshold_exceedance, trend, retrieve, average\n"
 
-            result = response["output"]["message"]["content"][0]["toolUse"]["input"]
-            return QueryIntent(**result)
+                     "Identify the main variable(s) mentioned in the query. "
+                     "The variable(s) must be the EXACT feature name from this list that the query is asking about:\n"
+                     "total_daily_electricity_usage, pred_total_daily_electricity_usage, hdd65_pop, "
+                     "cdd65_pop, tavg_k, tmin_k_pop, dpt_morning_k_pop, dpt_afternoon_k_pop, "
+                     "dpt_afternoon_k_mean, spfh_peak_kgkg_pop, cloud_cover_pct_mean, wind_low_ms_pop, "
+                     "wind_peak_ms_mean, cuml_utility_cap, per_capita_personal_income_adjusted, "
+                     "bev, area, total_pop\n"
 
-    def generate_tot_plan_cache_key(self,query):
+                     "Feature glossary to help map query language to exact feature names:\n"
+                     f"{feature_glossary_str}\n\n"
+
+                     "Intent definitions:\n"
+                     "- ratio: query compares two metrics against each other (hot vs cold, demand vs capacity)\n"
+                     "- For population density queries → concept='total_pop', secondary_concept='area', "
+                     "  primary_intent='ratio', output_type='ratio'\n"
+                     "- peak: query asks for maximum, highest, worst-case value\n"
+                     "- sum: query asks for total value, sum of values \n"
+                     "- count: query asks how many days, events, occurrences\n"
+                     "- threshold_exceedance: query asks which/when values crossed a threshold or extreme level\n"
+                     "- trend: query asks for change over time, average, typical\n"
+                     "- retrieve: query asks to list, show, retrieve raw records, OR asks for year-over-year, "
+                     "  month-over-month, or time series data where individual values are needed\n"
+                     "- retrieve: also use when query asks 'which counties had highest X', "
+                     "'top counties by X', 'ranking of counties by X' — these retrieve raw records not compute a metric\n"
+                     "- peak: use ONLY when query asks for a single maximum value (e.g. 'what was the peak demand')\n"
+                     "- peak is NOT appropriate for 'which county had highest X' — use retrieve instead\n"
+                     "- average: query asks for mean, typical, average value\n\n"
+                     "- correlation: query asks for statistical relationship, association, or correlation between two variables\n"
+                     "  agg_direction: set to 'min' if query asks for minimum/lowest,\n"
+                     "'max' if asking for maximum/highest/peak,\n"
+                     "'mean' if asking for average,\n"
+                     "'sum' if asking for total/cumulative,\n"
+                     " null if not applicable\n"
+                     "Output type mapping:\n"
+                     "Available output types: scalar, row_set, ratio\n\n"
+                     "- ratio intent → output_type: ratio\n"
+                     "- correlation intent → output_type: row_set\n\n"
+                     "- trend intent → output_type: row_set\n"
+                     "- average intent → output_type: scalar\n"
+                     "- peak, sum, count → output_type: scalar\n"
+                     "- threshold_exceedance, retrieve intent → output_type: row_set\n"
+                     }],
+            messages=[{"role": "user", "content": [
+                {"text": f"Classify this query: {query}"}]}],
+            inferenceConfig={"maxTokens": 512, "temperature": 0.0},
+            toolConfig={
+                "tools": [{"toolSpec": {
+                    "name": "classify_intent",
+                    "description": "Classify the query intent",
+                    "inputSchema": {"json": schema}
+                }}],
+                "toolChoice": {"tool": {"name": "classify_intent"}}
+            }
+        )
+
+        result = response["output"]["message"]["content"][0]["toolUse"]["input"]
+        return QueryIntent(**result)
+
+    def generate_tot_plan_cache_key(self, query):
         query_intent = self.classify_query_intent(query)
         plan_determinants = {
             "intent": query_intent.primary_intent,
@@ -598,7 +608,8 @@ class Explanatory_Agent:
         if query_intent.concept == "multiple" and query_intent.secondary_concept:
             plan_determinants["secondary_concept"] = query_intent.secondary_concept
 
-        cache_key = hashlib.sha256(json.dumps(plan_determinants, sort_keys=True).encode()).hexdigest()
+        cache_key = hashlib.sha256(json.dumps(
+            plan_determinants, sort_keys=True).encode()).hexdigest()
 
         return cache_key, plan_determinants, query_intent
 
@@ -634,7 +645,7 @@ class Explanatory_Agent:
 
         geography_name = canonical.get("geography_name")
         geography_level = canonical.get("geography_level")
-        #counties = [geography_name] if geography_level == "county" and geography_name else []
+        # counties = [geography_name] if geography_level == "county" and geography_name else []
         counties = []
         if geography_level in {"county", "city"} and geography_name:
             counties = [geography_name]
@@ -678,7 +689,8 @@ class Explanatory_Agent:
                             except ValueError:
                                 continue
                     if len(dates) == 2:
-                        return dates[0], dates[1]  # return full datetime objects
+                        # return full datetime objects
+                        return dates[0], dates[1]
                 except Exception:
                     continue
 
@@ -706,20 +718,21 @@ class Explanatory_Agent:
 
             query_params = self.params_from_canonical(canonical)
 
-            cache_key, plan_determinants,query_intent = self.generate_tot_plan_cache_key(subquery)
+            cache_key, plan_determinants, query_intent = self.generate_tot_plan_cache_key(
+                subquery)
 
             query_intent.geography_level = canonical.get("geography_level")
             query_intent.geography_name = canonical.get("geography_name")
             print(query_intent)
 
             plan_cached = self.cache.get_tot_plan(cache_key)
-            if plan_cached: # IF THE TOT PLAN IS IN THE CACHE WE CAN SKIP THIS STEP
+            if plan_cached:  # IF THE TOT PLAN IS IN THE CACHE WE CAN SKIP THIS STEP
 
                 print(f"Retrieved plan from cache for: {subquery}")
                 print(f"Retrieved plan: {plan_cached}")
 
-                #query_params = self.params_from_canonical(state.get("canonical", {}))
-                #query_params = self.get_query_params(subquery)
+                # query_params = self.params_from_canonical(state.get("canonical", {}))
+                # query_params = self.get_query_params(subquery)
                 return {
                     "subquery_results": [{
                         "subquery": subquery,
@@ -735,7 +748,7 @@ class Explanatory_Agent:
                         }]
                     }
                 }
-            else: # IF TOT PLAN IS NOT IN THE CACHE WE NEED TO SOLVE THIS QUESTION
+            else:  # IF TOT PLAN IS NOT IN THE CACHE WE NEED TO SOLVE THIS QUESTION
 
                 print(f"No plan found in cache for: {subquery}")
 
@@ -748,15 +761,19 @@ class Explanatory_Agent:
                     operator_definitions=self.operator_definitions,
                     operator_registry=self.operator_registry,
                 )
-                root,feature_set = tot.construct_tree(subquery)
-                schema = self.build_pruning_schema(list(self.feature_glossary.keys()))
-                sys_prompt,user_prompt = tot.generate_pruning_prompt(subquery,feature_set)
-                feature_relevance = tot.generate_scores_level_1(sys_prompt,user_prompt, schema)
+                root, feature_set = tot.construct_tree(subquery)
+                schema = self.build_pruning_schema(
+                    list(self.feature_glossary.keys()))
+                sys_prompt, user_prompt = tot.generate_pruning_prompt(
+                    subquery, feature_set)
+                feature_relevance = tot.generate_scores_level_1(
+                    sys_prompt, user_prompt, schema)
 
                 tot.prune_tree_on_relevance(feature_relevance, root)
 
                 if not root.children:
-                    print(f"All children pruned for: {subquery} → routing to document_lookup")
+                    print(
+                        f"All children pruned for: {subquery} → routing to document_lookup")
                     return {
                         "subquery_results": [{
                             "subquery": subquery,
@@ -768,7 +785,8 @@ class Explanatory_Agent:
                     }
 
                 valid_ops = self.get_valid_operators_for_intent(query_intent)
-                excluded_ops = self.get_excluded_operators_for_intent(query_intent)
+                excluded_ops = self.get_excluded_operators_for_intent(
+                    query_intent)
 
                 # Traverse and build tree
                 tot.traverse_expand_tree(valid_ops, excluded_ops, query_intent)
@@ -776,7 +794,8 @@ class Explanatory_Agent:
                 # Select best path from the terminal node
                 plan = []
                 cacheable_plan = []
-                query_params = self.params_from_canonical(state.get("canonical", {}))
+                query_params = self.params_from_canonical(
+                    state.get("canonical", {}))
                 if tot.sufficient_terminal is not None:
                     for app_op in tot.sufficient_terminal.record["applied_operators"]:
                         plan.append({
@@ -792,10 +811,12 @@ class Explanatory_Agent:
                             "output_feature": app_op.output_features,
                             "agg_metric": app_op.agg_metric,
                         })
-                    #query_params = self.get_query_params(subquery)
-                    query_params = self.params_from_canonical(state.get("canonical", {}))
+                    # query_params = self.get_query_params(subquery)
+                    query_params = self.params_from_canonical(
+                        state.get("canonical", {}))
 
-                    self.cache.set_tot_plan(cache_key, plan_determinants, cacheable_plan)
+                    self.cache.set_tot_plan(
+                        cache_key, plan_determinants, cacheable_plan)
                 else:
                     print(f"No sufficient terminal found for: {subquery}")
             return {
@@ -807,7 +828,7 @@ class Explanatory_Agent:
                     "query_params": query_params
                 }],
                 "provenance": {
-                    "operator_trace":[{
+                    "operator_trace": [{
                         "subquery": subquery,
                         "steps": plan
                     }]
@@ -856,15 +877,18 @@ class Explanatory_Agent:
 
                 data = None
                 start_date, end_date = self.build_date_range(params)
-                has_normalization = any(step["operator"] == "normalization" for step in plan)
+                has_normalization = any(
+                    step["operator"] == "normalization" for step in plan)
                 accumulated = {} if has_normalization else None
 
                 for step in plan:
                     print(f"Executing step: {step}")
                     operator = step["operator"]
                     if operator == "time_window_filter":
-                        raw_features = [get_base_feature(f) for f in step["input_features"]]
-                        raw_features = [f for f in raw_features if f in self.dynamo_tool.hist_features]
+                        raw_features = [get_base_feature(
+                            f) for f in step["input_features"]]
+                        raw_features = [
+                            f for f in raw_features if f in self.dynamo_tool.hist_features]
                         if not raw_features:
                             print(
                                 f"[structured_ops] No valid features found for step: {step}, skipping subquery: {subquery}")
@@ -881,34 +905,43 @@ class Explanatory_Agent:
                         )
                     elif operator == "extreme_event_subset":
 
-                        raw_features = [get_base_feature(f) for f in step["input_features"]]
-                        step_params = step.get("params") or {}  # use step_params, not params
-                        direction = step_params.get("direction", step_params.get("type", "high"))
-                        percent = step_params.get("percentile_threshold", step_params.get("percent", 95))
+                        raw_features = [get_base_feature(
+                            f) for f in step["input_features"]]
+                        # use step_params, not params
+                        step_params = step.get("params") or {}
+                        direction = step_params.get(
+                            "direction", step_params.get("type", "high"))
+                        percent = step_params.get(
+                            "percentile_threshold", step_params.get("percent", 95))
                         data = self.dynamo_tool.extreme_event_subset(
                             data, input_features=raw_features, direction=direction, percent=percent
                         )
                         extreme_applied = True
                     elif operator == "aggregation":
-                        raw_features = [get_base_feature(f) for f in step["input_features"]]
+                        raw_features = [get_base_feature(
+                            f) for f in step["input_features"]]
                         raw_features = [f.lower() for f in raw_features]
                         agg_metric = step["agg_metric"]
-                        stock_features = {"bev", "cuml_utility_cap", "total_pop"}
+                        stock_features = {
+                            "bev", "cuml_utility_cap", "total_pop"}
                         degree_day_features = {"cdd65_pop", "hdd65_pop"}
 
                         if "county" in data.columns and data["county"].nunique() > 1:
                             # multi-county comparison — preserve per-county breakdown
                             if agg_metric == "sum" and any(f in stock_features for f in raw_features):
-                                result = data.sort_values("date").groupby("county")[raw_features].last().reset_index()
+                                result = data.sort_values("date").groupby(
+                                    "county")[raw_features].last().reset_index()
                             elif agg_metric == "count" and any(f in degree_day_features for f in raw_features):
                                 result = data.groupby("county").apply(
                                     lambda g: pd.Series({
-                                        f: (pd.to_numeric(g[f], errors='coerce') > 0).sum()
+                                        f: (pd.to_numeric(
+                                            g[f], errors='coerce') > 0).sum()
                                         for f in raw_features if f in g.columns
                                     })
                                 ).reset_index()
                             else:
-                                result = data.groupby("county")[raw_features].agg(agg_metric).reset_index()
+                                result = data.groupby("county")[raw_features].agg(
+                                    agg_metric).reset_index()
 
                         elif agg_metric == "count" and any(f in degree_day_features for f in raw_features) and not extreme_applied:
                             # single county/state — count days where degree-day > 0
@@ -919,25 +952,32 @@ class Explanatory_Agent:
 
                         elif agg_metric == "sum" and any(f in stock_features for f in raw_features):
                             # stock features — last value per county then sum
-                            last_vals = data.sort_values("date").groupby("county")[raw_features].last()
+                            last_vals = data.sort_values("date").groupby("county")[
+                                raw_features].last()
                             result = last_vals.sum().to_frame(name="sum")
                             result.index.name = None
 
                         else:
-                            result = self.dynamo_tool.aggregation(data, raw_features, agg_metric)
+                            result = self.dynamo_tool.aggregation(
+                                data, raw_features, agg_metric)
 
                         data = result
                         if accumulated is not None:
                             for col in result.index:
                                 accumulated[col] = result.loc[col]
-                            print(f"accumulated keys after aggregation: {list(accumulated.keys())}")
+                            print(
+                                f"accumulated keys after aggregation: {list(accumulated.keys())}")
 
                     elif operator == "normalization":
-                        raw_features = [get_base_feature(f) for f in step["input_features"]]
+                        raw_features = [get_base_feature(
+                            f) for f in step["input_features"]]
                         print(f"normalization raw_features: {raw_features}")
-                        print(f"accumulated keys at normalization: {list(accumulated.keys()) if accumulated else None}")  # ADD
+                        # ADD
+                        print(
+                            f"accumulated keys at normalization: {list(accumulated.keys()) if accumulated else None}")
                         if len(raw_features) < 2:
-                            print(f"Normalization needs 2 features, got {raw_features}, skipping")
+                            print(
+                                f"Normalization needs 2 features, got {raw_features}, skipping")
                             continue
                         numerator, denominator = raw_features[0], raw_features[1]
                         merged = pd.DataFrame(
@@ -946,17 +986,19 @@ class Explanatory_Agent:
                                 denominator: [accumulated[denominator].iloc[0]]
                             }
                         )
-                        data = self.dynamo_tool.normalization(merged, numerator, denominator)
+                        data = self.dynamo_tool.normalization(
+                            merged, numerator, denominator)
 
-                results[subquery] = data.to_dict(orient="records") if isinstance(data, pd.DataFrame) else data
+                results[subquery] = data.to_dict(
+                    orient="records") if isinstance(data, pd.DataFrame) else data
                 print("Subquery: ", subquery)
                 print("Data: ", data)
             return {
-                "tools":{
+                "tools": {
                     "tool_results": {
                         "structured_results": [
                             {"subquery": k, "answer": v}
-                            for k,v in results.items()
+                            for k, v in results.items()
                         ]
                     },
                     "tools_called": ["DynamoDB_retrieval"]
@@ -964,7 +1006,7 @@ class Explanatory_Agent:
             }
         return node
 
-    def build_date_range(self,params):
+    def build_date_range(self, params):
 
         DATA_START = date(2018, 1, 1)
         DATA_END = date(2023, 12, 31)
@@ -1028,7 +1070,7 @@ class Explanatory_Agent:
 
         return router
 
-    def collate_unstructured_information(self,unstructured_results):
+    def collate_unstructured_information(self, unstructured_results):
         if not unstructured_results:
             return ""
 
@@ -1063,7 +1105,8 @@ class Explanatory_Agent:
                 f"mean={col.mean():.2f}, counties={df['county'].nunique()}"
             )
         if 'date' in df.columns:
-            summary.append(f"date range: {df['date'].min()} to {df['date'].max()}")
+            summary.append(
+                f"date range: {df['date'].min()} to {df['date'].max()}")
         return "\n".join(summary)
 
     def summarize_county_level(self, df: pd.DataFrame, feature: str, top_n: int = 10) -> str:
@@ -1074,7 +1117,6 @@ class Explanatory_Agent:
             .head(top_n)
         )
         return f"Top {top_n} counties by {feature}:\n" + county_summary.to_string()
-
 
     def collate_structured_information(self, structured_results):
         sections = []
@@ -1088,36 +1130,40 @@ class Explanatory_Agent:
 
             # scalar result — pass directly
             if isinstance(answer, dict):
-                sections.append(f"Q: {subquery}\nResult: {json.dumps(answer, indent=2)}")
+                sections.append(
+                    f"Q: {subquery}\nResult: {json.dumps(answer, indent=2)}")
                 continue
 
             # row-set result — summarize
             if isinstance(answer, list) and len(answer) > 50:
                 df = pd.DataFrame(answer)
-                features = [c for c in df.columns if c not in {"county", "date"}]
+                features = [
+                    c for c in df.columns if c not in {"county", "date"}]
                 summary = self.summarize_row_set(df, features)
 
                 # also add county-level summary if county exists
                 if "county" in df.columns and features:
-                    county_summary = self.summarize_county_level(df, features[0])
+                    county_summary = self.summarize_county_level(
+                        df, features[0])
                     summary += f"\n\n{county_summary}"
 
                 sections.append(f"Q: {subquery}\nSummary:\n{summary}")
             else:
                 # small result — pass directly
-                sections.append(f"Q: {subquery}\nData:\n{json.dumps(answer, indent=2)}")
+                sections.append(
+                    f"Q: {subquery}\nData:\n{json.dumps(answer, indent=2)}")
 
         return "\n\n".join(sections)
 
     def exp_internal_synthesis(self):
         def node(state: ExpSubgraphState):
             unstructured_context = self.collate_unstructured_information(
-                                state["tools"]["tool_results"].get("unstructured_results", []))
+                state["tools"]["tool_results"].get("unstructured_results", []))
             structured_context = self.collate_structured_information(
-                                state["tools"]["tool_results"].get("structured_results", []))
+                state["tools"]["tool_results"].get("structured_results", []))
             return {
-                "internal_output":{
-                    "subgraph_output":{
+                "internal_output": {
+                    "subgraph_output": {
                         "original_query": state["input"]["input"]["input"],
                         "unstructured_context": unstructured_context,
                         "structured_context": structured_context,

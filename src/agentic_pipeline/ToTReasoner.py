@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from typing import List, Optional, Literal
 from agentic_pipeline.Agentic_RAG_Utils import get_base_feature
 
+
 class AppliedOperator(BaseModel):
     operator: str
     input_features: List[str]  # was applied_to
@@ -25,22 +26,26 @@ class AppliedOperator(BaseModel):
     agg_metric: Optional[str] = None
     params: Optional[dict] = None
 
+
 class OperatorEvalOutput(BaseModel):
     output_features: List[str]
     sufficient: bool
     applied_operators: List[AppliedOperator]
+
 
 class FeatureEvalOutput(BaseModel):
     sufficient: bool
     missing_operators: List[str]
     missing_feature_groups: List[str]
 
+
 class BestPlanSelection(BaseModel):
     best_index: int
 
+
 class QueryIntent(BaseModel):
     primary_intent: Literal["ratio", "peak", "count", "threshold_exceedance", "trend", "retrieve",
-                            "average","cumulative", "correlation"]
+                            "average", "cumulative", "correlation"]
     agg_direction: Optional[Literal["min", "max", "mean", "sum"]] = None
 
     concept: Literal[
@@ -79,16 +84,17 @@ class QueryIntent(BaseModel):
         "per_capita_personal_income_adjusted",
         "BEV",
         "total_pop"
-        ]] = None
+    ]] = None
     requires_comparison: bool
     requires_threshold_filter: bool
     output_type: Literal["scalar", "row_set", "ratio"]
     geography_level: Optional[str] = None
     geography_name: Optional[str] = None
 
+
 class ToTReasoner:
-    def __init__(self, client, feature_taxonomy, feature_glossary, operator_transitions, operator_definitions,operator_registry):
-        #self.client = client
+    def __init__(self, client, feature_taxonomy, feature_glossary, operator_transitions, operator_definitions, operator_registry):
+        # self.client = client
         self.feature_taxonomy = feature_taxonomy
         self.feature_glossary = feature_glossary
         self.operator_transitions = operator_transitions
@@ -96,7 +102,8 @@ class ToTReasoner:
         self.operator_registry = operator_registry
         self.tree_of_thoughts = []
         self.sufficient_terminal = None
-        self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
+        self.claude_rt_bdrck = boto3.client(
+            "bedrock-runtime", region_name="us-east-1")
         self.OPERATOR_FEATURE_ELIGIBILITY = {
             "extreme_event_subset": {
                 "total_daily_electricity_usage",
@@ -112,8 +119,9 @@ class ToTReasoner:
                 "dpt_afternoon_k_pop",
                 "dpt_afternoon_k_mean",
             }
-    # time_window_filter, aggregation, normalization = all features
-}
+            # time_window_filter, aggregation, normalization = all features
+        }
+
     def construct_tree(self, query: str):
         self.tree_of_thoughts = []
         added_features = set()
@@ -200,37 +208,40 @@ class ToTReasoner:
             </output_format>"""
         )
         user_prompt = (
-                f"<query>{query}</query>\n\n"
-                "<features>\n"
-                + "\n".join([f"  <feature name='{f}'>{self.feature_glossary[f]['description']}</feature>" for f in feature_set])
-                + "\n</features>"
+            f"<query>{query}</query>\n\n"
+            "<features>\n"
+            + "\n".join([f"  <feature name='{f}'>{self.feature_glossary[f]['description']}</feature>" for f in feature_set])
+            + "\n</features>"
         )
 
-        return sys_prompt,user_prompt
+        return sys_prompt, user_prompt
 
-    def generate_scores_level_1(self, sys_prompt, user_prompt,schema):
+    def generate_scores_level_1(self, sys_prompt, user_prompt, schema):
         model_id = "global.anthropic.claude-sonnet-4-6"
         response = bedrock_converse(self.claude_rt_bdrck,
-            modelId=model_id,
-            system=[{"text": sys_prompt}],
-            messages=[
-                {"role": "user", "content": [{"text": user_prompt}]}
-            ],
-            inferenceConfig={"maxTokens": 512, "temperature": 0.1},
-            toolConfig={
-                "tools": [{
-                    "toolSpec": {
-                        "name": "feature_classification",
-                        "description": "Classify a feature as relevant or irrelevant to a query",
-                        "inputSchema": {"json": schema},
-                    }
-                }],
-                "toolChoice": {"tool": {"name": "feature_classification"}}
-            }
-        )
+                                    modelId=model_id,
+                                    system=[{"text": sys_prompt}],
+                                    messages=[
+                                        {"role": "user", "content": [
+                                            {"text": user_prompt}]}
+                                    ],
+                                    inferenceConfig={
+                                        "maxTokens": 512, "temperature": 0.1},
+                                    toolConfig={
+                                        "tools": [{
+                                            "toolSpec": {
+                                                "name": "feature_classification",
+                                                "description": "Classify a feature as relevant or irrelevant to a query",
+                                                "inputSchema": {"json": schema},
+                                            }
+                                        }],
+                                        "toolChoice": {"tool": {"name": "feature_classification"}}
+                                    }
+                                    )
         result = response["output"]["message"]["content"][0]["toolUse"]["input"]
         result = [feature.lower() for feature, rel in result.items() if rel]
         return result
+
     def prune_tree_on_relevance(self, relevant_features, root):
 
         pruned_children = []
@@ -294,7 +305,8 @@ class ToTReasoner:
 
         for ft in node.record["features"]:
             if ft in self.feature_glossary:
-                feature_desc_records.append(f"- {ft}: {self.feature_glossary[ft]}")
+                feature_desc_records.append(
+                    f"- {ft}: {self.feature_glossary[ft]}")
             else:
                 feature_desc_records.append(f"- {ft}: derived feature")
         filled_user_prompt = user_prompt.format(
@@ -305,22 +317,23 @@ class ToTReasoner:
             valid_operators=valid_ops,
             excluded_operators=excluded_ops,
             current_feature=node.feature,
-            current_feature_description=self.feature_glossary.get(node.feature, "").get("description", ""),
+            current_feature_description=self.feature_glossary.get(
+                node.feature, "").get("description", ""),
             applied_operators=", ".join(
                 f"{op.operator}({', '.join(op.input_features)}) -> {op.output_features}"
                 for op in node.record.get("applied_operators", [])
             ) or "none",
-            visited_feature_groups=", ".join(node.record["feature_groups"]) or "none"
+            visited_feature_groups=", ".join(
+                node.record["feature_groups"]) or "none"
 
         )
 
         return sys_prompt, filled_user_prompt
 
-
     def generate_operator_eval_prompt(self, root, node, valid_ops, valid_next_ops, excluded_ops, intent: QueryIntent):
         feature_desc_records = []
-        #valid_next_operators = self.operator_transitions.get(node.feature, set())
-        #valid_operators = self.get_valid_operators_for_intent(intent)
+        # valid_next_operators = self.operator_transitions.get(node.feature, set())
+        # valid_operators = self.get_valid_operators_for_intent(intent)
 
         system_prompt = (
             "<task>"
@@ -357,7 +370,7 @@ class ToTReasoner:
             "Valid operators for this intent: {valid_operators}\n"
             "Excluded operators for this intent: {excluded_operators}\n"
             "</query_context>\n\n"
-            
+
             "<operator_context>\n"
             "Operator: {operator} — {operator_definition}\n"
             "Input features: {features}\n"
@@ -369,7 +382,8 @@ class ToTReasoner:
         )
         for ft in node.record["features"]:
             if ft in self.feature_glossary:
-                feature_desc_records.append(f"- {ft}: {self.feature_glossary[ft]['description']}")
+                feature_desc_records.append(
+                    f"- {ft}: {self.feature_glossary[ft]['description']}")
             else:
                 feature_desc_records.append(f"- {ft}: derived feature")
 
@@ -390,9 +404,11 @@ class ToTReasoner:
                 for f in node.record["features"]
                 if f in self.feature_glossary
             ),
-            derived_features="\n".join(f"- {f}" for f in node.record["derived_features"]) or "none",
+            derived_features="\n".join(
+                f"- {f}" for f in node.record["derived_features"]) or "none",
             operator=node.feature,
-            operator_definition=self.operator_definitions.get(node.feature, "No definition available"),
+            operator_definition=self.operator_definitions.get(
+                node.feature, "No definition available"),
             applied_operators=", ".join(
                 f"{op.operator}({', '.join(op.input_features)}) -> {op.output_features}"
                 for op in node.record.get("applied_operators", [])
@@ -407,7 +423,7 @@ class ToTReasoner:
         semantic = set(valid_ops)
         return list(structural & semantic)
 
-    def get_parent_operator(self,node):
+    def get_parent_operator(self, node):
         current = node.parent
         while current:
             if current.node_type == "operator":
@@ -415,14 +431,15 @@ class ToTReasoner:
             current = current.parent
         return None
 
-    def copy_record(self,record):
+    def copy_record(self, record):
         return {
-                    "features": record["features"].copy(),
-                    "derived_features": record["derived_features"].copy(),
-                    "feature_groups": record["feature_groups"].copy(),
-                    "operators": record["operators"].copy(),
-                    "applied_operators": [copy(op) for op in record["applied_operators"]]
-                }
+            "features": record["features"].copy(),
+            "derived_features": record["derived_features"].copy(),
+            "feature_groups": record["feature_groups"].copy(),
+            "operators": record["operators"].copy(),
+            "applied_operators": [copy(op) for op in record["applied_operators"]]
+        }
+
     def get_all_visited_nodes(self):
         visited = []
         nodes_queue = deque([self.tree_of_thoughts[0]])
@@ -446,6 +463,7 @@ class ToTReasoner:
             get_base_feature(f) in eligible
             for f in features
         )
+
     def traverse_expand_tree(self, valid_operators, excluded_operators, intent: QueryIntent):
         root = self.tree_of_thoughts[0]
         root.depth = 0
@@ -453,7 +471,8 @@ class ToTReasoner:
         nodes_queue = deque([root])
         sufficient_terminals = []
         SKIP_FEATURES = {"date", "month", "hour_of_max"}
-        print(f"traverse start - root children: {[c.feature for c in root.children]}")
+        print(
+            f"traverse start - root children: {[c.feature for c in root.children]}")
         print(f"traverse start - root hypothesis: {root.hypothesis}")
         while nodes_queue:
 
@@ -465,21 +484,23 @@ class ToTReasoner:
                 if node.feature in SKIP_FEATURES:
                     node.terminal = True
                     continue
-                #print(f"evaluating feature node: {node.feature}, record: {node.record}")
+                # print(f"evaluating feature node: {node.feature}, record: {node.record}")
                 node.record["features"].add(node.feature)
                 node.record["feature_groups"].add(node.feature_grp)
                 parent_op = self.get_parent_operator(node)
                 feature_sys_prompt, feature_user_prompt = self.generate_feature_eval_prompt(root, node, valid_operators,
                                                                                             excluded_operators, intent)
-                assessed_evidence = self.generate_suff_score(feature_sys_prompt, feature_user_prompt, intent, node_type="feature")
-                #print(f"RAW feature eval {node.feature}: {assessed_evidence}")
+                assessed_evidence = self.generate_suff_score(
+                    feature_sys_prompt, feature_user_prompt, intent, node_type="feature")
+                # print(f"RAW feature eval {node.feature}: {assessed_evidence}")
 
                 if assessed_evidence.sufficient:
                     assessed_evidence.sufficient = False
                     if not assessed_evidence.missing_operators:
-                        assessed_evidence.missing_operators = ["time_window_filter"]
+                        assessed_evidence.missing_operators = [
+                            "time_window_filter"]
 
-                    #print(f"Overriding sufficient=True for feature node: {node.feature}")
+                    # print(f"Overriding sufficient=True for feature node: {node.feature}")
 
                 node.evidence = assessed_evidence
 
@@ -497,15 +518,17 @@ class ToTReasoner:
                                 if feature in existing_children:
                                     continue
                                 node.add_child(Treenode(feature=feature, feature_grp=missing_feature_group,
-                                                         node_type="feature", parent=node))
+                                                        node_type="feature", parent=node))
                                 existing_children.add(feature)
 
                 if assessed_evidence.missing_operators:
                     for missing_operator in assessed_evidence.missing_operators:
                         if missing_operator not in node.record["operators"]:
-                            structural_next = self.operator_transitions.get(parent_op, set())
+                            structural_next = self.operator_transitions.get(
+                                parent_op, set())
                             if missing_operator in structural_next and missing_operator in set(valid_operators):
-                                node.add_child(Treenode(feature=missing_operator, node_type="operator", parent=node))
+                                node.add_child(
+                                    Treenode(feature=missing_operator, node_type="operator", parent=node))
 
                 # if assessed_evidence.missing_operators:
 
@@ -533,13 +556,14 @@ class ToTReasoner:
                 #                 #print(f"Skipping {missing_operator} - not valid under parent_op={parent_op}")
 
             elif node.node_type == "operator":
-                #print(f"evaluating operator: {node.feature}, depth: {node.depth}, "
+                # print(f"evaluating operator: {node.feature}, depth: {node.depth}, "
                 #      f"features in record: {node.record['features']}")
                 if not self.is_operator_eligible_for_features(
                         node.feature,
                         node.record["features"] | node.record["derived_features"]):
                     node.terminal = True
-                    print(f"Skipping {node.feature} — no eligible features in record")
+                    print(
+                        f"Skipping {node.feature} — no eligible features in record")
                     continue
                 if node.feature == "normalization":
                     for sibling in root.children:
@@ -548,20 +572,24 @@ class ToTReasoner:
                             for visited in self.get_all_visited_nodes():
                                 if sibling.feature in visited.record.get("features", set()):
                                     node.record["derived_features"].update(
-                                        visited.record.get("derived_features", set())
+                                        visited.record.get(
+                                            "derived_features", set())
                                     )
                                     for op in visited.record.get("applied_operators", []):
                                         base_features = {get_base_feature(f) for f in
                                                          op.input_features + op.output_features}
                                         if sibling.feature in base_features:
                                             if op not in node.record["applied_operators"]:
-                                                node.record["applied_operators"].append(op)
+                                                node.record["applied_operators"].append(
+                                                    op)
                 node.record["operators"].add(node.feature)
-                valid_next_ops = self.get_next_valid_operators(node.feature, valid_operators)
+                valid_next_ops = self.get_next_valid_operators(
+                    node.feature, valid_operators)
                 operator_sys_prompt, operator_user_prompt = self.generate_operator_eval_prompt(root, node, valid_operators,
-                                                                                            valid_next_ops,excluded_operators, intent)
-                assessed_evidence = self.generate_suff_score(operator_sys_prompt, operator_user_prompt,intent, node_type="operator")
-                #print(f"RAW {node.feature} response: {assessed_evidence}")
+                                                                                               valid_next_ops, excluded_operators, intent)
+                assessed_evidence = self.generate_suff_score(
+                    operator_sys_prompt, operator_user_prompt, intent, node_type="operator")
+                # print(f"RAW {node.feature} response: {assessed_evidence}")
                 if assessed_evidence and assessed_evidence.applied_operators:
                     for op in assessed_evidence.applied_operators:
                         if op.operator == "time_window_filter":
@@ -573,9 +601,10 @@ class ToTReasoner:
                             elif intent.geography_level == "county":
                                 op.params["county"] = intent.geography_name
                                 op.params.pop("state", None)
-                        op.output_features = self.canonical_derived_name(op.operator, op.input_features)
+                        op.output_features = self.canonical_derived_name(
+                            op.operator, op.input_features)
                 node.evidence = assessed_evidence
-                #print(f"RAW operator eval {node.feature}: {assessed_evidence}")
+                # print(f"RAW operator eval {node.feature}: {assessed_evidence}")
 
                 # normalize and track derived features
                 valid_features = node.record["features"] | node.record["derived_features"]
@@ -600,27 +629,30 @@ class ToTReasoner:
                         # base = get_base_feature(op.input_features[0])
                         # op.output_features = self.canonical_derived_name(op.operator, base)
                         # cleaned_ops.append(op)
-                        op.output_features = self.canonical_derived_name(op.operator, op.input_features)
+                        op.output_features = self.canonical_derived_name(
+                            op.operator, op.input_features)
                         cleaned_ops.append(op)
 
                 assessed_evidence.applied_operators = cleaned_ops
 
                 for i, feat in enumerate(assessed_evidence.output_features):
-                    assessed_evidence.output_features[i] = feat.replace(":", "_").replace(" ", "_").strip()
+                    assessed_evidence.output_features[i] = feat.replace(
+                        ":", "_").replace(" ", "_").strip()
 
-                node.record["applied_operators"].extend(assessed_evidence.applied_operators)
-                #print(f"after extend: {node.record['applied_operators']}")
+                node.record["applied_operators"].extend(
+                    assessed_evidence.applied_operators)
+                # print(f"after extend: {node.record['applied_operators']}")
 
                 for op in assessed_evidence.applied_operators:
                     node.record["derived_features"].update(op.output_features)
 
                 if node.evidence.sufficient:
                     node.terminal = True
-                    #print(f"marked terminal: {node.feature}")
+                    # print(f"marked terminal: {node.feature}")
                     sufficient_terminals.append(node)
 
-
-                valid_next = self.get_next_valid_operators(node.feature, valid_operators)
+                valid_next = self.get_next_valid_operators(
+                    node.feature, valid_operators)
                 for next_op in valid_next:
                     if next_op not in node.record["operators"]:
                         node.add_child(
@@ -632,23 +664,26 @@ class ToTReasoner:
 
                 if child.depth >= max_depth:
                     child.terminal = True
-                    #print(f"marked terminal (depth={child.depth}): {child.feature}")
+                    # print(f"marked terminal (depth={child.depth}): {child.feature}")
 
                 if not child.terminal:
                     nodes_queue.append(child)
         if len(sufficient_terminals) == 1:
             self.sufficient_terminal = sufficient_terminals[0]
         else:
-            self.sufficient_terminal = self.select_best_terminal(sufficient_terminals, root.hypothesis)
+            self.sufficient_terminal = self.select_best_terminal(
+                sufficient_terminals, root.hypothesis)
         if self.sufficient_terminal is not None:
             self.sufficient_terminal.record["applied_operators"] = self.clean_plan(
                 self.sufficient_terminal.record["applied_operators"]
             )
         else:
-            print(f"WARNING: No sufficient terminal found for: {root.hypothesis}")
+            print(
+                f"WARNING: No sufficient terminal found for: {root.hypothesis}")
         # self.sufficient_terminal.record["applied_operators"] = self.clean_plan(
         #     self.sufficient_terminal.record["applied_operators"]
         # )
+
     def select_best_terminal(self, terminals, hypothesis, max_retries=3):
         if not terminals:
             return None
@@ -680,19 +715,22 @@ class ToTReasoner:
         for attempt in range(max_retries):
             try:
                 response = bedrock_converse(self.claude_rt_bdrck,
-                    modelId="global.anthropic.claude-sonnet-4-6",
-                    system=[{"text": "You are an expert at selecting optimal query execution plans."}],
-                    messages=[{"role": "user", "content": [{"text": prompt}]}],
-                    inferenceConfig={"maxTokens": 256, "temperature": 0.1},
-                    toolConfig={
-                        "tools": [{"toolSpec": {
-                            "name": "best_plan_selection",
-                            "description": "Select the best execution plan index",
-                            "inputSchema": {"json": schema}
-                        }}],
-                        "toolChoice": {"tool": {"name": "best_plan_selection"}}
-                    }
-                )
+                                            modelId="global.anthropic.claude-sonnet-4-6",
+                                            system=[
+                                                {"text": "You are an expert at selecting optimal query execution plans."}],
+                                            messages=[
+                                                {"role": "user", "content": [{"text": prompt}]}],
+                                            inferenceConfig={
+                                                "maxTokens": 256, "temperature": 0.1},
+                                            toolConfig={
+                                                "tools": [{"toolSpec": {
+                                                    "name": "best_plan_selection",
+                                                    "description": "Select the best execution plan index",
+                                                    "inputSchema": {"json": schema}
+                                                }}],
+                                                "toolChoice": {"tool": {"name": "best_plan_selection"}}
+                                            }
+                                            )
                 for block in response["output"]["message"]["content"]:
                     if "toolUse" in block:
                         best_index = block["toolUse"]["input"]["best_index"]
@@ -701,7 +739,8 @@ class ToTReasoner:
             except Exception as e:
                 print(f"Attempt {attempt + 1} failed: {e}")
 
-        print(f"select_best_terminal failed after {max_retries} retries, defaulting to index 0")
+        print(
+            f"select_best_terminal failed after {max_retries} retries, defaulting to index 0")
         return terminals[0]
 
     def clean_plan(self, applied_operators: List[AppliedOperator]) -> List[AppliedOperator]:
@@ -724,8 +763,7 @@ class ToTReasoner:
 
         return cleaned
 
-
-    def generate_suff_score(self, sys_prompt, user_prompt,intent, node_type="feature"):
+    def generate_suff_score(self, sys_prompt, user_prompt, intent, node_type="feature"):
         model_id = "us.anthropic.claude-opus-4-6-v1"
         if node_type == "feature":
             schema = FeatureEvalOutput.model_json_schema()
@@ -735,25 +773,27 @@ class ToTReasoner:
             tool_name = "operator_eval"
 
         response = bedrock_converse(self.claude_rt_bdrck,
-            modelId=model_id,
-            system=[{"text": sys_prompt}],
-            messages=[{"role": "user", "content": [{"text": user_prompt}]}],
-            inferenceConfig={"maxTokens": 16000},
-            toolConfig={
-                "tools": [{"toolSpec": {
-                    "name": tool_name,
-                    "description": f"Output the {node_type} evaluation result",
-                    "inputSchema": {"json": schema}
-                }}],
-                "toolChoice": {"tool": {"name": tool_name}}
-            }
-        )
+                                    modelId=model_id,
+                                    system=[{"text": sys_prompt}],
+                                    messages=[
+                                        {"role": "user", "content": [{"text": user_prompt}]}],
+                                    inferenceConfig={"maxTokens": 16000},
+                                    toolConfig={
+                                        "tools": [{"toolSpec": {
+                                            "name": tool_name,
+                                            "description": f"Output the {node_type} evaluation result",
+                                            "inputSchema": {"json": schema}
+                                        }}],
+                                        "toolChoice": {"tool": {"name": tool_name}}
+                                    }
+                                    )
 
         for block in response["output"]["message"]["content"]:
             if "toolUse" in block:
                 data = block["toolUse"]["input"]
                 try:
-                    result = FeatureEvalOutput(**data) if node_type == "feature" else OperatorEvalOutput(**data)
+                    result = FeatureEvalOutput(
+                        **data) if node_type == "feature" else OperatorEvalOutput(**data)
 
                     # Post-LLM guard — runs AFTER result is constructed
                     if node_type == "operator" and intent is not None:
@@ -787,7 +827,8 @@ class ToTReasoner:
 
                     return result
                 except Exception as e:
-                    print(f"Schema validation failed for {node_type}: {e}\nData: {data}")
+                    print(
+                        f"Schema validation failed for {node_type}: {e}\nData: {data}")
                     return None
 
         print(f"No toolUse block found for {node_type}")
@@ -833,4 +874,3 @@ class ToTReasoner:
         #     print(f"Schema validation failed for {node_type}: {e}")
         #     print(f"Data: {data}")
         #     return None
-
