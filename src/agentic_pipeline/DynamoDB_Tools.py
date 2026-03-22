@@ -94,7 +94,7 @@ class DynamoDB_Retrieval_Tool:
             if f not in df.columns:
                 df[f] = None  # or pd.NA
             else:
-                df[f] = pd.to_numeric(df[f], errors='ignore')
+                df[f] = pd.to_numeric(df[f], errors='coerce')
  
         return df
     
