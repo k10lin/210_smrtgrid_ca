@@ -556,7 +556,11 @@ class Explanatory_Agent:
                              "- peak is NOT appropriate for 'which county had highest X' — use retrieve instead\n"
                              "- average: query asks for mean, typical, average value\n\n"
                              "- correlation: query asks for statistical relationship, association, or correlation between two variables\n"
-
+                             "  agg_direction: set to 'min' if query asks for minimum/lowest,\n" 
+                                               "'max' if asking for maximum/highest/peak,\n"
+                                               "'mean' if asking for average,\n"
+                                               "'sum' if asking for total/cumulative,\n"
+                                               " null if not applicable\n"
                              "Output type mapping:\n"
                              "Available output types: scalar, row_set, ratio\n\n"
                              "- ratio intent → output_type: ratio\n"
@@ -587,6 +591,9 @@ class Explanatory_Agent:
             "intent": query_intent.primary_intent,
             "concept": query_intent.concept,
             "output_type": query_intent.output_type,
+            "requires_comparison": query_intent.requires_comparison,
+            "requires_threshold_filter": query_intent.requires_threshold_filter,
+            "agg_direction": query_intent.agg_direction,
         }
         if query_intent.concept == "multiple" and query_intent.secondary_concept:
             plan_determinants["secondary_concept"] = query_intent.secondary_concept
@@ -857,7 +864,7 @@ class Explanatory_Agent:
                     operator = step["operator"]
                     if operator == "time_window_filter":
                         raw_features = [get_base_feature(f) for f in step["input_features"]]
-                        raw_features = [f for f in raw_features if f in self.dynamo_tool.all_features]
+                        raw_features = [f for f in raw_features if f in self.dynamo_tool.hist_features]
 
                         county_names = [c.replace(' County', '').strip() for c in
                                         params.counties] if params.counties else None
@@ -1064,12 +1071,7 @@ class Explanatory_Agent:
         )
         return f"Top {top_n} counties by {feature}:\n" + county_summary.to_string()
 
-    # def collate_structured_information(self,structured_results):
-    #     structured_context = "\n\n".join([
-    #         f"Q: {res['subquery']}\nData:\n{json.dumps(res['answer'], indent=2)}"
-    #         for res in structured_results
-    #     ])
-    #     return structured_context
+
     def collate_structured_information(self, structured_results):
         sections = []
         for res in structured_results:

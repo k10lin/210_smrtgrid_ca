@@ -9,6 +9,7 @@ from collections import deque, defaultdict
 from copy import deepcopy, copy
 from agentic_pipeline.State import ExpSubgraphState
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 from ollama._client import Client
 from ollama._types import Options
 import editdistance
@@ -40,9 +41,10 @@ class BestPlanSelection(BaseModel):
 class QueryIntent(BaseModel):
     primary_intent: Literal["ratio", "peak", "count", "threshold_exceedance", "trend", "retrieve",
                             "average","cumulative", "correlation"]
+    agg_direction: Optional[Literal["min", "max", "mean", "sum"]] = None
+
     concept: Literal[
         "total_daily_electricity_usage",
-        "pred_total_daily_electricity_usage",
         "hdd65_pop",
         "cdd65_pop",
         "tavg_k",
@@ -51,7 +53,7 @@ class QueryIntent(BaseModel):
         "dpt_afternoon_k_pop",
         "dpt_afternoon_k_mean",
         "spfh_peak_kgkg_pop",
-        "cloud_cover_pct_pop",
+        "cloud_cover_pct_mean",
         "wind_low_ms_pop",
         "wind_peak_ms_mean",
         "cuml_utility_cap",
@@ -62,7 +64,6 @@ class QueryIntent(BaseModel):
     ]
     secondary_concept: Optional[Literal[
         "total_daily_electricity_usage",
-        "pred_total_daily_electricity_usage",
         "hdd65_pop",
         "cdd65_pop",
         "tavg_k",
@@ -71,7 +72,7 @@ class QueryIntent(BaseModel):
         "dpt_afternoon_k_pop",
         "dpt_afternoon_k_mean",
         "spfh_peak_kgkg_pop",
-        "cloud_cover_pct_pop",
+        "cloud_cover_pct_mean",
         "wind_low_ms_pop",
         "wind_peak_ms_mean",
         "cuml_utility_cap",
@@ -105,7 +106,7 @@ class ToTReasoner:
                 "tavg_k",
                 "tmin_k_pop",
                 "wind_peak_ms_mean",
-                "cloud_cover_pct_pop",
+                "cloud_cover_pct_mean",
                 "spfh_peak_kgkg_pop",
                 "dpt_morning_k_pop",
                 "dpt_afternoon_k_pop",
