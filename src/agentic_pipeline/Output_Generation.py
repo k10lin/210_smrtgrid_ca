@@ -15,12 +15,14 @@ class Output_Generation:
             query = state["input"]["query"]
             unstructured_context = state["explanatory"]["internal_output"]["subgraph_output"]["unstructured_context"]
             structured_context = state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"]
+            predictive_context = state["explanatory"]["internal_output"]["subgraph_output"]["predictive_context"]
             routed_subqueries = []
             for routing in state["explanatory"]["internal_routing_output"]:
                 routed_subqueries.append((routing["subquery"], routing["route"]))
 
             ctextualized_routes= "\n".join([f"{subquery}: {route}" for subquery, route in routed_subqueries])
-            final_response = self.generate_final_response(ctextualized_routes,query,unstructured_context, structured_context)
+            final_response = self.generate_final_response(ctextualized_routes, query, unstructured_context,
+                                                          structured_context,predictive_context)
             return {
                 "output": {
                     "answer": final_response,
@@ -29,13 +31,14 @@ class Output_Generation:
             }
         return node
 
-    def generate_final_response(self,sub_queries, question,unstructured_context,structured_context):
+    def generate_final_response(self,sub_queries, question, unstructured_context, structured_context, predictive_context):
         system = ("You are an expert in energy and public utilities. Answer based only on the provided context."
                   "Cite data values where available and always provide citations from the textual context.")
         user = (
             "<input>\n"
             f"Unstructured context:\n{unstructured_context or 'None'}\n\n"
             f"Structured context:\n{structured_context or 'None'}\n\n"
+            f"Predictive context:\n{predictive_context or 'None'}\n\n"
             "</input>\n\n"
             "If any of the following sub-queries were routed to 'unsupported' you must answer with 'I cannot answer this question':\n"
             f"<subqueries>{sub_queries}</subqueries>"
