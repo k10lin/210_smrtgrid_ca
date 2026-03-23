@@ -30,7 +30,7 @@ def main():
     dynamodb = boto3.resource("dynamodb", region_name=REGION)
     table = dynamodb.Table(TABLE_NAME)
 
-    response = table.scan(Limit=10)
+    response = table.scan(Limit=30)
     items = response.get("Items", [])
 
     rows = [transform_item(item) for item in items]
