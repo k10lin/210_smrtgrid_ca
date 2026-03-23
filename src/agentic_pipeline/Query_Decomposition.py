@@ -180,6 +180,7 @@ class Query_Decomposition:
             Concise Clarity: Use direct, declarative sentences; avoid complex or compound sentences.
             Independent Retrievability: Sub-queries should be mutually independent with minimal overlap; if ambiguity exists, split into separate sub-queries.
             Quantity Constraint: Produce at least three and not more than ten sub-queries.
+            The most available granular information is at the county level, do not decompose county level information any further.
             COUNTERFACTUAL questions ('what would have happened if', 'how would X have changed if') must be preserved as a single sub-query in their original form. 
             Generate supporting data sub-queries separately alongside it. Do not merge a counterfactual with its data dependencies into one sub-query.
             "Time period handling rules:\n"

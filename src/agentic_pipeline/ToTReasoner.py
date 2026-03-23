@@ -17,6 +17,7 @@ from openai import OpenAI
 from pydantic import BaseModel
 from typing import List, Optional, Literal
 from agentic_pipeline.Agentic_RAG_Utils import get_base_feature
+from pydantic import field_validator
 
 
 class AppliedOperator(BaseModel):
@@ -46,6 +47,23 @@ class BestPlanSelection(BaseModel):
 class QueryIntent(BaseModel):
     primary_intent: Literal["ratio", "peak", "count", "threshold_exceedance", "trend", "retrieve",
                             "average", "cumulative", "correlation"]
+
+    @field_validator("primary_intent", mode="before")
+    @classmethod
+    def normalize_intent(cls, v):
+        mapping = {
+            "sum": "cumulative",
+            "total": "cumulative",
+            "aggregate": "cumulative",
+            "maximum": "peak",
+            "minimum": "peak",
+            "max": "peak",
+            "min": "peak",
+            "frequency": "count",
+            "relationship": "correlation",
+            "comparison": "ratio",
+        }
+        return mapping.get(v.lower(), v)
     agg_direction: Optional[Literal["min", "max", "mean", "sum"]] = None
 
     concept: Literal[

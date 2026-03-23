@@ -572,7 +572,7 @@ async def run_pipeline(request: Request, body: QueryRequest):
 
     async def stream_and_log():
         answer_parts = []
-        async for chunk in e2e_pipeline.output.stream_final_response(
+        async for chunk in e2e_pipeline.synthesizer.stream_final_response(
                 sub_queries="\n".join(final_state_outputs.get("subqueries", [])),
                 question=body.query,
                 unstructured_context=final_state_outputs.get("unstructured_context"),
