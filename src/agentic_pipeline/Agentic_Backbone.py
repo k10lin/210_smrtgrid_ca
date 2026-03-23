@@ -561,11 +561,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 @app.get("/health")
-async def health(self):
+async def health():
     return {"time": datetime.now().isoformat()}
 
 @app.post("/query")
-async def run_pipeline(self,request: Request, body: QueryRequest):
+async def run_pipeline(request: Request, body: QueryRequest):
     e2e_pipeline = request.app.state.pipeline
     final_state = await e2e_pipeline.run(body.query)
     final_state_outputs = final_state.get("output", {})
