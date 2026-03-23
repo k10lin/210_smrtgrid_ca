@@ -1,4 +1,4 @@
-question,gold_answer,model_answer,answer_relevancy,faithfulness,adherence,completeness,document_relevancy,overall_score,num_contexts_seen
+question,gold_answer,model_answer,answer_relevancy,faithfulness,adherence,completeness,document_relevancy,failure_type_rule,failure_type_llm,overall_score,num_contexts_seen
 What metric is used in Climatefeat Model Performance to evaluate model accuracy?,RMSE and population-weighted error metrics.,"# ClimateFEAT Model Performance Evaluation Metric
 
 The primary metric used in ClimateFEAT Model Performance to evaluate model accuracy is **population-weighted RMSE as a percentage of population-weighted mean demand** [Source 1].
@@ -23,11 +23,11 @@ The ClimateFEAT Transformer achieved:
 - **Validation (2022):** 12.4% pop-weighted RMSE
 - **Test (2023):** 15.9% pop-weighted RMSE [Source 4]
 
-This outperforms the LightGBM v4 baseline on test data (17.4% pop-weighted RMSE) [Source 6].",0.8955642987643045,0.25,2,2,0.8333333332916666,0.7613910746848263,8
+This outperforms the LightGBM v4 baseline on test data (17.4% pop-weighted RMSE) [Source 6].",0.8955654750903431,0.25,2,2,0.8333333332916666,hallucination,good,0.7613913687663358,8
 "According to Data Centers and Their Energy Consumption: Frequently Asked Questions, what major technological trend is driving increased electricity demand from data centers?",AI (artificial intelligence) growth,"I cannot answer this question based on the provided documentation.
 
 The question asks about a document titled **""Data Centers and Their Energy Consumption: Frequently Asked Questions,""** but this specific document is not included in the ClimateFEAT corpus provided to me.
 
 The available sources discuss data center forecasting methodology, growth projections, and applications in California, but they do not appear to be from an FAQ document that would address the specific technological trend you're asking about.
 
-To answer your question accurately, I would need access to the actual ""Data Centers and Their Energy Consumption: Frequently Asked Questions"" document. If you have that source, please provide it and I can give you a precise answer with proper citation.",0.0,0.3,1,0,0.0,0.15,8
+To answer your question accurately, I would need access to the actual ""Data Centers and Their Energy Consumption: Frequently Asked Questions"" document. If you have that source, please provide it and I can give you a precise answer with proper citation.",0.0,0.4,1,0,0.0,hallucination,retrieval_failure,0.175,8

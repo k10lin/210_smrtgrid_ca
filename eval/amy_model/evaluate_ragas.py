@@ -15,8 +15,8 @@ from ragas.metrics.collections import (
 
 load_dotenv()
 
-INPUT_FILE = "eval_dataset_test.json"
-OUTPUT_FILE = "eval_results_ragas_test.csv"
+INPUT_FILE = "eval_dataset.json"
+OUTPUT_FILE = "eval_results_ragas.csv"
 
 # ----------------------------
 # Token / size guards
@@ -28,7 +28,7 @@ MAX_ANSWER_CHARS = 1200
 MAX_QUESTION_CHARS = 500
 
 # ----------------------------
-# OpenAI clients for Ragas
+# OpenAI clients for Ragas + judges
 # ----------------------------
 openai_client = AsyncOpenAI()
 
@@ -171,6 +171,132 @@ Return ONLY a single number: 0, 1, or 2.
 
 
 # ----------------------------
+# Rule-based failure type
+# ----------------------------
+def classify_failure_rule(
+    faithfulness,
+    answer_relevancy,
+    adherence,
+    completeness,
+    context_precision,
+):
+    """
+    Returns a single primary failure label based on simple threshold rules.
+    Priority order matters.
+    """
+
+    adherence_norm = adherence / 2 if adherence is not None else None
+    completeness_norm = completeness / 2 if completeness is not None else None
+
+    if adherence_norm is not None and adherence_norm < 0.50:
+        return "off_topic"
+
+    if faithfulness is not None and faithfulness < 0.50:
+        return "hallucination"
+
+    if completeness_norm is not None and completeness_norm < 0.50:
+        return "partial_answer"
+
+    if context_precision is not None and context_precision < 0.50:
+        return "retrieval_failure"
+
+    if answer_relevancy is not None and answer_relevancy < 0.50:
+        return "weak_answer"
+
+    return "good"
+
+
+# ----------------------------
+# LLM-based failure type
+# ----------------------------
+async def judge_failure_type_llm(
+    question,
+    gold_answer,
+    model_answer,
+    contexts,
+    answer_relevancy,
+    faithfulness,
+    adherence,
+    completeness,
+    context_precision,
+):
+    adherence_display = "None" if adherence is None else str(adherence)
+    completeness_display = "None" if completeness is None else str(completeness)
+    answer_relevancy_display = "None" if answer_relevancy is None else f"{answer_relevancy:.3f}"
+    faithfulness_display = "None" if faithfulness is None else f"{faithfulness:.3f}"
+    context_precision_display = "None" if context_precision is None else f"{context_precision:.3f}"
+
+    context_block = "\n\n".join(
+        [f"Context {i+1}:\n{c}" for i, c in enumerate(contexts[:3])]
+    )
+    if not context_block.strip():
+        context_block = "[No retrieved contexts available]"
+
+    prompt = f"""
+You are classifying the PRIMARY failure mode of a RAG system answer.
+
+Question:
+{truncate_text(question, MAX_QUESTION_CHARS)}
+
+Gold Answer:
+{truncate_text(gold_answer, MAX_ANSWER_CHARS)}
+
+Model Answer:
+{truncate_text(model_answer, MAX_ANSWER_CHARS)}
+
+Retrieved Contexts:
+{context_block}
+
+Available metric signals:
+- answer_relevancy: {answer_relevancy_display}
+- faithfulness: {faithfulness_display}
+- adherence (0-2): {adherence_display}
+- completeness (0-2): {completeness_display}
+- document_relevancy/context_precision: {context_precision_display}
+
+Choose exactly ONE label from:
+- good
+- hallucination
+- partial_answer
+- retrieval_failure
+- off_topic
+- weak_answer
+
+Definitions:
+- good: answer is generally usable and no major failure dominates
+- hallucination: answer includes unsupported claims or is not grounded in the retrieved context
+- partial_answer: answer addresses only part of the question
+- retrieval_failure: retrieved context appears insufficient or poorly matched to the question
+- off_topic: answer drifts outside the requested domain or question scope
+- weak_answer: answer is vague, low-value, or only loosely addresses the question, but the other labels fit less well
+
+Return ONLY the label.
+""".strip()
+
+    try:
+        response = await openai_client.responses.create(
+            model="gpt-4o-mini",
+            input=prompt,
+        )
+        text = response.output_text.strip().lower()
+
+        allowed = {
+            "good",
+            "hallucination",
+            "partial_answer",
+            "retrieval_failure",
+            "off_topic",
+            "weak_answer",
+        }
+        if text not in allowed:
+            return None
+        return text
+    except Exception as e:
+        print(f"  failure type llm failed: {e}")
+        return None
+
+
+# ----------------------------
 # Ragas metric scoring
 # ----------------------------
 faithfulness_metric = Faithfulness(llm=ragas_llm)
@@ -294,6 +420,26 @@ async def score_row(row):
         completeness_norm,
     )
 
+    failure_type_rule = classify_failure_rule(
+        faithfulness=faithfulness,
+        answer_relevancy=answer_relevancy,
+        adherence=adherence,
+        completeness=completeness,
+        context_precision=context_precision,
+    )
+
+    failure_type_llm = await judge_failure_type_llm(
+        question=question,
+        gold_answer=gold_answer,
+        model_answer=model_answer,
+        contexts=contexts,
+        answer_relevancy=answer_relevancy,
+        faithfulness=faithfulness,
+        adherence=adherence,
+        completeness=completeness,
+        context_precision=context_precision,
+    )
+
     return {
         "question": question,
         "gold_answer": gold_answer,
@@ -303,6 +449,8 @@ async def score_row(row):
         "adherence": adherence,
         "completeness": completeness,
         "document_relevancy": context_precision,
+        "failure_type_rule": failure_type_rule,
+        "failure_type_llm": failure_type_llm,
         "overall_score": overall_score,
         "num_contexts_seen": len(contexts),
     }
@@ -346,6 +494,14 @@ async def main_async():
         print(f"Completeness Avg: {valid_completeness.mean():.3f} / 2")
     else:
         print("Completeness Avg: no valid scores")
+
+    if "failure_type_rule" in df.columns:
+        print("\nRule-based failure type counts:")
+        print(df["failure_type_rule"].value_counts(dropna=False).to_string())
+
+    if "failure_type_llm" in df.columns:
+        print("\nLLM failure type counts:")
+        print(df["failure_type_llm"].value_counts(dropna=False).to_string())
 
     print(f"\nSaved per-question results to {OUTPUT_FILE}")
 

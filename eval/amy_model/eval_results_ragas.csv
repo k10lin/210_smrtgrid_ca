@@ -1,4 +1,4 @@
-question,gold_answer,model_answer,answer_relevancy,faithfulness,adherence,document_relevancy,overall_score,num_contexts_seen
+question,gold_answer,model_answer,answer_relevancy,faithfulness,adherence,completeness,document_relevancy,failure_type_rule,failure_type_llm,overall_score,num_contexts_seen
 What metric is used in Climatefeat Model Performance to evaluate model accuracy?,RMSE and population-weighted error metrics.,"# ClimateFEAT Model Performance Evaluation Metric
 
 The primary metric used in ClimateFEAT Model Performance to evaluate model accuracy is **population-weighted RMSE as a percentage of population-weighted mean demand** [Source 1].
@@ -23,14 +23,14 @@ The ClimateFEAT Transformer achieved:
 - **Validation (2022):** 12.4% pop-weighted RMSE
 - **Test (2023):** 15.9% pop-weighted RMSE [Source 4]
 
-This outperforms the LightGBM v4 baseline on test data (17.4% pop-weighted RMSE) [Source 6].",0.8955755829885779,0.2222222222222222,2,0.8333333332916666,0.7356736762598911,8
+This outperforms the LightGBM v4 baseline on test data (17.4% pop-weighted RMSE) [Source 6].",0.8956031479053022,0.25,2,2,0.8333333332916666,hallucination,good,0.7614007869700756,8
 "According to Data Centers and Their Energy Consumption: Frequently Asked Questions, what major technological trend is driving increased electricity demand from data centers?",AI (artificial intelligence) growth,"I cannot answer this question based on the provided documentation.
 
 The question asks about a document titled **""Data Centers and Their Energy Consumption: Frequently Asked Questions,""** but this specific document is not included in the ClimateFEAT corpus provided to me.
 
 The available sources discuss data center forecasting methodology, growth projections, and applications in California, but they do not appear to be from an FAQ document that would address the specific technological trend you're asking about.
 
-To answer your question accurately, I would need access to the actual ""Data Centers and Their Energy Consumption: Frequently Asked Questions"" document. If you have that source, please provide it and I can give you a precise answer with proper citation.",0.0,0.3,1,0.0,0.175,8
+To answer your question accurately, I would need access to the actual ""Data Centers and Their Energy Consumption: Frequently Asked Questions"" document. If you have that source, please provide it and I can give you a precise answer with proper citation.",0.0,0.5,1,0,0.0,partial_answer,retrieval_failure,0.2,8
 What is ClimateFEAT's model architecture?,"ClimateFeat is a multi-steam transformer with five parallel attention streams (Weather + Time, Rolling + Time, Geographic/Structural, Heat Wave, Infrastructure + Time).","# ClimateFEAT Model Architecture
 
 ClimateFEAT is a **multi-stream transformer model** designed to predict per-capita electricity demand across California's 58 counties. Here are the key architectural components [Source 2, Source 4]:
@@ -56,7 +56,7 @@ Four streams (weather, rolling, geo, heat wave) use **cross-attention fusion** t
 - **Total parameters:** 493,657 [Source 5]
 - **Training data:** 84,738 samples (2018–2021, 58 counties × ~365 days)
 
-This architecture contrasts with the CEC's sector-based econometric approach by modeling total county-level demand directly and capturing nonlinear weather-demand relationships [Source 1].",0.8298848372822999,0.3,2,0.9999999999666667,0.7654596930421382,8
+This architecture contrasts with the CEC's sector-based econometric approach by modeling total county-level demand directly and capturing nonlinear weather-demand relationships [Source 1].",0.8300165169803689,0.3,2,2,0.5833333333041666,hallucination,good,0.7200041292407171,8
 "Which document best evaluates summer electricity demand, generation availability, and reliability risks under extreme heat conditions?","The “CAISO 2025 Summer Loads and Resources Assessment (May 2025)” evaluates summer electricity demand, generation availability, and reliability risks under extreme heat conditions.","# Best Document for Summer Demand, Generation, and Reliability Under Extreme Heat
 
 **[Source 3: cec_demand_forecasting_background.md]** best evaluates summer electricity demand and reliability risks under extreme heat conditions.
@@ -76,7 +76,7 @@ This scenario structure directly maps demand, generation constraints (solar avai
 
 **[Source 2]** provides detailed September 2022 heat wave validation data showing demand ranges (9,115–16,651 MWh actual in LA) and model behavior during extreme events, though this focuses on forecast accuracy rather than a comprehensive reliability framework.
 
-**Note:** The provided context does not contain a dedicated document comprehensively analyzing generation availability (supply-side resources) alongside demand under extreme heat—that analysis would require CEC resource adequacy or CAISO summer assessment documents not included in this corpus.",0.9225966328125256,0.09090909090909091,2,0.8333333332916666,0.71230276086999,8
+**Note:** The provided context does not contain a dedicated document comprehensively analyzing generation availability (supply-side resources) alongside demand under extreme heat—that analysis would require CEC resource adequacy or CAISO summer assessment documents not included in this corpus.",0.9225479179357935,0.0,2,1,0.8333333332916666,hallucination,partial_answer,0.6056369794776983,8
 What is the projected peak electricity load in 2045 according to the transmission outlook?,"The projected peak electricity load in 2045 is 77,430 megawatts (MW) according to the transmission outlook.","# 2045 Peak Electricity Load Projection
 
 According to the CEC 2025 IEPR transmission outlook, the projected peak electricity load in 2045 varies by scenario:
@@ -96,7 +96,7 @@ The most policy-relevant figure is the **Planning scenario with Known Loads at 7
 - Data centers are the secondary driver but represent a smaller contribution than EV adoption. [Source 1]
 - The peak hour remains in the late afternoon (hours 17–18 in September) across all scenarios. [Source 1]
 
-Note: The 2025 IEPR extended the forecast horizon to 2045 (from 2040 in the prior cycle), and this is the first year the CEC included known loads in the transmission outlook. [Source 4]",0.862949096407332,0.4166666666666667,2,0.0,0.6061988504092328,8
+Note: The 2025 IEPR extended the forecast horizon to 2045 (from 2040 in the prior cycle), and this is the first year the CEC included known loads in the transmission outlook. [Source 4]",0.8629694811748824,0.4166666666666667,2,2,0.0,hallucination,partial_answer,0.6699090369603873,8
 What are the main stages of the ClimateFEAT data pipeline?,The ClimateFEAT data pipeline consists of seven main stages: Stage 0 - Population grid construction; Stage 1 - URMA weather ingestion; Stage 2 - URMA exploratory data analysis (EDA) and quality control; Stage 3 - County assignment via spatial join; Stage 4 - Feature engineering and population-weighted aggregation; Stage 5 - Merging with non-weather datasets to create the full training dataset; Stage 6 - LOCA2 climate projection processing for inference.,"# Main Stages of the ClimateFEAT Data Pipeline
 
 The ClimateFEAT data pipeline consists of **seven distinct stages** that transform raw gridded weather data into county-level features for model training and inference [Source 1]:
@@ -127,7 +127,7 @@ The ClimateFEAT data pipeline consists of **seven distinct stages** that transfo
 - Processes LOCA2-downscaled CMIP6 climate projections at 6 km resolution for inference across 24 SSP3-7.0 and 15 SSP2-4.5 ensemble members [Source 3, Source 8]
 - Mirrors the same spatial aggregation and feature computation logic as the training pipeline [Source 1]
 
-The final engineered dataset contains **127,078 samples across 74 features** [Source 4].",1.0,0.13333333333333333,2,0.8333333332916666,0.7499999999916666,8
+The final engineered dataset contains **127,078 samples across 74 features** [Source 4].",0.9999995103872029,0.13333333333333333,2,2,0.8333333332916666,hallucination,good,0.7583332109238841,8
 What are the main drivers of electricity demand growth in the US and in California?,"The primary drivers of electricity demand growth include climate change, electrification of infrastructure, such as electric vehicles and buildings, rapid expansion of data centers, and population and economic growth.","# Main Drivers of Electricity Demand Growth
 
 Based on the ClimateFEAT documentation, the primary drivers of electricity demand growth differ between the US context and California's specific situation:
@@ -149,7 +149,7 @@ California's baseline demand growth is underpinned by:
 
 ## US Context
 
-The documentation does not provide explicit analysis of US-wide demand drivers separate from California. The corpus focuses primarily on California's forecast methodology and growth profile.",0.9585411880333159,0.6153846153846154,2,0.5833333333041666,0.8060022363186478,8
+The documentation does not provide explicit analysis of US-wide demand drivers separate from California. The corpus focuses primarily on California's forecast methodology and growth profile.",0.9585411880333159,0.4166666666666667,2,1,0.5833333333041666,hallucination,good,0.6813019636706206,8
 "How do extreme heat events impact electricity demand and grid reliability, and how are these effects incorporated into forecasting models?","Extreme heat events significantly increase electricity demand, primarily due to higher air conditioning usage, leading to spikes in peak load and increased grid stress. These events can reduce reliability if generation and transmission capacity are insufficient. Forecasting models incorporate these effects using climate variables such as temperature projections and cooling degree days, allowing planners to anticipate higher peak demand and adjust resource adequacy and infrastructure planning accordingly.","# Extreme Heat Events: Impact on Demand and Grid Incorporation in ClimateFEAT
 
 ## Impact on Electricity Demand
@@ -181,7 +181,7 @@ The CEC's demand forecasting framework addresses reliability through weather sce
 
 ## Known Gap Affecting Grid Planning
 
-The model's tendency to over-respond to extreme CDD75—particularly in Los Angeles County during heat waves—represents a potential mismatch between meteorological signals and actual grid-facing demand, possibly due to ""coastal vs inland microclimate differences within the county"" and demand response behaviors [Source 8]. This suggests that while extreme heat *incorporation* is robust at the feature level, the relationship between measured heat metrics and actual cooling load requires further refinement for grid reliability applications.",0.7985116067660716,0.6153846153846154,2,0.9999999999666667,0.8333252162076121,8
+The model's tendency to over-respond to extreme CDD75—particularly in Los Angeles County during heat waves—represents a potential mismatch between meteorological signals and actual grid-facing demand, possibly due to ""coastal vs inland microclimate differences within the county"" and demand response behaviors [Source 8]. This suggests that while extreme heat *incorporation* is robust at the feature level, the relationship between measured heat metrics and actual cooling load requires further refinement for grid reliability applications.",0.7984906204465659,0.6153846153846154,2,1,0.9999999999666667,good,good,0.7534688089527953,8
 "What was the load forecast measured in 2022, and what will it be in 2032?","The maximum peak load forecast measured in 2022 was approximately 16,651 MWh in 2022. In 2032, it will be an estimated 22,446 MWh using the ssp245 model, and an estimated 21849 MWh using the ssp370 model.","# Load Forecast Comparison: 2022 vs. 2032
 
 Based on the provided ClimateFEAT documentation corpus, I cannot provide specific load forecast values for 2022 or 2032.
@@ -202,12 +202,12 @@ The corpus does not contain:
 
 The 2025 IEPR forecast framework produces annual electricity demand and 8,760-hour loads [Source 5], but the specific 2022 and 2032 values are not included in the provided context. The forecast tables jump from 2025 and 2030 to 2035 and 2040.
 
-If you need 2032 projections, you may need to interpolate between the 2030 and 2035 values shown in Source 3, or consult the full 2025 IEPR detailed forecast tables.",0.0,0.36363636363636365,2,0.0,0.2909090909090909,8
+If you need 2032 projections, you may need to interpolate between the 2030 and 2035 values shown in Source 3, or consult the full 2025 IEPR detailed forecast tables.",0.0,0.36363636363636365,2,0,0.0,hallucination,retrieval_failure,0.2409090909090909,8
 Which county has the highest and lowest average income?,"The county with the highest average income is Marin county at $169,206.27, while the county with the lowest average income is Trinity county, with an average income of $37,965.00.","Based on the provided context, I cannot answer your question about which county has the highest and lowest average income.
 
 The documentation describes **how** income data is processed in ClimateFEAT — it comes from the California Department of Finance and Census Bureau SAIPE, and missing values are imputed using county-level and global medians [Source 4]. However, the corpus does not contain actual income values or comparative statistics across California counties.
 
-To answer your question, you would need to access the actual data files generated by the ClimateFEAT pipeline (stored in parquet format with the `per_cap_income` feature) or consult the source datasets directly from the California Department of Finance or Census Bureau SAIPE.",0.0,0.5555555555555556,1,0.0,0.2388888888888889,8
+To answer your question, you would need to access the actual data files generated by the ClimateFEAT pipeline (stored in parquet format with the `per_cap_income` feature) or consult the source datasets directly from the California Department of Finance or Census Bureau SAIPE.",0.0,0.625,2,0,0.0,partial_answer,retrieval_failure,0.30625,8
 How many extreme heat days happened during the summer (june to august) of 2019?,"There are many ways to calculate this, there were 84 days of extreme heat where temperatures would typically fall within the hottest 5 percent of days.","Based on the provided ClimateFEAT documentation corpus, **I cannot answer your question about the number of extreme heat days during summer (June–August) 2019.**
 
 The context documents contain validation data and analysis primarily from **2022** (particularly September 2022 heat wave analysis and summer 2022 validation), but there is no information about summer 2019 extreme heat days.
@@ -219,19 +219,19 @@ The closest relevant information in the corpus is:
 
 To obtain 2019 extreme heat day statistics, you would need to either:
 1. Consult CEC historical climate data or California state climate reports from 2019, or
-2. Request additional validation datasets from the ClimateFEAT team that cover the 2019 period.",0.0,0.5833333333333334,2,0.0,0.3458333333333333,8
+2. Request additional validation datasets from the ClimateFEAT team that cover the 2019 period.",0.0,0.6923076923076923,2,1,0.0,retrieval_failure,retrieval_failure,0.423076923076923,8
 What is the county in Oregon that has the most load forecast projected in 2028?,There is not information given to answer the question regarding load forecast in Oregon.,"I cannot answer this question based on the provided context. 
 
 The ClimateFEAT documentation corpus does not contain any information about Oregon counties or their load forecasts. All the provided sources focus exclusively on **California** electricity demand forecasting, with references to California utilities (PG&E, SCE, SDG&E, etc.), California regions (Bay Area, LA Basin, Sacramento Valley), and California ISO.
 
-If you have a question about **California** county load forecasts for 2028, I'd be happy to help with that using the available context.",0.0,1.0,2,0.0,0.45,8
+If you have a question about **California** county load forecasts for 2028, I'd be happy to help with that using the available context.",0.0,0.8333333333333334,2,2,0.0,retrieval_failure,retrieval_failure,0.5583333333333333,8
 "Which county had the smallest number of people entering for their commute who didn’t live there on January 1st, 2018?","Sierra county had an estimated 145 people enter for their commute on January 1st, 2018, the least of any county in California.","I cannot answer this question based on the provided ClimateFEAT documentation corpus.
 
 While the context includes information about commuting features—specifically the `entering_total` attribute, which represents ""People commuting into county from elsewhere"" [Source 1]—the documentation does not contain actual data values for January 1st, 2018, or any other specific date.
 
 The context explains that commuting data was derived from LEHD Origin-Destination Employment Statistics (LODES) [Source 2] and that it was dropped from production models as of February 25, 2026 [Source 2], but it does not provide the county-by-county entering population counts needed to identify which county had the smallest number.
 
-To answer your question, you would need access to the actual ClimateFEAT dataset files (the Zarr store or parquet files mentioned in [Source 4] and [Source 8]) containing the `entering_total` values for all counties on that specific date.",0.0,0.6666666666666666,2,0.0,0.3666666666666667,8
+To answer your question, you would need access to the actual ClimateFEAT dataset files (the Zarr store or parquet files mentioned in [Source 4] and [Source 8]) containing the `entering_total` values for all counties on that specific date.",0.0,0.6666666666666666,0,0,0.0,off_topic,retrieval_failure,0.16666666666666666,8
 How many more Electric Vehicles (BEVs) were there in San Mateo at the start of 2021 compared to 2020?,"On January 1, 2020, there were an estimated 15,516 Battery Electric Vehicles in San Mateo County. On January 1, 2021, there were an estimated 17,672 Battery Electric Vehicles in San Mateo County. This means there was an increase of 2156 BEVs or 13.9% from the start of 2020 to the start of 2021.","I cannot answer this question based on the provided context.
 
 While the ClimateFEAT documentation confirms that BEV (Battery Electric Vehicles) count data comes from CEC ZEV registrations data and covers the period from 2010-01-01 to 2024-01-01 [Source 1], the specific documentation does not contain the actual BEV population numbers for San Mateo County comparing January 2020 to January 2021.
@@ -241,7 +241,7 @@ The context describes:
 - **The data source**: https://www.energy.ca.gov/files/zev-and-infrastructure-stats-data [Source 4]
 - **Aggregate trends**: California had more than 1.5 million ZEVs as of 2023 [Source 2, 3]
 
-To answer your question, you would need to access the raw CEC ZEV and Infrastructure Stats data directly at the URL provided in Source 4, which contains the county-level historical BEV population figures.",0.0,0.7,2,0.0,0.375,8
+To answer your question, you would need to access the raw CEC ZEV and Infrastructure Stats data directly at the URL provided in Source 4, which contains the county-level historical BEV population figures.",0.0,0.6666666666666666,2,0,0.0,partial_answer,retrieval_failure,0.31666666666666665,8
 "Which county saw the largest % increase in population density between Jan 1, 2019 and Jan 1, 2021?","The largest increase in population density from Jan 1, 2019 and Jan 1, 2021 is San Benito county with a 3.15% increase from 45.2 people per square mile to 46.6 per square mile.","I cannot answer this question based on the provided context.
 
 The ClimateFEAT documentation corpus does not contain any data or analysis comparing population density changes across California counties between January 1, 2019 and January 1, 2021. 
@@ -253,19 +253,19 @@ The context does discuss:
 
 However, none of these sources provide historical population density statistics by county or comparisons of population density changes over the 2019-2021 period.
 
-To answer your question, you would need access to demographic data sources (such as U.S. Census Bureau data or California Department of Finance population projections) that track population density changes at the county level during that timeframe.",0.0,0.3,2,0.0,0.275,8
+To answer your question, you would need access to demographic data sources (such as U.S. Census Bureau data or California Department of Finance population projections) that track population density changes at the county level during that timeframe.",0.0,0.4,2,0,0.0,hallucination,retrieval_failure,0.25,8
 What was the min and max cloud cover percentage for Monterey county in 2018?,"The 2018 minimum cloud cover in Monterey County occurred on April 13, 2018 with a cloud cover of 0.1%. The 2018 maximum cloud cover in Monterey County occurred on March 20, 2018 with a cloud cover of 95.3%.","I cannot answer this question based on the provided ClimateFEAT documentation corpus.
 
 While the context confirms that cloud cover percentage (cloud_cover_pct) is extracted as a variable in the ClimateFEAT data pipeline [Source 1], and that data processing covers years 2018–2025 [Source 4], the documentation does not contain the actual minimum and maximum cloud cover percentage values for Monterey County in 2018.
 
-The corpus describes the methodology for extracting and processing cloud cover data, but does not include the specific statistical summaries or raw data values for individual counties and years. To obtain this information, you would need to access the actual ClimateFEAT zarr or parquet data files for 2018.",0.0,0.2857142857142857,2,0.0,0.27142857142857146,8
+The corpus describes the methodology for extracting and processing cloud cover data, but does not include the specific statistical summaries or raw data values for individual counties and years. To obtain this information, you would need to access the actual ClimateFEAT zarr or parquet data files for 2018.",0.0,0.2857142857142857,2,0,0.0,hallucination,retrieval_failure,0.22142857142857142,8
 Was the peak max daily electricity demand higher in San Francisco or San Mateo county in 2021?,"San Francisco has a higher peak max daily electricity demand in 2021 than San Mateo. The peak max daily electricity in 2021 was 1024.6 in San Francisco and 928.3 in San Mateo both on June 18, 2021.","I cannot answer this question based on the provided context. 
 
 While the documentation mentions San Francisco in the context of baseline demand characteristics ([Source 7] notes that San Francisco has ""mild, dense, low per-capita demand""), the corpus does not contain specific 2021 peak max daily electricity demand data comparing San Francisco and San Mateo counties.
 
 The validation data provided ([Source 3]) covers 2022 performance metrics but does not break out county-specific comparisons for those two counties in 2021.
 
-To answer this question, you would need access to historical county-level demand data from ClimateFEAT's database or CEC records covering the 2021 period.",0.0,0.42857142857142855,2,0.0,0.30714285714285716,8
+To answer this question, you would need access to historical county-level demand data from ClimateFEAT's database or CEC records covering the 2021 period.",0.0,0.42857142857142855,2,0,0.0,hallucination,retrieval_failure,0.2571428571428571,8
 Retrieve extreme humidity days for San Francisco between 2019-2020?,"In the time period given, San Francisco had 37 days of extreme humidity.","# San Francisco Extreme Humidity Days (2019-2020)
 
 I cannot retrieve extreme humidity days for San Francisco between 2019-2020 from the provided documentation.
@@ -287,7 +287,7 @@ To retrieve San Francisco extreme humidity days for 2019-2020, you would need to
 - Query for specific humidity (spfh_peak_kgkg_pop) or dew point depression (dpd_k) values for San Francisco County during that period
 - Define ""extreme"" thresholds (e.g., dpd_k < 5 K for very humid conditions)
 
-I recommend contacting the ClimateFEAT project directly or consulting the CEC data repository for historical weather inputs.",0.0,0.7142857142857143,2,0.0,0.37857142857142856,8
+I recommend contacting the ClimateFEAT project directly or consulting the CEC data repository for historical weather inputs.",0.0,0.6666666666666666,2,1,0.0,retrieval_failure,retrieval_failure,0.41666666666666663,8
 What was the ratio of hot days to cold days in Santa Cruz between 2018-2020?,"From 2018 to 2020 there were 84 hot days and 800 cold days, meaning there were approximately 9.5 times the number of hot days than cold days.","I cannot answer this question based on the provided ClimateFEAT documentation corpus.
 
 The context does not contain specific data on the ratio of hot days to cold days in Santa Cruz County during 2018-2020. While the corpus includes:
@@ -301,7 +301,7 @@ None of these sources provide the granular daily temperature classification data
 To obtain this information, you would likely need to:
 1. Access the underlying URMA (Unrestricted Mesoscale Analysis) dataset that ClimateFEAT uses
 2. Query ClimateFEAT's processed feature database directly for Santa Cruz County's CDD and HDD values during that period
-3. Consult CEC historical weather datasets",0.0,0.5555555555555556,2,0.0,0.3388888888888889,8
+3. Consult CEC historical weather datasets",0.0,0.5555555555555556,2,0,0.0,partial_answer,retrieval_failure,0.28888888888888886,8
 How many counties in California saw average temperatures above 95 degrees F for 10 days straight in 2020?,"This only happened once in 2020, where in Imperial county, the average temperature was above 95 degrees Fahrenheit every day from August 11th to August 21st.","Based on the provided ClimateFEAT documentation corpus, I cannot answer this question.
 
 The context does not contain any data about specific counties that experienced average temperatures above 95°F for 10 consecutive days in 2020. 
@@ -312,4 +312,4 @@ The documentation focuses on:
 - A **case study from September 2022** showing model validation for a heat wave [Source 6]
 - General information that ClimateFEAT operates across **58 California counties** [Source 5]
 
-To obtain county-level temperature extremes from 2020, you would need to access ClimateFEAT's underlying URMA (Univariate Regression Mapping with Autressive terms) weather dataset or CEC historical climate records not included in this documentation corpus.",0.0,0.5,2,0.0,0.325,8
+To obtain county-level temperature extremes from 2020, you would need to access ClimateFEAT's underlying URMA (Univariate Regression Mapping with Autressive terms) weather dataset or CEC historical climate records not included in this documentation corpus.",0.0,0.5,2,0,0.0,partial_answer,retrieval_failure,0.275,8
