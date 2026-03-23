@@ -12,7 +12,7 @@ class Output_Generation:
 
     def parent_synthesis(self) -> ParentState:
         def node(state: ParentState):
-            query = state["input"]["query"]
+            # query = state["input"]["query"]
             unstructured_context = state["explanatory"]["internal_output"]["subgraph_output"]["unstructured_context"]
             structured_context = state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"]
             predictive_context = state["explanatory"]["internal_output"]["subgraph_output"]["predictive_context"]
@@ -21,17 +21,20 @@ class Output_Generation:
                 routed_subqueries.append((routing["subquery"], routing["route"]))
 
             ctextualized_routes= "\n".join([f"{subquery}: {route}" for subquery, route in routed_subqueries])
-            final_response = self.generate_final_response(ctextualized_routes, query, unstructured_context,
-                                                          structured_context,predictive_context)
+            # final_response = self.generate_final_response(ctextualized_routes, query, unstructured_context,
+            #                                               structured_context,predictive_context)
             return {
                 "output": {
-                    "answer": final_response,
+                    'subqueries': [subquery for subquery, route in routed_subqueries],
+                    'unstructured_context': unstructured_context,
+                    'structured_context': structured_context,
+                    'predictive_context': predictive_context,
                     "citations": state["explanatory"]["provenance"]["citations"]
                 }
             }
         return node
 
-    def generate_final_response(self,sub_queries, question, unstructured_context, structured_context, predictive_context):
+    async def stream_final_response(self,sub_queries, question, unstructured_context, structured_context, predictive_context):
         system = ("You are an expert in energy and public utilities. Answer based only on the provided context."
                   "Cite data values where available and always provide citations from the textual context.")
         user = (
@@ -66,29 +69,61 @@ class Output_Generation:
             "For temperature values in Kelvin, always convert and report in °F (formula: (K - 273.15) × 9/5 + 32) "
             "unless the user explicitly asks for Kelvin.\n"
             )
-        response = bedrock_converse(self.claude_rt_bdrck,
+        # response = self.claude_rt_bdrck.converse_stream(
+        #     modelId="global.anthropic.claude-sonnet-4-6",
+        #     system=[{"text": system}],
+        #     messages=[{"role": "user", "content": [{"text": user}]}],
+        #     inferenceConfig={"maxTokens": 8192, "temperature": 0.4}
+        # )
+        # FOR FAST API
+        response = self.claude_rt_bdrck.converse_stream(
             modelId="global.anthropic.claude-sonnet-4-6",
             system=[{"text": system}],
             messages=[{"role": "user", "content": [{"text": user}]}],
             inferenceConfig={"maxTokens": 8192, "temperature": 0.4}
         )
 
-        # extract plain text
-        answer = response["output"]["message"]["content"][0]["text"]
+        for event in response["stream"]:
+            if "contentBlockDelta" in event:
+                chunk = event["contentBlockDelta"]["delta"].get("text", "")
+                if chunk:
+                    yield chunk
 
-        return answer
+        # FOR TESTING LOCALLY
+        # answer_parts = []
+        # print("\n--- Final Answer ---")
+        # for event in response["stream"]:
+        #     if "contentBlockDelta" in event:
+        #         chunk = event["contentBlockDelta"]["delta"].get("text", "")
+        #         print(chunk, end="", flush=True)
+        #         answer_parts.append(chunk)
+        # print("\n--- End ---")
 
-    def log_outputs(self):
-        def node(state: ParentState):
-            self.table.load()
-            self.table.put_item(Item={
-                'key': str(uuid.uuid4()),
-                'input': state["input"]["query"],
-                'unstructured_context': state["explanatory"]["internal_output"]["subgraph_output"]["unstructured_context"],
-                'structured_context': state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"],
-                'answer': state["output"]["answer"],
-                'operator_trace':state["explanatory"]["provenance"]["operator_trace"],
-                'citations': state["output"]["citations"],
-            })
-            return {}
-        return node
+        # return "".join(answer_parts)
+        # answer = response["output"]["message"]["content"][0]["text"]
+        #
+        # return answer
+
+    def log_outputs(self, state, answer):
+        self.table.load()
+        self.table.put_item(Item={
+            'key': str(uuid.uuid4()),
+            'input': state["input"]["query"],
+            'answer': answer,
+            'unstructured_context': state["explanatory"]["internal_output"]["subgraph_output"]["unstructured_context"],
+            'structured_context': state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"],
+            'predictive_context': state["explanatory"]["internal_output"]["subgraph_output"]["predictive_context"],
+            'citations': state["output"]["citations"],
+            'operator_trace': state["explanatory"]["provenance"]["operator_trace"],
+        })
+
+        # self.table.put_item(Item={
+        #     'key': str(uuid.uuid4()),
+        #     'input': state["input"]["query"],
+        #     'unstructured_context': state["explanatory"]["internal_output"]["subgraph_output"]["unstructured_context"],
+        #     'structured_context': state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"],
+        #     'predictive_context': state["explanatory"]["internal_output"]["subgraph_output"]["predictive_context"],
+        #     'answer': state["output"]["answer"],
+        #     'operator_trace':state["explanatory"]["provenance"]["operator_trace"],
+        #     'citations': state["output"]["citations"],
+        # })

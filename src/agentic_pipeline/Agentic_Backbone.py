@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime
 
 from langgraph.graph import START, END
 from typing_extensions import TypedDict
@@ -19,8 +20,17 @@ from models.Graph_Builder_Agent import GraphBuilderAgent
 from models.Predictive_Agent import Predictive_Agent
 from agentic_pipeline.Output_Generation import Output_Generation
 from agentic_pipeline.State import ParentState, OutputState, ExpSubgraphState
-import json
+from pydantic import BaseModel
+from contextlib import asynccontextmanager
+import logging
+from fastapi import FastAPI,Request
+from fastapi.responses import StreamingResponse
+from starlette.datastructures import State
 
+class QueryRequest(BaseModel):
+    query: str
+
+e2e_pipeline = None
 
 class Agentic_Backbone:
     def __init__(self, query_module, dynamo_tools_module, text_module,
@@ -38,11 +48,11 @@ class Agentic_Backbone:
         self.pred_agent_module = pred_agent_module
         self.synthesizer = output_module
 
-    def main(self):
+        # Build and compile graph on startup
         exp_subgraph = self.build_exp_subgraph()
-        # pred_subgraph = self.build_pred_subgraph()
         self.parent_build_graph(exp_subgraph)
-        asyncio.run(self.run())
+        self.graph = self.graph_builder.compile()
+
 
     def build_exp_subgraph(self):
         def entry_node(state: ExpSubgraphState):
@@ -215,31 +225,6 @@ class Agentic_Backbone:
 
         return exp_subgraph
 
-    # def build_pred_subgraph(self):
-    #     def entry_node(state: PredSubgraphState):
-    #         query = state["input"]["input"]
-    #         decomposed_queries = state["input"]["new_output"]
-    #         return self.make_pred_subgraph(query, decomposed_queries)
-    #
-    #     pred_subgraph_builder = StateGraph(PredSubgraphState)
-    #     pred_subgraph_builder.add_node("entry", entry_node)
-    #     pred_subgraph_builder.add_edge(START, "entry")
-    #     pred_subgraph_builder.add_node("predictive_agent", self.pred_agent_module.initialize())
-    #     pred_subgraph_builder.add_edge("entry", "predictive_agent")
-    #     pred_subgraph_builder.add_node("Long_term_forecast", self.pred_agent_module.long_forecast())
-    #     pred_subgraph_builder.add_node("Simulation_forecast", self.pred_agent_module.simulate())
-    #     pred_subgraph_builder.add_conditional_edges("predictive_agent",self.orchestrator_module.orchestrate_predictive_tools())
-    #     pred_subgraph_builder.add_node("internal_synthesis", self.pred_agent_module.pred_internal_synthesis())
-    #     pred_subgraph_builder.add_edge("Long_term_forecast", "internal_synthesis")
-    #     pred_subgraph_builder.add_edge("Simulation_forecast", "internal_synthesis")
-    #     pred_subgraph_builder.add_edge("internal_synthesis", END)
-    #     pred_subgraph = pred_subgraph_builder.compile()
-    #     png_bytes = pred_subgraph.get_graph().draw_mermaid_png()
-    #
-    #     with open("pred_workflow.png", "wb") as f:
-    #         f.write(png_bytes)
-    #     return pred_subgraph
-
     def parent_build_graph(self, exp_subgraph):
         self.graph_builder.add_node("reset_state", self.reset_state())
         self.graph_builder.add_edge(START, "reset_state")
@@ -251,37 +236,15 @@ class Agentic_Backbone:
             "explanatory_agent", self.parent_child_subgraph_connector(exp_subgraph, "explanatory"))
         self.graph_builder.add_edge("query_decomposition", "explanatory_agent")
 
-        # self.graph_builder.add_node("predictive_agent",self.parent_child_subgraph_connector(pred_subgraph,"predictive"))
-        # self.graph_builder.add_conditional_edges(
-        #     "orchestrator",
-        #     self.orchestrator_module.orchestrate_agents(),
-        #     {
-        #         "explanatory_agent": "explanatory_agent",
-        #         "predictive_agent": "predictive_agent"
-        #     }
-        # )
         self.graph_builder.add_node(
             "synthesizer_node", self.synthesizer.parent_synthesis())
-        # self.graph_builder.add_conditional_edges(
-        #     "explanatory_agent",
-        #     self.orchestrator_module.explanatory_to_predictive(),
-        #     {
-        #         #"predictive_agent": "predictive_agent",
-        #         "synthesizer_node": "synthesizer_node",
-        #     }
-        # )
+
         self.graph_builder.add_edge("explanatory_agent", "synthesizer_node")
 
-        # def debug_final_state(state: ParentState):
-        #     print("FINAL STATE OUTPUT:", state.get("output"))
-        #     return {}
-
-        # self.graph_builder.add_node("debug", debug_final_state)
-        self.graph_builder.add_node(
-            "store_output", self.synthesizer.log_outputs())
-        self.graph_builder.add_edge("synthesizer_node", "store_output")
-        # self.graph_builder.add_edge("debug", END)
-        self.graph_builder.add_edge("synthesizer_node", END)
+        # self.graph_builder.add_node(
+        #     "store_output", self.synthesizer.log_outputs())
+        self.graph_builder.add_edge("synthesizer_node", END )
+        #self.graph_builder.add_edge("store_output", END)
 
     def parent_child_subgraph_connector(self, subgraph, output_key):
         async def node(state: ParentState):
@@ -312,7 +275,6 @@ class Agentic_Backbone:
             },
             "routing": {},
             "explanatory": self.make_exp_subgraph(query, decomposed_queries),
-            # "predictive": self.make_pred_subgraph(query,decomposed_queries),
         }
 
     def make_exp_subgraph(self, query, decomposed_queries) -> ExpSubgraphState:
@@ -349,17 +311,6 @@ class Agentic_Backbone:
             "subquery": "",
             "query_type": "",
         }
-    # def make_pred_subgraph(self,query,decomposed_queries) -> PredSubgraphState:
-    #     return {
-    #         "input": {
-    #             "input": query,
-    #             "new_output":decomposed_queries
-    #         },
-    #         "internal_routing":[],
-    #         "internal_output": {
-    #             "subgraph_output": {}
-    #         }
-    #     }
 
     def reset_state(self):
         def node(state: ParentState):
@@ -369,7 +320,7 @@ class Agentic_Backbone:
             return state
         return node
 
-    async def run(self):
+    async def run(self,query):
         # initial_state = self.initialize_state("Compare the total load in San Mateo county on January 1, 2023 with the load "
         #                                       "in Alameda county on the same day. What would happen if the temperature range was 10% wider that day?")
         # initial_state = self.initialize_state("How did CAISO improve their summer assessment modeling and what is their methodology to calculate planning reserve margin? ")
@@ -489,9 +440,9 @@ class Agentic_Backbone:
         #     decomposed_queries={})
 
         # Question 10
-        initialState = self.initialize_state(
-            "What was the load forecast measured in 2022, and what will it be in 2032?",
-            decomposed_queries={})
+        # initialState = self.initialize_state(
+        #     "What was the load forecast measured in 2022, and what will it be in 2032?",
+        #     decomposed_queries={})
 
         # Question 11
         # initialState = self.initialize_state(
@@ -571,33 +522,91 @@ class Agentic_Backbone:
         # initialState = self.initialize_state(
         #     "What are the main drivers of electricity demand growth in the US and in California?",
         #     decomposed_queries={})
+        initial_state = self.initialize_state(query, decomposed_queries={})
 
-        self.graph = self.graph_builder.compile()
+        result = await self.graph.ainvoke(input=initial_state)
 
-        result = await self.graph.ainvoke(input=initialState)
-
-        print("Final answer after end:\n")
-        print(result["output"]["answer"])
         png_bytes = self.graph.get_graph().draw_mermaid_png()
 
         with open("workflow.png", "wb") as f:
             f.write(png_bytes)
 
         print("Saved workflow.png")
+        return result
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logging.info("Starting up ClimateFeat AI assistant API")
 
-if __name__ == "__main__":
+    # Load the Model on Startup
+    global e2e_pipeline
     pc = PipelineCache()
     qd = Query_Decomposition(cache=pc)
     dynamo = DynamoDB_Retrieval_Tool()
-    # orchestrator = Orchestrator_Module()
     s3 = Hybrid_Retrieval_Reranker(cache=pc)
     exp_agent = Explanatory_Agent(cache=pc)
     stats_agent = Counterfactual_Agent()
     graph_builder_agent = GraphBuilderAgent()
     pred_agent = Predictive_Agent()
     output = Output_Generation()
-    e2e_pipeline = Agentic_Backbone(qd, dynamo, s3,
+
+    app.state = State()
+    app.state.pipeline = Agentic_Backbone(qd, dynamo, s3,
                                     exp_agent, stats_agent, graph_builder_agent,
                                     pred_agent, output)
-    e2e_pipeline.main()
+    logging.info("ClimateFeat AI assistant API loaded and ready")
+    yield
+
+    logging.info("Shutting down ClimateFeat AI assistant API")
+
+app = FastAPI(lifespan=lifespan)
+@app.get("/health")
+async def health(self):
+    return {"time": datetime.now().isoformat()}
+
+@app.post("/query")
+async def run_pipeline(self,request: Request, body: QueryRequest):
+    e2e_pipeline = request.app.state.pipeline
+    final_state = await e2e_pipeline.run(body.query)
+    final_state_outputs = final_state.get("output", {})
+
+    async def stream_and_log():
+        answer_parts = []
+        async for chunk in e2e_pipeline.output.stream_final_response(
+                sub_queries="\n".join(final_state_outputs.get("subqueries", [])),
+                question=body.query,
+                unstructured_context=final_state_outputs.get("unstructured_context"),
+                structured_context=final_state_outputs.get("structured_context"),
+                predictive_context=final_state_outputs.get("predictive_context")
+            ):
+            answer_parts.append(chunk)
+            yield chunk
+
+        full_answer = "".join(answer_parts)
+        e2e_pipeline.synthesizer.log_answer(
+            state=final_state,
+            answer=full_answer
+        )
+
+    return StreamingResponse(
+        stream_and_log(),
+        media_type="text/event-stream",
+        headers={"X-Accel-Buffering": "no"}
+    )
+
+
+# if __name__ == "__main__":
+#     pc = PipelineCache()
+#     qd = Query_Decomposition(cache=pc)
+#     dynamo = DynamoDB_Retrieval_Tool()
+#     # orchestrator = Orchestrator_Module()
+#     s3 = Hybrid_Retrieval_Reranker(cache=pc)
+#     exp_agent = Explanatory_Agent(cache=pc)
+#     stats_agent = Counterfactual_Agent()
+#     graph_builder_agent = GraphBuilderAgent()
+#     pred_agent = Predictive_Agent()
+#     output = Output_Generation()
+#     e2e_pipeline = Agentic_Backbone(qd, dynamo, s3,
+#                                     exp_agent, stats_agent, graph_builder_agent,
+#                                     pred_agent, output)
+#     e2e_pipeline.main()
