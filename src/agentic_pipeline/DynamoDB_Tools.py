@@ -1,3 +1,4 @@
+from typing import Optional
 import boto3
 import pandas as pd
 from boto3.dynamodb.conditions import Key
@@ -31,7 +32,7 @@ class DynamoDB_Retrieval_Tool:
         self.pred_feature = {'model','avg_pred_mwh', 'max_pred_mwh', 'std_pred_mwh'}
 
 
-    def time_window_filter(self, features: list, start_date:str='2018-01-01', end_date:str='2040-12-31', counties:list | None = None, predict:bool | None = None) -> pd.DataFrame:
+    def time_window_filter(self, features: list, start_date:str='2018-01-01', end_date:str='2040-12-31', counties:Optional[list] = None, predict:Optional[bool] = None) -> pd.DataFrame:
         """
         Filters on dates and county if present. Pass counties as list.
         Prediction (forecast) = True

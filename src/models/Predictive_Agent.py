@@ -80,7 +80,7 @@ class Predictive_Agent:
         schema = PredictiveIntent.model_json_schema()
         response = bedrock_converse(
             self.nova_rt_bdrck,
-            modelId="amazon.nova-premier-v1:0",
+            modelId="us.amazon.nova-premier-v1:0",
             system=[{"text": sys_prompt}],
             messages=[{"role": "user", "content": [{"text": user_prompt}]}],
             inferenceConfig={"maxTokens": 256, "temperature": 0.0},
@@ -145,7 +145,7 @@ class Predictive_Agent:
         )
         response = bedrock_converse(
             self.nova_rt_bdrck,
-            modelId="amazon.nova-premier-v1:0",
+            modelId="us.amazon.nova-premier-v1:0",
             system=[{"text": sys_prompt}],
             messages=[{"role": "user", "content": [{"text": user_prompt}]}],
             inferenceConfig={"maxTokens": 128, "temperature": 0.0},
@@ -179,7 +179,7 @@ class Predictive_Agent:
 
         response = bedrock_converse(
             self.nova_rt_bdrck,
-            modelId="amazon.nova-premier-v1:0",
+            modelId="us.amazon.nova-premier-v1:0",
             system=[{"text": sys_prompt}],
             messages=[{"role": "user", "content": [{"text": user_prompt}]}],
             inferenceConfig={"maxTokens": 256, "temperature": 0.0},

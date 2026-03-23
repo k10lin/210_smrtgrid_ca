@@ -3,6 +3,7 @@ from agentic_pipeline.State import ExpSubgraphState
 from agentic_pipeline.State import ParentState
 import boto3
 import uuid
+import asyncio
 
 class Output_Generation:
     def __init__(self):
@@ -88,6 +89,7 @@ class Output_Generation:
                 chunk = event["contentBlockDelta"]["delta"].get("text", "")
                 if chunk:
                     yield chunk
+                    await asyncio.sleep(0.02)
 
         # FOR TESTING LOCALLY
         # answer_parts = []

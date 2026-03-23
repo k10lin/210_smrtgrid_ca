@@ -99,7 +99,8 @@ class QueryIntent(BaseModel):
         "cuml_utility_cap",
         "per_capita_personal_income_adjusted",
         "bev",
-        "total_pop"
+        "total_pop",
+	"area"
     ]] = None
     requires_comparison: bool
     requires_threshold_filter: bool

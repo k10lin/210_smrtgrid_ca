@@ -583,8 +583,8 @@ async def run_pipeline(request: Request, body: QueryRequest):
             yield chunk
 
         full_answer = "".join(answer_parts)
-        e2e_pipeline.synthesizer.log_answer(
-            state=final_state,
+        e2e_pipeline.synthesizer.log_outputs(
+	    state=final_state,
             answer=full_answer
         )
 
