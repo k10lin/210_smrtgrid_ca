@@ -55,11 +55,12 @@ class ProvenanceState(TypedDict,total=False):
     citations: Annotated[list[str],add]
     assumptions: Annotated[list[str],add]
     operator_trace: Annotated[list[dict], add]
-#
-# class CounterfactualState(TypedDict,total=False):
-#     counterfactual_query: str
-#     counterfactual_data: dict
-#     counterfactual_answer: str
+
+class PredSubagentState(TypedDict,total=False):
+    subquery: str
+    query_type: str
+    prediction_results: dict
+    provenance: Annotated[ProvenanceState, merge_dicts]
 
 class ExpSubgraphState(TypedDict,total=False):
     input: DecomposedState
@@ -68,6 +69,7 @@ class ExpSubgraphState(TypedDict,total=False):
     internal_routing_output: list[dict]
     needs_graph: bool
     canonical: dict
+    predictions: Annotated[PredSubagentState,merge_dicts]
     control: Annotated[ControlState,merge_dicts]
     reasoning: Annotated[ReasoningState,merge_dicts]
     tools: Annotated[ToolState,merge_dicts]
@@ -77,12 +79,6 @@ class ExpSubgraphState(TypedDict,total=False):
     subquery: str
     query_type: str
     result: dict
-
-class PredSubagentState(TypedDict,total=False):
-    subquery: str
-    query_type: str
-    prediction_results: dict
-    provenance: Annotated[ProvenanceState, merge_dicts]
 
 class GraphBuilderState(TypedDict, total=False):
     subquery: str

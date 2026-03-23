@@ -1166,7 +1166,7 @@ class Explanatory_Agent:
                         "original_query": state["input"]["input"]["input"],
                         "unstructured_context": unstructured_context,
                         "structured_context": structured_context,
-                        "predictive_context": state.get("predictive", {}).get("interpretation", None)
+                        "predictive_context": state.get("predictions", {}).get("interpretation", None)
                     }
                 }
             }
