@@ -18,6 +18,12 @@ class PipelineCache:
         self.dynamo = boto3.resource('dynamodb', region_name='us-east-1')
 
         self.cached_layers = {
+            "Decomposed_query":CacheLayer(
+                table=self.dynamo.Table('Decomposed_query_cache'),
+                index=None,
+                threshold=None,
+                key_type="hash"
+            ),
             "Dense_interpretations":CacheLayer(
                 table='dense-interpretations-cache',
                 index="climate-feat-cache-index",
@@ -32,10 +38,23 @@ class PipelineCache:
             )
         }
 
-    def get_query_cls(self):
-        pass
-    def set_query_cls(self):
-        pass
+    def get_query(self, cache_key):
+        table = self.cached_layers["Decomposed_query"].table
+        response = table.get_item(Key={"cache_key": cache_key})
+
+        item = response.get("Item")
+        if not item:
+            return None
+
+        return json.loads(item["sub_queries"])
+
+    def set_query(self, cache_key, decomposed_queries):
+        table = self.cached_layers["Decomposed_query"].table
+
+        table.put_item(Item={
+            "cache_key": cache_key,
+            "sub_queries": json.dumps(decomposed_queries),
+        })
 
     def get_dense_int(self, embedded_query):
         bucket = self.cached_layers["Dense_interpretations"].table

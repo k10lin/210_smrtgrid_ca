@@ -1,3 +1,5 @@
+import hashlib
+
 from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
 import re
 from collections import defaultdict
@@ -28,37 +30,30 @@ class Query_Decomposition:
         self.claude_bdrck = boto3.client("bedrock", region_name="us-east-1")
         self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
         self.model_id = "global.anthropic.claude-sonnet-4-6"
-
+        self.cache = cache
     def decompose_and_classify_query(self):
         def node(state: ParentState):
             query = state["input"]["query"]
+            cache_key = hashlib.sha256(query.encode()).hexdigest()
+            cached = self.cache.get_query(cache_key)
+            if cached:
+                print(f"Cache hit for query: {query}")
+                return {
+                    "decomposed_input": {
+                        "input": {"input": query},
+                        "new_output": cached
+                    }
+                }
+
             qd_prompt = self.generate_decomp_prompt()
-            qd_response = self.generate_decomp_response(qd_prompt,query)
-
-            #cls_prompt = self.generate_classification_prompt()
-            #cls_prompt = self.generate_classification_prompt()
-
-            # for idx, sub_query in qd_response.items():
-            #
-            #     normalized_sub_query = self.generate_canonical_response(sub_query)
-            #     print(normalized_sub_query)
-            #     #query_cached = PipelineCache.check_input_cache(normalized_sub_query)
-            #
-            #     #cls_response = self.generate_cls_response(cls_prompt, sub_query)
-            #     #cls_response = self.generate_cls_response(cls_prompt, sub_query)
-            #
-            #     self.decomposed_queries[normalized_sub_query.classification].append(sub_query)
-            # for query_type,sub_queries in self.decomposed_queries.items():
-            #         for sub_query in sub_queries:
-            #             #cls_response = self.generate_cls_response(cls_prompt,sub_query)
-            #             self.cls_decomposed_queries["Decomposed_sub_queries"].append((sub_cls_response["question"],sub_cls_response["query_type"]))
-            #      elif query_type == "PREDICTIVE":
-                #     for sub_query in sub_queries:
-                #         self.cls_decomposed_queries["predictive"].append(sub_query)
+            qd_response = self.generate_decomp_response(qd_prompt, query)
             print(qd_response)
-            return{
-                "decomposed_input":{
-                    "input": {"input":query},
+
+            self.cache.set_query(cache_key, qd_response)
+
+            return {
+                "decomposed_input": {
+                    "input": {"input": query},
                     "new_output": qd_response
                 }
             }
@@ -147,7 +142,7 @@ class Query_Decomposition:
             messages=[
                 {"role": "user", "content": [{"text": query}]}
             ],
-            inferenceConfig={"maxTokens": 512, "temperature": 0.1},
+            inferenceConfig={"maxTokens": 512, "temperature": 0.0},
             toolConfig={
                 "tools": [{
                     "toolSpec": {
