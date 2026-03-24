@@ -1,11 +1,23 @@
+import base64
+import io
+
 import pandas as pd
+import matplotlib
+matplotlib.use('Agg')
+
 import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np
 sns.set_theme(style='darkgrid')
 
 class Plotting_Tool:
-
+    def _to_base_64(self, fig):
+        buf = io.BytesIO()
+        fig.savefig(buf, format='png', bbox_inches='tight')
+        buf.seek(0)
+        b64 = base64.b64encode(buf.read()).decode()
+        plt.close(fig)
+        return b64
     @staticmethod
     def _titles(ax, title='', xlabel='', ylabel='', figsize=(10, 6)):
     
@@ -56,7 +68,8 @@ class Plotting_Tool:
                          ylabel=stat.capitalize())
 
             #self._titles(ax, title=f'Distribution of {feat.replace('_', ' ').title()}', xlabel=feat, ylabel=stat.capitalize())
-            plt.show()
+            #plt.show()
+        return self._to_base_64(fig)
 
 
     def plot_scatter(self, results:pd.DataFrame, x:str, y:str = "total_daily_electricity_usage", group_by:str | None = None) -> None:
@@ -75,7 +88,8 @@ class Plotting_Tool:
         self._titles(ax, title=f"{y.replace('_', ' ').title()} vs {x.replace('_', ' ').title()}", xlabel=x, ylabel=y)
 
         #self._titles(ax, title=f'{y.replace('_', ' ').title()} vs {x.replace('_', ' ').title()}', xlabel=x, ylabel=y)
-        plt.show()
+        #plt.show()
+        return self._to_base_64(fig)
 
 
     def plot_box(self, results:pd.DataFrame, features:list, group_by:str | None = None) -> None:
@@ -114,8 +128,8 @@ class Plotting_Tool:
 
                 #self._titles(ax, title=f'Box Plot of {feat.replace('_', ' ').title()}', ylabel=feat)
 
-            plt.show()
-
+            #plt.show()
+        return self._to_base_64(fig)
 
     def plot_correlation_matrix(self, results:pd.DataFrame, features:list, method:str = 'spearman') -> None:
         """
@@ -131,7 +145,8 @@ class Plotting_Tool:
             corr, mask=mask, annot=True, fmt='.2f', center=0, vmin=-1, vmax=1, cmap = 'coolwarm',
             linewidths=0.5, square=True, ax=ax, annot_kws={'size': 8}, cbar_kws={'shrink': 0.8})
         self._titles(ax, title=f'Correlation Matrix ({method.capitalize()})')
-        plt.show()
+        #plt.show()
+        return self._to_base_64(fig)
 
 
     def plot_time_series(self, results:pd.DataFrame, features:list, group_by:str | None = None) -> None: # rolling_window:int | None = None
@@ -151,8 +166,8 @@ class Plotting_Tool:
                          ylabel=feat)
 
             #self._titles(ax, title=f'Time-series Trend: {feat.replace('_', ' ').title()}', xlabel='Date', ylabel=feat)
-            plt.show()
-
+            #plt.show()
+        return self._to_base_64(fig)
 
     def plot_extreme_events(self, results:pd.DataFrame, features:list, group_by:str | None = None, percent:int = 95) -> None:
         """
@@ -198,4 +213,5 @@ class Plotting_Tool:
 
         ax.set_ylim(0, stats['count'].max() * 1.5) 
         self._titles(ax, title=f'Extreme Events (≥{percent}th pct)', xlabel=group_by, ylabel='Count')
-        plt.show()
+        #plt.show()
+        return self._to_base_64(fig)

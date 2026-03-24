@@ -198,15 +198,6 @@ class Explanatory_Agent:
                 "type": "continuous",
                 "agg_default": "mean"
             },
-            # "dpt_afternoon_k_pop": {
-            #     "description": (
-            #         "Afternoon dew point temperature in Kelvin, population-weighted. "
-            #         "Measures atmospheric moisture in the afternoon. "
-            #         "Synonyms: afternoon humidity, afternoon moisture, dew point afternoon."
-            #     ),
-            #     "type": "continuous",
-            #     "agg_default": "mean"
-            # },
             "dpt_afternoon_k_mean": {
                 "description": (
                     "Afternoon dew point temperature in Kelvin, simple spatial area mean across county. "
@@ -273,11 +264,6 @@ class Explanatory_Agent:
                 "type": "continuous",
                 "agg_default": "mean"
             },
-            # "est_median_income": {
-            #     "description": "Median household income in the county",
-            #     "type": "continuous",
-            #     "agg_default": "mean"
-            # },
             "bev": {
                 "description": "Registered BEV population in the county",
                 "type": "continuous",
@@ -458,57 +444,6 @@ class Explanatory_Agent:
         fields = {f: (bool, ...) for f in features}
         model = create_model("FeaturePruningOutput", **fields)
         return model.model_json_schema()
-
-    # def get_query_params(self,query):
-    #     reference_date = "2024-01-01"
-    #     model_id = "us.anthropic.claude-sonnet-4-6"
-    #     schema = QueryParams.model_json_schema()
-    #     sys_prompt = (
-    #         '''
-    #         <system>
-    #         You are a data scientist who is tasked with building a graph of a dataset.
-    #         </system>
-    #         '''
-    #     )
-    #     user_prompt = (
-    #         f'''
-    #         <task>
-    #             Given a question:
-    #             1. Extract the variables that are being modeled in the question {query}.
-    #             2. Extract the county name, all start and end dates.
-    #                 - Treat all year ranges as inclusive on both ends.
-    #                 - If no date mentioned set year fields to null.
-    #                 - If a year range is given (e.g. '2018 to 2023'), set start_year=2018, end_year=2023, date_is_exact=true
-    #                 - If only one year is given, set both start_year and end_year to that year
-    #                 - If relative ('last year', 'recent'), set date_is_relative=true, start_year and end_year null
-    #                 - Treat all ranges as inclusive on both ends
-    #                 - If no date is mentioned, set all date fields to null
-    #                 - Reference date for relative terms: {reference_date}
-    #
-    #         </task>
-    #         '''
-    #         )
-    #     response = self.claude_rt_bdrck.converse(
-    #         modelId=model_id,
-    #         system=[{"text": sys_prompt}],
-    #         messages=[
-    #             {"role": "user", "content": [{"text": user_prompt}]}
-    #         ],
-    #         inferenceConfig={"maxTokens": 512, "temperature": 0.1},
-    #         toolConfig={
-    #             "tools": [{
-    #                 "toolSpec": {
-    #                     "name": "feature_extraction",
-    #                     "description": "Retrieve county and date range from a given query.",
-    #                     "inputSchema": {"json": schema},
-    #                 }
-    #             }],
-    #             "toolChoice": {"tool": {"name": "feature_extraction"}}
-    #         }
-    #     )
-    #     result = response["output"]["message"]["content"][0]["toolUse"]["input"]
-    #
-    #     return result
 
     def get_excluded_operators_for_intent(self, intent: QueryIntent) -> list[str]:
         return [
@@ -700,15 +635,6 @@ class Explanatory_Agent:
         elif len(years) == 1:
             return int(years[0]), int(years[0])
         return None, None
-    # def parse_time_period(self, time_period: str):
-    #     # simple year extraction
-    #     time_period = (time_period or "").replace("–", "-").replace("—", "-")
-    #     years = re.findall(r'\b(20\d{2}|19\d{2})\b', time_period or "")
-    #     if len(years) >= 2:
-    #         return int(years[0]), int(years[-1])
-    #     elif len(years) == 1:
-    #         return int(years[0]), int(years[0])
-    #     return None, None
 
     def plan(self) -> ExpSubgraphState:
         def node(state: ExpSubgraphState):
@@ -1054,9 +980,7 @@ class Explanatory_Agent:
 
     def route_to_graph_or_synthesis(self):
         def router(state: ExpSubgraphState):
-            # only route to graph builder if:
-            # 1. needs_graph is True
-            # 2. DynamoDB was actually called (structured results exist)
+
             needs_graph = state.get("needs_graph", False)
             has_structured_data = bool(
                 state.get("tools", {})
@@ -1160,13 +1084,17 @@ class Explanatory_Agent:
                 state["tools"]["tool_results"].get("unstructured_results", []))
             structured_context = self.collate_structured_information(
                 state["tools"]["tool_results"].get("structured_results", []))
+
+            graph_outputs = state.get("graphs", {}).get("graph_output", [])
+
             return {
                 "internal_output": {
                     "subgraph_output": {
                         "original_query": state["input"]["input"]["input"],
                         "unstructured_context": unstructured_context,
                         "structured_context": structured_context,
-                        "predictive_context": state.get("predictions", {}).get("interpretation", None)
+                        "predictive_context": state.get("predictions", {}).get("interpretation", None),
+                        "graph_outputs": graph_outputs
                     }
                 }
             }

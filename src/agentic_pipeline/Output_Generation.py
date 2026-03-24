@@ -30,6 +30,7 @@ class Output_Generation:
                     'unstructured_context': unstructured_context,
                     'structured_context': structured_context,
                     'predictive_context': predictive_context,
+                    "graph_outputs": state["explanatory"]["internal_output"]["subgraph_output"].get("graph_outputs", []),
                     "citations": state["explanatory"]["provenance"]["citations"]
                 }
             }
@@ -70,12 +71,7 @@ class Output_Generation:
             "For temperature values in Kelvin, always convert and report in °F (formula: (K - 273.15) × 9/5 + 32) "
             "unless the user explicitly asks for Kelvin.\n"
             )
-        # response = self.claude_rt_bdrck.converse_stream(
-        #     modelId="global.anthropic.claude-sonnet-4-6",
-        #     system=[{"text": system}],
-        #     messages=[{"role": "user", "content": [{"text": user}]}],
-        #     inferenceConfig={"maxTokens": 8192, "temperature": 0.4}
-        # )
+
         # FOR FAST API
         response = self.claude_rt_bdrck.converse_stream(
             modelId="global.anthropic.claude-sonnet-4-6",
@@ -91,21 +87,6 @@ class Output_Generation:
                     yield chunk
                     await asyncio.sleep(0.02)
 
-        # FOR TESTING LOCALLY
-        # answer_parts = []
-        # print("\n--- Final Answer ---")
-        # for event in response["stream"]:
-        #     if "contentBlockDelta" in event:
-        #         chunk = event["contentBlockDelta"]["delta"].get("text", "")
-        #         print(chunk, end="", flush=True)
-        #         answer_parts.append(chunk)
-        # print("\n--- End ---")
-
-        # return "".join(answer_parts)
-        # answer = response["output"]["message"]["content"][0]["text"]
-        #
-        # return answer
-
     def log_outputs(self, state, answer):
         self.table.load()
         self.table.put_item(Item={
@@ -116,7 +97,7 @@ class Output_Generation:
             'structured_context': state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"],
             'predictive_context': state["explanatory"]["internal_output"]["subgraph_output"]["predictive_context"],
             'citations': state["output"]["citations"],
-            'operator_trace': state["explanatory"]["provenance"]["operator_trace"],
+            'operator_trace': str(state["explanatory"]["provenance"]["operator_trace"]),
         })
 
         # self.table.put_item(Item={

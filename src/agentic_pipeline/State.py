@@ -62,6 +62,13 @@ class PredSubagentState(TypedDict,total=False):
     prediction_results: dict
     provenance: Annotated[ProvenanceState, merge_dicts]
 
+class GraphBuilderState(TypedDict, total=False):
+    subquery: str
+    query_type: str
+    retrieved_data: dict
+    graph_output: dict
+    provenance: Annotated[ProvenanceState, merge_dicts]
+
 class ExpSubgraphState(TypedDict,total=False):
     input: DecomposedState
     internal_output: Annotated[InternalState, merge_dicts]
@@ -75,17 +82,12 @@ class ExpSubgraphState(TypedDict,total=False):
     tools: Annotated[ToolState,merge_dicts]
     provenance: Annotated[ProvenanceState,merge_dicts]
     subquery_results: Annotated[list[dict],add]
+    graphs: Annotated[GraphBuilderState,merge_dicts]
     #subquery_branches
     subquery: str
     query_type: str
     result: dict
 
-class GraphBuilderState(TypedDict, total=False):
-    subquery: str
-    query_type: str
-    retrieved_data: dict        # passed in from exp agent
-    graph_output: dict          # populated by graph builder
-    provenance: Annotated[ProvenanceState, merge_dicts]
 
 class ParentState(TypedDict,total=False):
     input: InputState

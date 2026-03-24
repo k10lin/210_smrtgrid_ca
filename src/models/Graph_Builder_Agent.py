@@ -1,10 +1,7 @@
-from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
+from agentic_pipeline.Bedrock_Utils import bedrock_converse
 from typing import Optional, Literal
-from urllib import response
 from pydantic import BaseModel, field_validator, Field
-#from Explanatory_Agent import QueryParams
 import boto3
-from agentic_pipeline.DynamoDB_Tools import DynamoDB_Retrieval_Tool
 from agentic_pipeline.State import ExpSubgraphState
 from agentic_pipeline.Plotting_Tools import Plotting_Tool
 import pandas as pd
@@ -105,26 +102,27 @@ class GraphBuilderAgent:
                 x = chart_spec.get("x_axis")
                 y = chart_spec.get("y_axis")
                 groupby = "county" if df["county"].nunique() > 1 else None
-
+                graph_b64 = ''
                 try:
                     if chart_type == "scatter":
-                        self.plotter.plot_scatter(df, x=x, y=y, group_by=groupby)
+                        graph_b64 = self.plotter.plot_scatter(df, x=x, y=y, group_by=groupby)
                     elif chart_type == "line":
                         features = [y] if y else data_columns
-                        self.plotter.plot_time_series(df, features=features, group_by=groupby)
+                        graph_b64 = self.plotter.plot_time_series(df, features=features, group_by=groupby)
                     elif chart_type == "bar":
-                        self.plotter.plot_extreme_events(df, features=data_columns, group_by=groupby)
+                        graph_b64 = self.plotter.plot_extreme_events(df, features=data_columns, group_by=groupby)
                     elif chart_type == "heatmap":
-                        self.plotter.plot_correlation_matrix(df, features=data_columns)
+                        graph_b64 = self.plotter.plot_correlation_matrix(df, features=data_columns)
                     elif chart_type == "box":
-                        self.plotter.plot_box(df, features=data_columns, group_by=groupby)
+                        graph_b64 = self.plotter.plot_box(df, features=data_columns, group_by=groupby)
 
                     # evaluate the graph
                     evaluation = self.evaluate_graph(subquery, chart_spec)
                     graph_outputs.append({
                         "subquery": subquery,
                         "chart_spec": chart_spec,
-                        "evaluation": evaluation
+                        "evaluation": evaluation,
+                        "graph_b64": graph_b64
                     })
                 except Exception as e:
                     print(f"Graph generation failed for {subquery}: {e}")
@@ -133,66 +131,15 @@ class GraphBuilderAgent:
             return {
                 "tools": {
                     "tool_results": {
-                        **state["tools"]["tool_results"],
-                            "graph_output": graph_outputs
+                        **state["tools"]["tool_results"]
                     }
+                },
+                "graphs":{
+                    "graph_output": graph_outputs
                 }
             }
         return node
 
-    # def generate_variables_prompt(self, query: str):
-    #     reference_date = "2024-01-01"
-    #     variables = "\n".join(self.featureset)
-    #     system_prompt = (
-    #         f'''
-    #         You are a data scientist who is tasked with building a graph of a dataset.
-    #         '''
-    #     )
-    #     user_prompt = (
-    #         f'''
-    #         <task>
-    #         Given a question:
-    #         1. Extract the variables that are being modeled in the question.
-    #         2. Extract the county name, all start and end dates.
-    #             - Treat all year ranges as inclusive on both ends.
-    #             - If no date mentioned set year fields to null.
-    #             - If a year range is given (e.g. '2018 to 2023'), set start_year=2018, end_year=2023, date_is_exact=true
-    #             - If only one year is given, set both start_year and end_year to that year
-    #             - If relative ('last year', 'recent'), set date_is_relative=true, start_year and end_year null
-    #             - Treat all ranges as inclusive on both ends
-    #             - If no date is mentioned, set all date fields to null
-    #             - Reference date for relative terms: {reference_date}
-    #         3. You must return 'Unsupported' if the question asks for the relationship between two variables that are
-    #             not present in {variables}.
-    #         </task>
-    #         <input>
-    #         {query}
-    #         </input>
-    #         '''
-    #     )
-    #     return system_prompt, user_prompt
-
-    # def identify_variables(self, query):
-    #     system_prompt, user_prompt = self.generate_variables_prompt(query)
-    #     response = bedrock_converse(self.claude_rt_bdrck,
-    #         modelId=self.model_id,
-    #         system=[{"text": system_prompt}],
-    #         messages=[
-    #             {"role": "user", "content": [{"text": user_prompt}]}
-    #         ],
-    #         inferenceConfig={"maxTokens": 2048, "temperature": 0.1},
-    #         toolConfig = {
-    #             "tools": [{
-    #                 "toolSpec": {
-    #                     "name": "extract_variables",
-    #                     "description": "Extract the variables that are being modeled in the question",
-    #                     "inputSchema": {"json": GraphParams.model_json_schema()},
-    #                 }
-    #             }],
-    #             "toolChoice": {"type": "extract_variables"}
-    #         }
-    #     )
-    #     return response
     def identify_variable_types(self, variables: list[str]) -> list[dict]:
         prompt = self.generate_variable_types_prompt(variables)
         schema = GraphParamTypes.model_json_schema()
