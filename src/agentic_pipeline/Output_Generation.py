@@ -1,3 +1,5 @@
+import json
+
 from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
 from agentic_pipeline.State import ExpSubgraphState
 from agentic_pipeline.State import ParentState
@@ -94,19 +96,25 @@ class Output_Generation:
             'input': state["input"]["query"],
             'answer': answer,
             'unstructured_context': state["explanatory"]["internal_output"]["subgraph_output"]["unstructured_context"],
-            'structured_context': state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"],
             'predictive_context': state["explanatory"]["internal_output"]["subgraph_output"]["predictive_context"],
             'citations': state["output"]["citations"],
-            'operator_trace': str(state["explanatory"]["provenance"]["operator_trace"]),
+            'operator_trace': json.dumps([
+                {
+                    "subquery": trace["subquery"],
+                    "steps": [
+                        {
+                            "operator": s["operator"],
+                            "input_features": s.get("input_features", []),
+                            "agg_metric": s.get("agg_metric")
+                        }
+                        for s in trace["steps"]
+                    ],
+                    "result": next(
+                        (r["answer"] for r in state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"]
+                         if r["subquery"] == trace["subquery"]),
+                        None
+                    )
+                }
+                for trace in state["explanatory"]["provenance"]["operator_trace"]
+            ])
         })
-
-        # self.table.put_item(Item={
-        #     'key': str(uuid.uuid4()),
-        #     'input': state["input"]["query"],
-        #     'unstructured_context': state["explanatory"]["internal_output"]["subgraph_output"]["unstructured_context"],
-        #     'structured_context': state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"],
-        #     'predictive_context': state["explanatory"]["internal_output"]["subgraph_output"]["predictive_context"],
-        #     'answer': state["output"]["answer"],
-        #     'operator_trace':state["explanatory"]["provenance"]["operator_trace"],
-        #     'citations': state["output"]["citations"],
-        # })
