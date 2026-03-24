@@ -31,6 +31,8 @@ class Output_Generation:
                     'subqueries': [subquery for subquery, route in routed_subqueries],
                     'unstructured_context': unstructured_context,
                     'structured_context': structured_context,
+                    "structured_results_raw": state["explanatory"]["internal_output"]["subgraph_output"].get(
+                        "structured_results_raw", []),
                     'predictive_context': predictive_context,
                     "graph_outputs": state["explanatory"]["internal_output"]["subgraph_output"].get("graph_outputs", []),
                     "citations": state["explanatory"]["provenance"]["citations"]
@@ -90,6 +92,10 @@ class Output_Generation:
                     await asyncio.sleep(0.02)
 
     def log_outputs(self, state, answer):
+        structured_results_raw = state["explanatory"]["internal_output"]["subgraph_output"].get(
+            "structured_results_raw", [])
+        raw_lookup = {r["subquery"]: r["answer"] for r in structured_results_raw}
+
         self.table.load()
         self.table.put_item(Item={
             'key': str(uuid.uuid4()),
@@ -109,11 +115,7 @@ class Output_Generation:
                         }
                         for s in trace["steps"]
                     ],
-                    "result": next(
-                        (r["answer"] for r in state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"]
-                         if r["subquery"] == trace["subquery"]),
-                        None
-                    )
+                    "result": raw_lookup.get(trace["subquery"])
                 }
                 for trace in state["explanatory"]["provenance"]["operator_trace"]
             ])
