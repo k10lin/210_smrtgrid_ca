@@ -156,6 +156,7 @@ class Query_Decomposition:
             "  in a single subquery (e.g. '2018 to 2020')\n"
             "- Never drop the time period from any subquery\n"
             "- Always inherit the geography from the original question\n"
+            " Daily load demand can be used as a proxy for load forecasting accuracy when time period is prior to 2024.\n"
             </task>
             <output_format>
             After reasoning, output your final answer as valid JSON with double-quoted keys and values, 

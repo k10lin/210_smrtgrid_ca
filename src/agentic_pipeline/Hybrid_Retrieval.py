@@ -11,6 +11,7 @@ from agentic_pipeline.State import ExpSubgraphState
 from pydantic import BaseModel
 import bm25s
 import asyncio
+import os
 
 class DenseInterpretedQuery(BaseModel):
     interpretations: list[str]
@@ -27,15 +28,14 @@ class Hybrid_Retrieval_Reranker:
         self.cache = cache
         self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
 
-        # self.INDEX_PATH = "/Users/vishnugorur/PycharmProjects/pythonProject/210_cap/src/agentic_pipeline/bm25_index.pkl"
-        # self.CORPUS_PATH = "/Users/vishnugorur/PycharmProjects/pythonProject/210_cap/src/agentic_pipeline/bm25_corpus.json"
-        # self.ITEM_DUMP_PATH = "/Users/vishnugorur/PycharmProjects/pythonProject/210_cap/src/agentic_pipeline/full_item_dump.json"
-        #
-        # self.stemmer = Stemmer.Stemmer("english")
-        #
-        # self.reloaded_retriever = bm25s.BM25.load(self.INDEX_PATH, load_corpus=True)
-        # with open(self.ITEM_DUMP_PATH, "r") as f:
-        #     self.corpus = json.load(f)
+        dir = os.path.dirname(os.path.abspath(__file__))
+        self.index_path = os.path.join(dir, "bm25_index")
+        self.item_dump_path = os.path.join(dir, "full_item_dump.json")
+
+        self.stemmer = Stemmer.Stemmer("english")
+        self.reloaded_retriever = bm25s.BM25.load(self.index_path, load_corpus=True)
+        with open(self.item_dump_path, "r") as f:
+            self.corpus = json.load(f)
 
         self.reranker_lock = asyncio.Lock()
 
@@ -280,29 +280,29 @@ class Hybrid_Retrieval_Reranker:
         result = response["output"]["message"]["content"][0]["toolUse"]["input"]
         return result["interpretations"]
 
-    def sparse_retrieval(self, query):
-        return []
-    # def sparse_retrieval(self,query):
-    #     query_tokens = bm25s.tokenize(query, stemmer=self.stemmer)
-    #     results, scores = self.reloaded_retriever.retrieve(query_tokens, k=10)
-    #
-    #     bm25_results = []
-    #     for rank, (doc_idx, score) in enumerate(zip(results[0], scores[0]), start=1):
-    #         item = self.corpus[int(doc_idx)]
-    #         doc_key = item.get("key", str(doc_idx))
-    #         bm25_results.append({
-    #             "id": doc_key,
-    #             "text": item.get("text", ""),
-    #             "score": float(score),
-    #             "rank": rank,
-    #             "metadata": {
-    #                 "doc_id": doc_key.split("_#/")[0],
-    #                 "page_start": "",
-    #                 "page_end": ""
-    #             }
-    #         })
-    #
-    #     return bm25_results
+    # def sparse_retrieval(self, query):
+    #     return []
+    def sparse_retrieval(self,query):
+        query_tokens = bm25s.tokenize(query, stemmer=self.stemmer)
+        results, scores = self.reloaded_retriever.retrieve(query_tokens, k=10)
+
+        bm25_results = []
+        for rank, (doc_idx, score) in enumerate(zip(results[0], scores[0]), start=1):
+            item = self.corpus[int(doc_idx)]
+            doc_key = item.get("key", str(doc_idx))
+            bm25_results.append({
+                "id": doc_key,
+                "text": item.get("text", ""),
+                "score": float(score),
+                "rank": rank,
+                "metadata": {
+                    "doc_id": doc_key.split("_#/")[0],
+                    "page_start": "",
+                    "page_end": ""
+                }
+            })
+
+        return bm25_results
 
     def generate_batch_embeddings(self, subqueries):
         embedded_queries = ollama.embed(model='jina/jina-embeddings-v2-base-en',
@@ -320,12 +320,7 @@ class Hybrid_Retrieval_Reranker:
 
         docs = []
         texts = self.retrieve_text_chunks(keys)
-        # for vec in s3_excerpts["vectors"]:
-        #     docs.append({
-        #         "text": texts[vec['key']],
-        #         "distance": 0.0,
-        #         "metadata": vec["metadata"]
-        #     })
+
         for rank, vec in enumerate(s3_excerpts["vectors"], start=1):
             docs.append({
                 "id": vec['key'],
@@ -349,12 +344,7 @@ class Hybrid_Retrieval_Reranker:
         docs = []
         keys = [vec['key'] for vec in s3_excerpts["vectors"]]
         texts = self.retrieve_text_chunks(keys)
-        # for vec in s3_excerpts["vectors"]:
-        #     docs.append({
-        #         "text": texts[vec['key']],
-        #         "distance": vec["distance"],
-        #         "metadata": vec["metadata"]
-        #     })
+
         for rank, vec in enumerate(s3_excerpts["vectors"], start=1):
             docs.append({
                 "id": vec['key'],
@@ -387,9 +377,8 @@ class Hybrid_Retrieval_Reranker:
         }
 
     def rerank(self, raw_docs, query):
-    	documents = [doc["text"] for doc in raw_docs]
-    
-    	response = bedrock_invoke(
+        documents = [doc["text"] for doc in raw_docs]
+        response = bedrock_invoke(
         	self.claude_rt_bdrck,
         	modelId="cohere.rerank-v3-5:0",
         	body=json.dumps({
@@ -401,23 +390,12 @@ class Hybrid_Retrieval_Reranker:
         contentType="application/json",
         accept="application/json"
     	)
-    
-    	result = json.loads(response["body"].read())
-    	return [
+
+        result = json.loads(response["body"].read())
+        return [
         	(item["relevance_score"], raw_docs[item["index"]])
         	for item in result["results"]
     	]
-
-    #def rerank(self,raw_docs,query):
-        # pairs = [doc for doc in raw_docs]
-        # print(pairs)
-        
-	#pairs = [[query, doc["text"]] for doc in raw_docs]
-        #scores = self.reranker.compute_score(pairs)
-
-        #reranked = sorted(zip(scores, raw_docs), key=lambda x: x[0], reverse=True)
-        #top_k_docs = reranked[:10]
-        #return top_k_docs
 
     def reciprocal_rank_fusion(self,sparse_results,dense_results, k=60):
         fused_scores = {}
