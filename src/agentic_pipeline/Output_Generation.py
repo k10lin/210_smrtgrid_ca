@@ -118,5 +118,5 @@ class Output_Generation:
                     "result": raw_lookup.get(trace["subquery"])
                 }
                 for trace in state["explanatory"]["provenance"]["operator_trace"]
-            ])
+            ], indent=2)
         })
