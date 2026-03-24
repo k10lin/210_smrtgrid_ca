@@ -58,15 +58,16 @@ def extract_model_map(output_data):
 
 
 def merge_datasets(gold_map, model_map, context_map):
-    all_questions = set(gold_map.keys()).union(set(model_map.keys()))
+    # INTERSECTION instead of UNION:
+    shared_questions = set(gold_map.keys()).intersection(set(model_map.keys()))
 
     merged = []
 
-    for q in sorted(all_questions):
+    for q in sorted(shared_questions):
         merged.append({
             "question": q,
-            "gold_answer": gold_map.get(q, ""),
-            "model_answer": model_map.get(q, ""),
+            "gold_answer": gold_map[q],
+            "model_answer": model_map[q],
             "retrieved_contexts": context_map.get(q, []),
         })
 
@@ -94,14 +95,14 @@ def main():
     with open(dest_file, "w") as f:
         json.dump(merged, f, indent=2)
 
-    # --- Debug / sanity checks ---
+    # Debug / sanity checks
     total = len(merged)
     with_gold = sum(1 for x in merged if x["gold_answer"])
     with_model = sum(1 for x in merged if x["model_answer"])
     with_context = sum(1 for x in merged if x["retrieved_contexts"])
 
-    print("✅ Merge complete!")
-    print(f"Total questions: {total}")
+    print("✅ Intersection merge complete!")
+    print(f"Total shared questions: {total}")
     print(f"With gold answers: {with_gold}")
     print(f"With model answers: {with_model}")
     print(f"With contexts: {with_context}")
