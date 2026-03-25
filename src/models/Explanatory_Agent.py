@@ -924,8 +924,11 @@ class Explanatory_Agent:
 
                         data = result
                         if accumulated is not None:
-                            for col in result.index:
-                                accumulated[col] = result.loc[col]
+                            for col in raw_features:
+                                if col in result.columns:
+                                    accumulated[col] = result[col]
+                                elif col in result.index:
+                                    accumulated[col] = result.loc[col]
                             print(
                                 f"accumulated keys after aggregation: {list(accumulated.keys())}")
 
