@@ -300,7 +300,7 @@ class Explanatory_Agent:
                 "valid_intents": None,
                 "transitions": {"normalization"},
                 "agg_metric": {"max", "min", "mean", "sum", "count", "median"},
-                "terminal_for_output_types": {"scalar"}
+                "terminal_for_output_types":{"scalar","row_set"}
             },
             "normalization": {
                 "description": "Compute ratio or relative metric between two scalar features (e.g. demand/capacity)",
