@@ -1,0 +1,20 @@
+California’s electricity generation infrastructure represents the supply-side capacity that must meet projected electricity demand, with total operating capacity reflecting all available generation sources but not all of it being dispatchable at peak times. This distinction between total capacity and reliable capacity is critical for understanding grid adequacy.
+
+California has approximately 1,527 operating generation facilities with a total capacity of about 86,403 MW as of March 2026. This includes a mix of fuel types such as natural gas, solar, hydropower, wind, geothermal, nuclear, and bioenergy.
+
+Natural gas and oil generation account for the largest share of capacity at approximately 37,661 MW, followed by solar at approximately 24,486 MW and hydropower at approximately 11,962 MW. Wind, geothermal, nuclear, and bioenergy contribute smaller portions of total capacity but still play important roles in the overall energy mix.
+
+A significant portion of California’s generation capacity comes from variable renewable sources such as solar and wind, which cannot be relied upon during peak evening demand when solar output declines. As a result, total nameplate capacity overstates the amount of reliable generation available during peak demand periods.
+
+Generation capacity is concentrated in counties such as Kern, Los Angeles, Riverside, and San Bernardino, which also correspond to regions with high electricity demand and significant infrastructure development. This spatial alignment reflects both resource availability and proximity to major population centers.
+
+There are approximately 19,846 MW of additional generation capacity in development, with most of this pipeline consisting of hydropower, solar, and wind projects. This indicates continued growth in renewable generation, although the timing and reliability of these additions remain uncertain.
+
+California has retired approximately 7,653 MW of generation capacity, including significant amounts of nuclear and natural gas generation. These retirements reduce available firm capacity and increase reliance on newer and often more variable generation sources.
+
+California’s nuclear generation is concentrated in the Diablo Canyon power plant, which provides approximately 2,394 MW of capacity and represents one of the largest sources of firm, carbon-free electricity in the state.
+
+Although total generation capacity is approximately 86,403 MW, a substantial portion of this capacity is variable and may not be available during peak demand periods. ClimateFEAT projections estimate peak demand reaching approximately 71,000 MW by 2040, while CEC forecasts range from approximately 66,318 MW to 72,099 MW, indicating that available reliable capacity may be close to or below required levels under certain scenarios.
+
+The gap between total generation capacity and dispatchable capacity is a key driver of reliability risk, particularly during peak demand periods when renewable generation is limited and demand is highest.
+California’s generation infrastructure appears sufficient in total capacity but is constrained by variability and declining firm generation, making the grid increasingly dependent on storage, imports, and flexible resources to meet peak demand.

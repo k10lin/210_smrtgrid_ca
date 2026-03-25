@@ -1,0 +1,23 @@
+Energy storage is a critical component of California’s electricity system because it provides dispatchable capacity during peak demand hours when solar generation is declining. Battery storage plays a key role in meeting evening peak demand, particularly during summer hours around 17–18 when electricity usage is highest.
+
+California has approximately 284,907 energy storage installations with a total capacity of about 25,580 MW as of October 2025. Lithium-ion batteries are the dominant technology and are typically configured for four-hour duration, allowing them to supply electricity during peak demand periods.
+
+The majority of storage capacity is utility-scale, accounting for approximately 22,518 MW or 88 percent of total capacity, while residential storage contributes about 2,213 MW and commercial storage contributes about 849 MW. This indicates that large-scale grid-connected storage is the primary contributor to system reliability.
+
+Energy storage capacity in California has grown rapidly, with approximately 5,103 MW added in 2024 and 8,152 MW added in 2025. This rapid growth has been driven by investment incentives, declining battery costs, and regulatory procurement requirements.
+
+Storage capacity is concentrated in major utility territories, with Southern California Edison accounting for the largest share, followed by PG&E and SDG&E. This reflects both population distribution and grid infrastructure investment patterns.
+
+Within CAISO, storage capacity is approximately 13,009 MW in SCE territory, 5,481 MW in PG&E territory, and 3,797 MW in SDG&E territory, for a total of approximately 22,287 MW of CAISO-connected storage.
+
+Storage capacity is concentrated in counties such as Kern, Riverside, San Diego, and San Bernardino, which are also regions with high electricity demand and strong growth. This spatial alignment indicates that storage deployment is closely tied to areas with increasing demand and grid stress.
+
+Battery storage contributes directly to meeting peak electricity demand by discharging energy during high-demand periods, effectively increasing available system capacity. At peak hour, storage is treated as dispatchable capacity and is combined with firm generation to meet demand.
+
+Most battery storage systems in California have a duration of approximately four hours, which limits their ability to supply electricity during prolonged peak demand events. If high demand persists beyond this duration, storage becomes depleted and cannot continue to support the grid.
+
+Extreme heat events can increase electricity demand while also reducing the effectiveness of storage, because sustained high temperatures can extend peak demand across multiple hours or days. In these cases, storage may not fully recharge between peak periods, increasing the risk of capacity shortages.
+
+When combined with firm generation capacity of approximately 49,754 MW, total available capacity including storage reaches approximately 72,041 MW in CAISO. ClimateFEAT projections estimate peak demand reaching approximately 71,086 MW by 2040 under high-emissions scenarios, while CEC forecasts range from approximately 66,318 MW to 72,099 MW.
+
+Energy storage significantly improves grid reliability by providing flexible capacity during peak demand periods, but its limited duration makes it vulnerable during prolonged extreme heat events, which are a key driver of future electricity demand risk.

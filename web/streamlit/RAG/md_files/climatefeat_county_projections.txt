@@ -1,0 +1,19 @@
+ClimateFEAT produces county-level peak electricity demand projections for all 58 California counties, where peak demand is defined as the mean of the top 1% of predicted daily demand values per year. These projections are generated using an ensemble of climate models under different emissions scenarios, including SSP3-7.0 and SSP2-4.5.
+
+Los Angeles County has the highest projected peak demand across all years, with approximately 19,176 MWh in 2025 increasing to approximately 23,727 MWh by 2040 under SSP3-7.0. San Diego County and Orange County consistently rank as the second and third highest demand counties, with peak demand exceeding 6,700 MWh by 2040. Riverside and San Bernardino counties also rank among the highest demand counties, reflecting strong demand growth in inland Southern California regions.
+
+Sacramento County experiences the largest%age increase in peak demand from 2025 to 2040, growing by approximately 47%. Riverside County grows by approximately 40%, while San Bernardino County grows by approximately 38% over the same period. Alameda County grows by approximately 38%, and San Diego County grows by approximately 36%. Los Angeles County has the largest absolute increase in demand, increasing by more than 4,500 MWh between 2025 and 2040.
+
+Inland counties such as Riverside, San Bernardino, and Sacramento experience faster demand growth than coastal counties due to stronger climate-driven increases in temperature and cooling demand. Coastal counties such as San Francisco and San Mateo show more moderate demand growth compared to inland regions. Some rural counties show very low or negative growth, including Lassen and Plumas, where demand remains relatively flat or declines slightly.
+
+
+Counties such as Humboldt and Tuolumne show very low demand growth, with increases of less than 5% between 2025 and 2040. Sierra County shows almost no change in demand, while Plumas and Lassen counties experience slight declines in projected peak demand.
+
+Peak demand projections under SSP3-7.0 are generally higher than SSP2-4.5 due to stronger warming and climate impacts. Despite differences in magnitude, both scenarios show consistent spatial patterns, with the same counties ranking highest in demand and growth.
+
+
+Counties with the fastest demand growth are typically those experiencing the greatest increases in extreme heat, which drives higher electricity demand for cooling. This demonstrates that climate change is a major driver of spatial variation in electricity demand growth across California.
+
+Each county projection includes a range of outcomes represented by the 10th to 90th%ile of the model ensemble. This range reflects uncertainty in climate projections and model variability, particularly under high-emissions scenarios.
+
+Electricity demand growth is uneven across California, with inland and high-population counties experiencing the largest increases. Large urban counties dominate total demand, while smaller counties contribute less to overall system load. Climate-driven demand increases are a major factor in rising peak electricity demand and regional differences in load growth.

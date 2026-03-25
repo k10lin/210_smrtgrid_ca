@@ -1,0 +1,16 @@
+ClimateFEAT produces electricity demand forecasts at the county level, but these must be aggregated to Transmission Access Charge (TAC) areas to compare with CEC and CAISO planning frameworks. Most counties map entirely to a single TAC area, while approximately 12 counties are split across multiple service territories and require population-weighted allocation.
+
+The three primary CAISO TAC areas correspond to the major investor-owned utilities: PG&E TAC in Northern and Central California, SCE TAC in Southern California, and SDG&E TAC in the San Diego region. Several non-CAISO service territories exist, including LADWP, SMUD, IID, and Valley Electric Association, which are not included in CAISO TAC aggregations.
+
+Many counties are fully assigned to a single TAC area, such as Alameda, San Francisco, and Santa Clara in PG&E territory, Orange and Riverside in SCE territory, and San Diego in SDG&E territory. Some counties are split between PG&E and SCE territories, including Kern, Santa Barbara, Tulare, Kings, Fresno, Madera, and Tuolumne. For example, Kern County is approximately 55% PG&E and 45% SCE, while Tulare County is approximately 40% PG&E and 60% SCE.
+
+Some counties are split between CAISO utilities and municipal or non-CAISO utilities. Los Angeles County is approximately 70% SCE and 30% LADWP. Imperial County is approximately 10% SCE and 90% IID. Sacramento County is approximately 55% PG&E and 45% SMUD.
+
+To aggregate county-level demand to TAC areas, counties that belong entirely to one TAC area are assigned fully to that area. For split counties, demand is multiplied by the population share assigned to each TAC area and then summed across all counties. For example, if Kern County has a peak demand of 1,000 MWh, then 550 MWh is assigned to PG&E and 450 MWh is assigned to SCE based on population shares.
+
+Population-weighted splits are approximations and may not perfectly reflect actual electricity load distribution, especially in areas with concentrated industrial or commercial demand. Municipal utility territories are excluded from CAISO TAC totals, even though ClimateFEAT produces forecasts for those counties.
+
+CEC forecasts are produced at the planning area level, which can be mapped to TAC areas, with PG&E, SCE, and SDG&E corresponding directly to their respective TAC regions. Non-CAISO planning areas such as LADWP, SMUD, and IID are not included in CAISO TAC aggregations.
+
+Accurate mapping from counties to TAC areas is necessary to compare ClimateFEAT forecasts with CEC and CAISO results, especially when analyzing regional demand, capacity adequacy, and transmission planning.
+

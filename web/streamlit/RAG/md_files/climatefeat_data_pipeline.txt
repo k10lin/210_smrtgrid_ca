@@ -1,0 +1,24 @@
+The ClimateFEAT data pipeline transforms raw weather observations and climate projections into county-level, population-weighted daily features for model training and inference. The pipeline consists of seven stages that process historical URMA data for training and LOCA2 climate projections for future inference while maintaining consistent spatial aggregation and feature engineering logic across both workflows.
+
+The pipeline includes seven stages: population grid construction, URMA weather ingestion, quality control and exploratory analysis, county assignment, feature engineering with population weighting, dataset assembly, and LOCA2 climate projection processing for inference. These stages ensure that raw gridded data is systematically converted into structured, county-level datasets suitable for machine learning models.
+
+Population weighting is used to ensure that weather features reflect conditions experienced by people rather than uninhabited land areas. This is necessary because large counties contain significant unpopulated regions that would otherwise bias simple area-averaged weather metrics. Population data from WorldPop is aligned to the URMA grid, and each weather variable is weighted by population so that densely populated areas contribute more to county-level features.
+
+Weather data is sourced from the URMA gridded dataset at approximately 2.5 km resolution and includes variables such as temperature, humidity, wind speed, and cloud cover. Specific analysis times are selected to align with electricity demand patterns, such as afternoon temperature and humidity values that correspond to peak cooling demand.
+
+Each URMA grid cell is assigned to a California county using spatial joins with Census TIGER boundary data. This allows weather data to be aggregated from grid-level resolution to county-level resolution for all 58 counties.
+
+Weather variables are aggregated to the county level using both simple averages and population-weighted averages, with population-weighted features being the primary inputs for modeling. Degree day metrics, including cooling degree days and heating degree days, are computed at the grid level before aggregation to preserve nonlinear temperature effects. Rolling weather features are also computed to capture sustained multi-day conditions such as heat waves.
+
+The final dataset is constructed by merging weather features with non-weather data sources including electricity demand, population, income, and calendar variables. Electricity demand is computed as the daily maximum hourly load per county, and all datasets are joined using date and county as keys to produce a unified training dataset.
+
+Future climate projections are sourced from LOCA2 CMIP6 datasets and processed using the same aggregation and feature engineering logic as historical data. Population weighting is applied after regridding population data to match the LOCA2 grid, and degree day metrics are computed consistently with the historical pipeline.
+
+LOCA2 climate projections do not include certain variables such as cloud cover or dew point, but the core features of temperature, humidity, and wind are retained, which provide the dominant signal for electricity demand prediction.
+
+Population-weighted aggregation and grid-level feature computation allow ClimateFEAT to capture localized and nonlinear effects of weather on electricity demand, particularly during extreme heat events and sustained temperature increases.
+
+Historical data flows from raw URMA weather inputs through spatial aggregation and feature engineering into a merged training dataset, while future data flows from LOCA2 climate projections through the same transformation process into inference-ready features for prediction.
+
+The ClimateFEAT data pipeline ensures consistency between historical training data and future climate projections while preserving spatial detail and population relevance, enabling accurate modeling of electricity demand under changing climate conditions.
+

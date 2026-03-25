@@ -1,0 +1,21 @@
+ClimateFEAT uses more than 70 raw features across multiple data sources, along with engineered features, to predict county-level electricity demand. The two primary models are a transformer-based model with five attention streams and a LightGBM baseline model. Model performance is evaluated using RMSE and population-weighted error metrics.
+
+The target variable is county-level maximum daily electricity demand, measured in megawatt-hours (MWh). The model is trained on a log per-capita transformation of demand and then converted back to total MWh for evaluation.
+
+ClimateFEAT integrates data from several categories, including weather, population, income, electricity usage, electric vehicles, data centers, and calendar features. These features are combined to capture both environmental and socioeconomic drivers of electricity demand.
+
+Weather features are derived from high-resolution URMA data and include temperature, cooling degree days, heating degree days, humidity, wind speed, and cloud cover. Cooling degree days, especially at higher thresholds such as 75°F, are key indicators of extreme heat and are strongly associated with increased electricity demand. Humidity and dew point–related features capture how moisture in the air amplifies cooling demand. Rolling weather features, such as multi-day averages and maximum temperatures, help capture sustained heat events.
+
+ClimateFEAT explicitly models heat waves using features such as high-threshold cooling degree days and rolling temperature and humidity aggregates. These features allow the model to capture nonlinear effects of extreme and sustained heat on electricity demand.
+
+Infrastructure features include cumulative data center capacity and electric vehicle population. Data center load and electric vehicle adoption are major drivers of electricity demand growth and are included as time-evolving features. 
+
+Population and per-capita income are key drivers of electricity demand and are included as core features in both models. Population is also used to normalize demand into per-capita terms during training.
+
+Engineered features include rolling weather aggregates and dew point depression, which measures the difference between temperature and humidity. These features improve the model’s ability to capture nonlinear interactions between climate variables and electricity demand. Baseline demand features from 2017 are included to anchor each county’s demand level and provide scale context.
+
+The ClimateFEAT transformer uses five parallel attention streams: Weather Time, Rolling Time, Geonumeric, Heat Wave, and Infrastructure Time. The Heat Wave stream has increased capacity to capture nonlinear effects of extreme temperatures and sustained heat events. The Infrastructure Time stream directly incorporates long-term trends such as data center growth and electric vehicle adoption.
+
+Electricity demand is influenced by both short-term weather conditions and long-term structural factors such as population growth, electrification, and infrastructure expansion. Extreme heat, particularly when sustained over multiple days, is a major driver of peak electricity demand.
+
+ClimateFEAT combines climate, infrastructure, and demographic data to model electricity demand in a way that captures both immediate weather impacts and long-term demand growth trends.

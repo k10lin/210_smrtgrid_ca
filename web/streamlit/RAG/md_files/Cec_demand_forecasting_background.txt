@@ -1,0 +1,28 @@
+The California Energy Commission produces the official statewide electricity demand forecast as part of the Integrated Energy Policy Report, which serves as the foundation for planning and decision-making across California’s electricity system. This forecast incorporates economic, demographic, and weather inputs to project future electricity demand and peak load.
+
+California’s electricity planning involves three primary agencies that rely on the CEC forecast for different purposes. The CEC produces the demand forecast, the CPUC uses it for resource planning and procurement decisions, and CAISO uses it for transmission planning and reliability assessments. CAISO historical peak demand ranged from approximately 43,800 MW to 51,500 MW between 2014 and 2024.
+
+The CEC forecast is sector-based and uses a combination of econometric and end-use models to estimate electricity demand across residential, commercial, industrial, and other sectors. Historical electricity consumption is correlated with economic activity, population, weather, and electricity rates, and these relationships are projected forward using forecasts of those same drivers.
+
+Electricity demand projections are influenced by population growth, household formation, economic output, and income levels. California’s population is projected to grow from approximately 39.2 million in 2024 to 41.3 million by 2040, while gross state product is projected to reach approximately $5.3 trillion by 2040.
+
+The CEC produces two main forecast scenarios: the Planning Forecast and the Local Reliability Scenario. The Planning Forecast uses mid-case assumptions and is used for system planning, while the Local Reliability Scenario uses higher-demand assumptions and is used for reliability and transmission planning.
+
+Electricity demand projections are adjusted using load modifiers such as behind-the-meter solar, energy efficiency, fuel substitution, and transportation electrification. These modifiers significantly increase total electricity demand, with transportation electrification and fuel substitution contributing large increases in load.
+
+Data centers are the largest contributor to projected electricity demand growth, with approximately 4,000 MW of large load applications reported by PG&E. Data centers are expected to add more than 3,000 MW to peak demand and contribute tens of thousands of GWh of additional electricity consumption by 2040.
+
+The 2024 IEPR projects statewide electricity consumption reaching approximately 395,870 GWh under the Planning Forecast and approximately 400,892 GWh under the Local Reliability Scenario by 2040. Peak demand is projected to reach approximately 66,798 MW under the Planning Forecast and approximately 68,519 MW under the Local Reliability Scenario.
+
+The CEC forecast relies on historical weather normalization to establish baseline conditions and evaluates peak demand under multiple scenarios such as 1-in-2, 1-in-5, 1-in-10, and 1-in-20 weather years. Climate projections are incorporated using WRF models, but only a subset of available models is currently used.
+
+The current forecasting approach relies on historical relationships between weather and demand and assumes relatively stable climate conditions. This limits the ability to incorporate stronger warming trends and extreme heat scenarios that fall outside historical patterns, leading to potential underestimation of future demand.
+
+The CEC methodology uses weather station data and fixed spatial mappings, which limits its ability to capture fine-scale geographic variation in climate impacts. It also relies on largely linear econometric relationships and a limited set of climate model projections, which reduces its ability to model nonlinear and nonstationary climate effects.
+
+ClimateFEAT addresses these limitations by using high-resolution gridded climate data, population-weighted aggregation, and transformer-based modeling to capture nonlinear interactions between temperature, humidity, and electricity demand. It also uses multiple climate scenarios and ensemble members to better represent uncertainty and future climate variability.
+
+Extreme heat and climate change introduce nonlinear and nonstationary effects that are not well captured by traditional econometric forecasting methods. Models that directly incorporate climate projections and nonlinear relationships can better estimate future electricity demand under changing conditions.
+
+The CEC demand forecast provides a strong baseline for electricity planning, but its reliance on historical relationships limits its ability to fully capture climate-driven demand growth, which ClimateFEAT is designed to address.
+

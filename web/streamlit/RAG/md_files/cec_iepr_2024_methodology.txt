@@ -1,0 +1,36 @@
+The California Energy Commission (CEC) develops the California Energy Demand Forecast as part of the Integrated Energy Policy Report (IEPR), and this forecast is used by the CPUC for resource planning and by CAISO for transmission planning and reliability assessments.
+
+The forecast projects electricity consumption, sales, peak demand, and key drivers such as solar, storage, electric vehicles, and electrification through 2040 across eight planning areas and twenty forecast zones.
+
+The 2024 IEPR Update is a limited update to the 2023 forecast, incorporating one additional year of historical data along with updated economic, demographic, and electricity rate projections.
+
+The CEC uses an econometric forecasting approach that models historical relationships between electricity consumption and drivers such as economic activity, population, electricity rates, and weather.
+
+These historical relationships are then projected forward using forecasts of the same drivers, and load modifiers are applied to adjust the baseline demand.
+
+The forecast produces two primary scenarios: the Planning Forecast, which uses mid-level assumptions, and the Local Reliability Scenario, which uses higher-demand assumptions and results in higher projected electricity demand.
+
+The forecast uses different modeling approaches by sector, including an end-use model calibrated with econometric methods for residential demand, econometric models for commercial and industrial sectors, and trend-based models for transportation, communication, utilities, and streetlighting.
+
+Each sector model establishes historical correlations between electricity consumption and key drivers such as income, employment, weather, and electricity prices.
+
+The forecast operates at the level of eight planning areas and twenty forecast zones, which roughly correspond to utility service territories and subregions. Weather data and econometric relationships are modeled at the planning-area or forecast-zone level rather than at finer spatial resolution.
+
+The CEC uses historical weather station data to construct variables such as heating degree days (HDD) and cooling degree days (CDD), which are correlated with electricity demand. The 2024 IEPR Update incorporates climate projections using hourly output from four Weather Research and Forecasting (WRF) models localized to weather stations. Four additional WRF model runs were available but were not included in the 2024 forecast because they showed significantly higher warming trends that required further evaluation. The methodology uses detrended temperature series centered on 2023, which removes long-term climate trends and assumes stationary weather distributions.
+
+Peak electricity demand is evaluated under multiple weather scenarios, including 1 in 2, 1 in 5, and 1 in 10 weather years. The 1 in 2 scenario is used for resource adequacy and integrated resource planning, while more extreme scenarios are used for transmission and reliability studies.
+
+The 2024 IEPR Update uses utility application data rather than historical trends to forecast data center electricity demand. Applications are categorized into stages including T&D Planning, Group 1, Group 2, and Group 3, with different confidence levels applied to each category depending on the scenario. A utilization factor of 67% is applied to convert requested data center capacity into estimated peak electricity demand. Data center demand is projected to grow at approximately 15 to 20% annually from 2024 to 2030, and data centers are expected to add more than 3,000 MW to CAISO peak demand by 2040.
+
+Behind-the-meter solar capacity reached approximately 17.2 GW by the end of 2023. Capacity factors for solar generation were revised downward by 3 to 4%age points, reducing estimated electricity generation by 1,400 to 2,400 GWh annually. Battery storage adoption has increased significantly, with approximately 69% of new residential solar systems including storage under the net billing tariff.
+
+Additional Achievable Energy Efficiency (AAEE) reduces electricity demand, with Scenario 3 saving approximately 13,500 GWh by 2040. Additional Achievable Fuel Substitution (AAFS) increases electricity demand, primarily due to electrification of appliances, and results in a net increase in electricity consumption when combined with efficiency measures. Transportation electrification significantly increases electricity demand, with zero-emission vehicle adoption projected to reach 14.6 million by 2035 and contribute approximately 44,000 GWh of additional load by 2040.
+
+Electricity demand projections are influenced by population growth, household formation, economic output, income levels, and employment. California’s population is projected to grow from 39.2 million in 2024 to 41.3 million by 2040, while gross state product is projected to reach $5.3 trillion by 2040. Electricity rates have increased significantly in recent years due to factors such as wildfire mitigation costs and increased generation expenses.
+
+Under the Planning Forecast, managed electricity sales are projected to reach 411,121 GWh and peak demand is projected to reach 66,798 MW. Under the Local Reliability Scenario, managed electricity sales are projected to reach 420,154 GWh and peak demand is projected to reach 68,519 MW. The 2024 IEPR forecast is significantly higher than the 2023 forecast, primarily due to increased data center demand and reduced assumptions for behind-the-meter solar generation.
+
+The forecasting approach relies on historical correlations and detrended weather data, which limits its ability to capture nonstationary climate trends and increasing extreme heat conditions. This limitation can lead to underestimation of future electricity demand under changing climate conditions.
+
+Future IEPR updates will focus on improving climate data integration, developing probabilistic hourly demand forecasts, revisiting data center assumptions, and increasing geographic resolution. Additional improvements include incorporating new climate model outputs, refining electric vehicle load modeling, and enhancing sector-specific models.
+

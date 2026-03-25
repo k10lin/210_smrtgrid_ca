@@ -1,0 +1,25 @@
+The ClimateFEAT feature engineering pipeline transforms raw data into model-ready features before training while preventing data leakage by applying consistent transformations across splits. The final dataset contains over 127,000 samples and more than 70 features derived from weather, infrastructure, and demographic data.
+
+The target variable is maximum daily electricity demand per county measured in MWh, which is transformed into a log per-capita form to normalize for population differences and stabilize model training. Predictions are converted back to total MWh by applying the exponential transformation and multiplying by population.
+
+The target variable is maximum daily electricity demand per county measured in MWh, which is transformed into a log per-capita form to normalize for population differences and stabilize model training. Predictions are converted back to total MWh by applying the exponential transformation and multiplying by population.
+
+Cooling degree days and heating degree days are key features that measure how much temperature deviates from a baseline threshold, with higher cooling degree days indicating increased electricity demand for air conditioning. Cooling degree days at higher thresholds, such as 75°F, are especially important for capturing extreme heat conditions that drive peak demand.
+
+Dew point depression measures the difference between temperature and humidity and is a critical feature for capturing thermal discomfort and cooling demand. Lower values indicate high humidity, which increases perceived heat and electricity demand, while higher values indicate dry conditions with lower cooling requirements.
+
+Rolling aggregates such as multi-day sums and averages are used to capture sustained weather patterns rather than single-day events. These features allow the model to represent heat waves and prolonged temperature extremes that significantly impact electricity demand.
+
+Baseline electricity demand features from 2017 provide a reference point for each county’s typical demand level and seasonal pattern. These features help the model account for structural differences across counties, such as climate, population density, and energy usage behavior.
+
+Infrastructure features include cumulative data center load and electric vehicle adoption, both of which are major drivers of long-term electricity demand growth. Future projections for these features are based on growth rates derived from CEC forecasts and applied consistently across counties within each utility region.
+
+Population and income are key socioeconomic drivers of electricity demand, with population used for normalization and income acting as a proxy for energy usage behavior and access to cooling technologies.
+
+Weather features are population-weighted to reflect conditions experienced by residents rather than geographic averages, ensuring that densely populated areas contribute more to demand modeling than uninhabited regions.
+
+Feature selection prioritizes population-weighted climate variables, infrastructure growth indicators, and key socioeconomic factors while removing features with low predictive value such as commuting data and geographic area.
+
+Electricity demand is driven by a combination of short-term weather conditions and long-term structural factors, and feature engineering enables the model to capture both immediate climate impacts and sustained demand trends.
+
+Feature engineering is critical to ClimateFEAT’s performance because it enables the model to capture nonlinear relationships between temperature, humidity, infrastructure growth, and electricity demand, particularly during extreme weather events.
