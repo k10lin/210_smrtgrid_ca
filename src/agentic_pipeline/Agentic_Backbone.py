@@ -32,6 +32,16 @@ class QueryRequest(BaseModel):
 
 e2e_pipeline = None
 
+NODE_MESSAGES = {
+    "query_decomposition": "🔍 Decomposing query...",
+    "explanatory_agent": "🧠 Analyzing intent...",
+    "ToT_reasoning_agent": "💭 Extended thinking...",
+    "DynamoDB_retrieval": "📊 Retrieving structured data...",
+    "Unstructured_retrieval": "📄 Retrieving documents...",
+    "Predictive_agent": "🔮 Retrieving future forecasts...",
+    "Graph_builder": "📈 Building visualizations...",
+    "synthesizer_node": "✍️ Synthesizing answer...",
+}
 class Agentic_Backbone:
     def __init__(self, query_module, dynamo_tools_module, text_module,
                  exp_agent_module, stats_agent_module, graph_builder_agent_module, pred_agent_module, output_module):
@@ -321,218 +331,28 @@ class Agentic_Backbone:
         return node
 
     async def run(self,query):
-        # initial_state = self.initialize_state("Compare the total load in San Mateo county on January 1, 2023 with the load "
-        #                                       "in Alameda county on the same day. What would happen if the temperature range was 10% wider that day?")
-        # initial_state = self.initialize_state("How did CAISO improve their summer assessment modeling and what is their methodology to calculate planning reserve margin? ")
-        # ===== Question 1 =====
-        # initial_state = self.initialize_state(
-        #     "Retrieve the extreme humidity days between 2019-2020.", decomposed_queries={}
-        # )
-        # initial_state = self.initialize_state(
-        #     "What was the relationship between the number of battery electric vehicles (BEVs) and the income per capita "
-        #     "in Alameda between Jan 1, 2018 - Jan 1, 2019? ", decomposed_queries={})
 
-        # ===== Question 2 (Compound example with pure s3 retrieval)=====
-        # initial_state = self.initialize_state(
-        # "What has been the effect of EV vehicles on load forecasting in recent times?"
-        # "On the other hand, what has been the effect of datacenters on load forecasting in recent times?",
-        # decomposed_queries={})
-
-        # ===== Question 3 (Compound example with pure computation)=====
-        # initial_state = self.initialize_state(
-        #     "For San Francisco county and Los Angeles county from 2018 to 2023, how would the peak "
-        #     "electricity demand relative to existing cumulative utility capacity have "
-        #     "changed if there was an 10% increase in extreme summer heat days over the "
-        #     "same timeframe.", decomposed_queries={})
-
-        # ===== Question 4 (Compound example with pure computation + 1 s3 retrieval)=====
-        # initial_state = self.initialize_state(
-        #     "For San Francisco county and Los Angeles county from 2018 to 2023, how would the peak "
-        #     "electricity demand relative to existing cumulative utility capacity have "
-        #     "changed if there was an 10% increase in extreme summer heat days over the "
-        #     "same timeframe. What was the ratio of hot days to cold days from 2019 to 2020. "
-        #     "What has been the effect of EV vehicles on load forecasting in recent times?", decomposed_queries={})
-
-        # ===== Question 5 (Most complex example) =====
-        # initial_state = self.initialize_state(
-        #     "For high-growth counties in California such as San Francisco and Los Angeles from 2018 to 2023, how would the peak "
-        #     "electricity demand relative to existing cumulative utility capacity have "
-        #     "changed if there was an 10% increase in extreme summer heat days over the "
-        #     "same timeframe. What was the forecasted value for the daily electricity usage "
-        #     "on March 1, 2023 and what will it be in 2033?"
-        #     "Based on CAISO planning assumptions which counties are at risk "
-        #     "of capacity shortfall?",decomposed_queries={})
-
-        # Question 6
-        # initial_state = self.initialize_state(
-        #     "What WRF model runs did the CEC use for the 2024 IEPR?",decomposed_queries={}
-        # )
-
-        # Question 7
-        # initial_state = self.initialize_state(
-        #     "What planned improvements did the CEC identify for the 2025 IEPR?", decomposed_queries={}
-        # )
-
-        # Question 8
-        # initial_state = self.initialize_state(
-        #     "How much incremental data center load does the Planning Forecast include versus 2023?", decomposed_queries={}
-        # )
-        # Question 9
-        # initial_state = self.initialize_state(
-        #     "What is the Alternative Local Reliability scenario?", decomposed_queries={}
-        # )
-
-        # Question 10
-        # initial_state = self.initialize_state(
-        #     "How do known loads affect the peak hour timing?", decomposed_queries={}
-        # )
-
-        # Question 11
-        # initial_state = self.initialize_state(
-        #     "How does the CEC categorize data center applications by confidence level?", decomposed_queries={}
-        # )
-
-        #  Question 12
-        # initial_state = self.initialize_state(
-        #     "What is the MOU between the CEC, CPUC, and CAISO?", decomposed_queries={}
-        # )
-
-        # GOLD QUESTION TESTS:
-
-        # Question 1
-        # initialState = self.initialize_state("What metric is used in Climatefeat Model Performance to evaluate model accuracy?",decomposed_queries={})
-
-        # Question 2
-        # initialState = self.initialize_state(
-        #     "According to Data Centers and Their Energy Consumption: Frequently Asked Questions, what major technological "
-        #     "trend is driving increased electricity demand from data centers?", decomposed_queries={})
-
-        # Question 3
-        # initialState = self.initialize_state(
-        #     "What is ClimateFEAT's model architecture?", decomposed_queries={})
-
-        # Question 4
-        # initialState = self.initialize_state(
-        #     "Which document best evaluates summer electricity demand, generation availability, and reliability risks "
-        #     "under extreme heat conditions?", decomposed_queries={})
-
-        # Question 5
-        # initialState = self.initialize_state(
-        #     "What is the projected peak electricity load in 2045 according to the transmission outlook?", decomposed_queries={})
-
-        # Question 6
-        # initialState = self.initialize_state(
-        #     "What are the main stages of the ClimateFEAT data pipeline?", decomposed_queries={})
-
-        # Question 7
-        # initialState = self.initialize_state(
-        #     "What are the main drivers of electricity demand growth in the US and in California?", decomposed_queries={})
-
-        # Question 8
-        # initialState = self.initialize_state(
-        #     "How do extreme heat events impact electricity demand and grid reliability, and h"
-        #     "ow are these effects incorporated into forecasting models?",
-        #     decomposed_queries={})
-
-        # Question 9
-        # initialState = self.initialize_state(
-        #     "Which county has the highest and lowest average income?",
-        #     decomposed_queries={})
-
-        # Question 10
-        # initialState = self.initialize_state(
-        #     "What was the load forecast measured in 2022, and what will it be in 2032?",
-        #     decomposed_queries={})
-
-        # Question 11
-        # initialState = self.initialize_state(
-        #     "How many extreme heat days happened during the summer (june to august) of 2019?",
-        #     decomposed_queries={})
-
-        # Question 12
-        # initialState = self.initialize_state(
-        #     "What is the county in Oregon that has the most load forecast projected in 2028?",
-        #     decomposed_queries={})
-
-        # Question 13
-        # initialState = self.initialize_state(
-        #     "Which county had the smallest number of people entering for their commute who didn’t live there on "
-        #     "January 1st, 2018?",
-        #     decomposed_queries={})
-
-        # Question 14
-        # initialState = self.initialize_state(
-        #     "How many more Electric Vehicles (BEVs) were there in San Mateo at the start of 2021 compared to 2020?",
-        #     decomposed_queries={})
-
-        # Question 15
-        # initialState = self.initialize_state(
-        #     "Which county saw the largest % increase in population density between Jan 1, 2019 and Jan 1, 2021?",
-        #     decomposed_queries={})
-
-        # Question 16
-        # initialState = self.initialize_state(
-        #     "What was the min and max cloud cover percentage for Monterey county in 2018?",
-        #     decomposed_queries={})
-
-        # Question 17
-        # initialState = self.initialize_state(
-        #     "Was the peak max daily electricity demand higher in San Francisco or San Mateo county in 2021?",
-        #     decomposed_queries={})
-
-        # Question 18
-        # initialState = self.initialize_state(
-        #     "Retrieve extreme humidity days for San Francisco between 2019-2020?",
-        #     decomposed_queries={})
-
-        # Question 19
-        # initialState = self.initialize_state(
-        #     "What was the ratio of hot days to cold days in Santa Cruz between 2018-2020?",
-        #     decomposed_queries={})
-
-        # Question 20
-        # initialState = self.initialize_state(
-        #     "What was the relationship between the number of battery electric vehicles (BEVs) and the income per capita "
-        #     "in Alameda between Jan 1, 2018 - Jan 1, 2019?",
-        #     decomposed_queries={})
-
-        # Hard questions
-        # Question 21
-        # initialState = self.initialize_state(
-        #     "How will the increased usage of AI over the next 10 years contribute to load forecast, and which 3 "
-        #     "counties are likely to be most affected by this?",
-        #     decomposed_queries={})
-
-        # Question 22
-        # initialState = self.initialize_state(
-        #     "Are there any factors in the data which are driving the load forecast down opposed to up over the next 10 years? ",
-        #     decomposed_queries={})
-
-        # Question 23
-        # initialState = self.initialize_state(
-        #     "What is the impact of weather on load forecasting in San Francisco compared to Inyo county in 2020?",
-        #     decomposed_queries={})
-
-        # Question 24
-        # initialState = self.initialize_state(
-        #     "How many counties in California saw average temperatures above 95 degrees F for 10 days straight in 2020?",
-        #     decomposed_queries={})
-
-        # Question 25
-        # initialState = self.initialize_state(
-        #     "What are the main drivers of electricity demand growth in the US and in California?",
-        #     decomposed_queries={})
         initial_state = self.initialize_state(query, decomposed_queries={})
+        final_state = None
 
-        result = await self.graph.ainvoke(input=initial_state)
+        async for event in self.graph.astream_events(input=initial_state, version="v2"):
+            if event["event"] == "on_chain_start":
+                node_name = event.get("name", "")
+                if node_name in NODE_MESSAGES:
+                    yield "status", node_name
+            elif event["event"] == "on_chain_end" and event.get("name") == "LangGraph":
+                final_state = event["data"].get("output")
 
-        png_bytes = self.graph.get_graph().draw_mermaid_png()
+        yield "result", final_state
+        #result = await self.graph.ainvoke(input=initial_state)
 
-        with open("workflow.png", "wb") as f:
-            f.write(png_bytes)
+        #png_bytes = self.graph.get_graph().draw_mermaid_png()
 
-        print("Saved workflow.png")
-        return result
+        # with open("workflow.png", "wb") as f:
+        #     f.write(png_bytes)
+        #
+        # print("Saved workflow.png")
+        # return result
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -567,10 +387,20 @@ async def health():
 @app.post("/query")
 async def run_pipeline(request: Request, body: QueryRequest):
     e2e_pipeline = request.app.state.pipeline
-    final_state = await e2e_pipeline.run(body.query)
-    final_state_outputs = final_state.get("output", {})
 
-    async def stream_and_log():
+    async def stream_all():
+        final_state = None
+        async for event_type, data in e2e_pipeline.run(body.query):
+            if event_type == "status":
+                msg = NODE_MESSAGES.get(data, f"Processing {data}...")
+                yield f"STATUS: {msg}\n"
+            elif event_type == "result":
+                final_state = data
+        if final_state is None:
+            yield "__STATUS__Error: pipeline returned no result__STATUS__"
+            return
+
+        final_state_outputs = final_state.get("output", {})
         answer_parts = []
         async for chunk in e2e_pipeline.synthesizer.stream_final_response(
                 sub_queries="\n".join(final_state_outputs.get("subqueries", [])),
@@ -594,24 +424,7 @@ async def run_pipeline(request: Request, body: QueryRequest):
         )
 
     return StreamingResponse(
-        stream_and_log(),
+        stream_all(),
         media_type="text/event-stream",
         headers={"X-Accel-Buffering": "no"}
     )
-
-
-# if __name__ == "__main__":
-#     pc = PipelineCache()
-#     qd = Query_Decomposition(cache=pc)
-#     dynamo = DynamoDB_Retrieval_Tool()
-#     # orchestrator = Orchestrator_Module()
-#     s3 = Hybrid_Retrieval_Reranker(cache=pc)
-#     exp_agent = Explanatory_Agent(cache=pc)
-#     stats_agent = Counterfactual_Agent()
-#     graph_builder_agent = GraphBuilderAgent()
-#     pred_agent = Predictive_Agent()
-#     output = Output_Generation()
-#     e2e_pipeline = Agentic_Backbone(qd, dynamo, s3,
-#                                     exp_agent, stats_agent, graph_builder_agent,
-#                                     pred_agent, output)
-#     e2e_pipeline.main()

@@ -101,7 +101,7 @@ class GraphBuilderAgent:
                 chart_type = chart_spec["chart_type"]
                 x = chart_spec.get("x_axis")
                 y = chart_spec.get("y_axis")
-                groupby = "county" if df["county"].nunique() > 1 else None
+                groupby = "county" if "county" in df.columns and df["county"].nunique() > 1 else None
                 graph_b64 = ''
                 try:
                     if chart_type == "scatter":
