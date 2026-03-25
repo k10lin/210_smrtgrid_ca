@@ -851,6 +851,10 @@ class Explanatory_Agent:
                             end_date=end_date,
                             counties=county_names,
                         )
+                        months = step.get("params", {}).get("months")
+                        if months and not data.empty:
+                            data['date'] = pd.to_datetime(data['date'])
+                            data = data[data['date'].dt.month.isin(months)]
                     elif operator == "extreme_event_subset":
 
                         raw_features = [get_base_feature(
