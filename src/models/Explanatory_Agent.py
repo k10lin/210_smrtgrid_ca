@@ -878,8 +878,8 @@ class Explanatory_Agent:
                             data["month"] = pd.to_datetime(data["date"]).dt.month
                             result = data.groupby("month")[raw_features].agg(agg_metric).reset_index()
                         elif group_by == "county":
-
-                            result = self.dynamo_tool.aggregation(data, raw_features, agg_metric, group_by=group_by)
+                            effective_metric = "mean" if agg_metric in {"max", "min"} else agg_metric
+                            result = self.dynamo_tool.aggregation(data, raw_features, effective_metric, group_by="county")
                             if params.requires_comparison:
                                 feature_col = raw_features[0]
                                 result = pd.DataFrame({
@@ -1103,7 +1103,7 @@ class Explanatory_Agent:
                 # also add county-level summary if county exists
                 if "county" in df.columns and features:
                     county_summary = self.summarize_county_level(
-                        df, features[0])
+			df, features[0], top_n=len(df["county"].unique()))
                     summary += f"\n\n{county_summary}"
 
                 sections.append(f"Q: {subquery}\nSummary:\n{summary}")
