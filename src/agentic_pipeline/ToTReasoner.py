@@ -374,7 +374,8 @@ class ToTReasoner:
             "- sufficient=True ONLY when the current operator produces the expected output type from context.\n"
             "- time_window_filter output type: row_set → never sufficient unless intent is 'retrieve'.\n"
             "- extreme_event_subset output type: row_set → never sufficient unless intent is 'retrieve'.\n"
-            "- aggregation output type: scalar → sufficient if intent is 'peak', 'count', 'trend', 'average'.\n"
+            "- aggregation output type: scalar → sufficient if intent is 'peak', 'count', 'average' AND requires_group_by=False.\n"
+            "- aggregation with group_by → output type: row_set → sufficient if requires_group_by=True.\n"
             "- normalization output type: ratio → sufficient if intent is 'ratio' or 'relative_comparison'.\n"
             "</task>"
         )

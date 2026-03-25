@@ -507,7 +507,9 @@ class Explanatory_Agent:
                      "requires_group_by and group_by_field:\n"
                      "- requires_group_by=true when query asks for a breakdown or comparison ACROSS multiple counties or time periods\n"
                      "- Examples that require group_by:\n"
-                     "  'Which county has the highest income?' → requires_group_by=true, group_by_field='county'\n"
+                     "- 'which county has highest/lowest X' → primary_intent='average', output_type='scalar', "
+                     "  requires_group_by=True, group_by_field='county'\n"
+                     "- Do NOT use retrieve for these — use average or peak with requires_group_by=True\n"
                      "  'Which county had the most BEVs?' → requires_group_by=true, group_by_field='county'\n"
                      "  'How did load change year over year?' → requires_group_by=true, group_by_field='year'\n"
                      "  'Show monthly average temperature' → requires_group_by=true, group_by_field='month'\n"
@@ -522,8 +524,10 @@ class Explanatory_Agent:
                      "- ratio intent → output_type: ratio\n"
                      "- correlation intent → output_type: row_set\n"
                      "- trend intent → output_type: row_set\n"
-                     "- average intent → output_type: scalar\n"
-                     "- peak, sum, count → output_type: scalar\n"
+                     "- average intent without group_by → output_type: scalar\n"
+                     "- average intent with requires_group_by=True → output_type: row_set\n"
+                     "- peak, sum, count without group_by → output_type: scalar\n"
+                     "- peak, sum, count with requires_group_by=True → output_type: row_set\n"
                      "- threshold_exceedance, retrieve intent → output_type: row_set\n"
                      }],
             messages=[{"role": "user", "content": [
