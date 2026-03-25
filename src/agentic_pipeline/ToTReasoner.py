@@ -26,6 +26,7 @@ class AppliedOperator(BaseModel):
     output_features: List[str]  # was output
     agg_metric: Optional[str] = None
     params: Optional[dict] = None
+    group_by: Optional[str] = None
 
 
 class OperatorEvalOutput(BaseModel):
@@ -103,6 +104,8 @@ class QueryIntent(BaseModel):
 	"area"
     ]] = None
     requires_comparison: bool
+    requires_group_by: bool = False
+    group_by_field: Optional[Literal["county", "date", "year", "month"]] = None
     requires_threshold_filter: bool
     output_type: Literal["scalar", "row_set", "ratio"]
     geography_level: Optional[str] = None
@@ -365,6 +368,8 @@ class ToTReasoner:
             "- count → how many, number of, count of days\n"
             "- mean → average, typical, mean\n"
             "- min → lowest, minimum\n\n"
+            "- If requires_group_by is True, aggregation must include a group_by field\n"
+            "- group_by options: county (for multi-county comparisons), date, year, month\n"
             "Sufficiency rules:\n"
             "- sufficient=True ONLY when the current operator produces the expected output type from context.\n"
             "- time_window_filter output type: row_set → never sufficient unless intent is 'retrieve'.\n"
@@ -380,6 +385,8 @@ class ToTReasoner:
             "Geography level: {geography_level}\n"
             "Geography name: {geography_name}\n"
             "Requires comparison: {intent_requires_comparison}\n"
+            "Requires group by: {requires_group_by}\n"        
+            "Group by field: {group_by_field}\n"              
             "Requires threshold filtering: {intent_requires_threshold}\n"
             "Expected output type: {intent_output_type}\n"
             "Valid operators for this intent: {valid_operators}\n"
@@ -408,6 +415,8 @@ class ToTReasoner:
             geography_level=intent.geography_level or "unknown",
             geography_name=intent.geography_name or "unknown",
             intent_requires_comparison=intent.requires_comparison,
+            requires_group_by=intent.requires_group_by,
+            group_by_field=intent.group_by_field or "none",
             intent_requires_threshold=intent.requires_threshold_filter,
             intent_output_type=intent.output_type,
             valid_operators=valid_ops,
@@ -848,44 +857,3 @@ class ToTReasoner:
 
         print(f"No toolUse block found for {node_type}")
         return None
-        #
-        # blocks = response["output"]["message"]["content"]
-        # text = None
-        # for block in blocks:
-        #     if "text" in block and block["text"] is not None:
-        #         text = block["text"]
-        #         print(f"Text block: {text[:200]}")
-        #         break
-        #
-        # if not text:
-        #     print(f"No text block found. Full blocks: {blocks}")
-        #     return None
-        #
-        # # Step 1 — extract JSON string
-        # try:
-        #     start = text.index("{")
-        #     end = text.rindex("}") + 1
-        #     json_str = text[start:end]
-        #     print(f"Extracted JSON: {json_str}")
-        # except ValueError as e:
-        #     print(f"No JSON found in text: {e}")
-        #     print(f"Full text: {text}")
-        #     return None
-        #
-        # # Step 2 — parse JSON string
-        # try:
-        #     data = json.loads(json_str)
-        # except json.JSONDecodeError as e:
-        #     print(f"Invalid JSON: {e}")
-        #     print(f"JSON string: {json_str}")
-        #     return None
-        #
-        # try:
-        #     if node_type == "feature":
-        #         return FeatureEvalOutput(**data)
-        #     elif node_type == "operator":
-        #         return OperatorEvalOutput(**data)
-        # except Exception as e:
-        #     print(f"Schema validation failed for {node_type}: {e}")
-        #     print(f"Data: {data}")
-        #     return None

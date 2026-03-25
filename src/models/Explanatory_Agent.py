@@ -484,30 +484,43 @@ class Explanatory_Agent:
 
                      "Intent definitions:\n"
                      "- ratio: query compares two metrics against each other (hot vs cold, demand vs capacity)\n"
-                     "- For population density queries → concept='total_pop', secondary_concept='area', "
-                     "  primary_intent='ratio', output_type='ratio'\n"
-                     "- peak: query asks for maximum, highest, worst-case value\n"
-                     "- sum: query asks for total value, sum of values \n"
+                     "- For population density queries → concept='total_pop', secondary_concept='area', primary_intent='ratio', output_type='ratio'\n"
+                     "- peak: query asks for maximum OR minimum single value (e.g. 'what was the peak demand', 'what was the lowest income')\n"
+                     "- peak is NOT appropriate for 'which county had highest X' — use retrieve instead\n"
+                     "- sum: query asks for total value, sum of values\n"
                      "- count: query asks how many days, events, occurrences\n"
                      "- threshold_exceedance: query asks which/when values crossed a threshold or extreme level\n"
                      "- trend: query asks for change over time, average, typical\n"
-                     "- retrieve: query asks to list, show, retrieve raw records, OR asks for year-over-year, "
-                     "  month-over-month, or time series data where individual values are needed\n"
-                     "- retrieve: also use when query asks 'which counties had highest X', "
-                     "'top counties by X', 'ranking of counties by X' — these retrieve raw records not compute a metric\n"
-                     "- peak: use ONLY when query asks for a single maximum value (e.g. 'what was the peak demand')\n"
-                     "- peak is NOT appropriate for 'which county had highest X' — use retrieve instead\n"
-                     "- average: query asks for mean, typical, average value\n\n"
-                     "- correlation: query asks for statistical relationship, association, or correlation between two variables\n"
-                     "  agg_direction: set to 'min' if query asks for minimum/lowest,\n"
-                     "'max' if asking for maximum/highest/peak,\n"
-                     "'mean' if asking for average,\n"
-                     "'sum' if asking for total/cumulative,\n"
-                     " null if not applicable\n"
+                     "- retrieve: query asks to list, show, retrieve raw records, OR asks for year-over-year, month-over-month, or time series data\n"
+                     "- retrieve: also use when query asks 'which counties had highest X', 'top counties by X', 'ranking of counties by X'\n"
+                     "- average: query asks for mean, typical, average value\n"
+                     "- correlation: query asks for statistical relationship, association, or correlation between two variables\n\n"
+
+                     
+                     "agg_direction field:\n"
+                     "- 'min' if query asks for minimum/lowest\n"
+                     "- 'max' if asking for maximum/highest/peak\n"
+                     "- 'mean' if asking for average\n"
+                     "- 'sum' if asking for total/cumulative\n"
+                     "- null if not applicable\n\n"
+            
+                     "requires_group_by and group_by_field:\n"
+                     "- requires_group_by=true when query asks for a breakdown or comparison ACROSS multiple counties or time periods\n"
+                     "- Examples that require group_by:\n"
+                     "  'Which county has the highest income?' → requires_group_by=true, group_by_field='county'\n"
+                     "  'Which county had the most BEVs?' → requires_group_by=true, group_by_field='county'\n"
+                     "  'How did load change year over year?' → requires_group_by=true, group_by_field='year'\n"
+                     "  'Show monthly average temperature' → requires_group_by=true, group_by_field='month'\n"
+                     "- requires_group_by=false when query asks for a single county or aggregate value\n"
+                     "- group_by_field options: 'county', 'year', 'month', null\n\n"
+                     
+                     "requires_comparison field:\n"
+                     "- true when query asks for highest AND lowest, or compares two or more entities\n"
+                     "- Examples: 'which county has highest and lowest income', 'compare SF and LA'\n\n"
+
                      "Output type mapping:\n"
-                     "Available output types: scalar, row_set, ratio\n\n"
                      "- ratio intent → output_type: ratio\n"
-                     "- correlation intent → output_type: row_set\n\n"
+                     "- correlation intent → output_type: row_set\n"
                      "- trend intent → output_type: row_set\n"
                      "- average intent → output_type: scalar\n"
                      "- peak, sum, count → output_type: scalar\n"
@@ -538,6 +551,8 @@ class Explanatory_Agent:
             "requires_comparison": query_intent.requires_comparison,
             "requires_threshold_filter": query_intent.requires_threshold_filter,
             "agg_direction": query_intent.agg_direction,
+            "requires_group_by": query_intent.requires_group_by,
+            "group_by_field": query_intent.group_by_field,
         }
         if query_intent.concept == "multiple" and query_intent.secondary_concept:
             plan_determinants["secondary_concept"] = query_intent.secondary_concept
@@ -847,11 +862,28 @@ class Explanatory_Agent:
                             f) for f in step["input_features"]]
                         raw_features = [f.lower() for f in raw_features]
                         agg_metric = step["agg_metric"]
+                        group_by = step.get("group_by",None)
                         stock_features = {
                             "bev", "cuml_utility_cap", "total_pop"}
                         degree_day_features = {"cdd65", "hdd65"}
 
-                        if "county" in data.columns and data["county"].nunique() > 1:
+                        if group_by == 'year':
+                            data["year"] = pd.to_datetime(data["date"]).dt.year
+                            result = data.groupby("year")[raw_features].agg(agg_metric).reset_index()
+                        elif group_by == 'month':
+                            data["month"] = pd.to_datetime(data["date"]).dt.month
+                            result = data.groupby("month")[raw_features].agg(agg_metric).reset_index()
+                        elif group_by == "county":
+
+                            result = self.dynamo_tool.aggregation(data, raw_features, agg_metric, group_by=group_by)
+                            if params.requires_comparison:
+                                feature_col = raw_features[0]
+                                result = pd.DataFrame({
+                                    "county": [result[feature_col].idxmax(), result[feature_col].idxmin()],
+                                    "rank": ["highest", "lowest"],
+                                    feature_col: [result[feature_col].max(), result[feature_col].min()]
+                                })
+                        elif "county" in data.columns and data["county"].nunique() > 1:
                             # multi-county comparison — preserve per-county breakdown
                             if agg_metric == "sum" and any(f in stock_features for f in raw_features):
                                 result = data.sort_values("date").groupby(

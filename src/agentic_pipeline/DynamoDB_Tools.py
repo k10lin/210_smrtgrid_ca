@@ -157,7 +157,6 @@ class DynamoDB_Retrieval_Tool:
         #
         # return results
 
-
     def aggregation(self, results:pd.DataFrame, input_features:list, metric:str, group_by:str | None = None) -> pd.DataFrame:
         """
         list=['count','sum','mean','min','max']
