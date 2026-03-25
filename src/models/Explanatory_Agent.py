@@ -287,7 +287,7 @@ class Explanatory_Agent:
                                "For retrieving multiple threshold-crossing records, not single values.",
                 "input_type": "row_set",
                 "output_type": "row_set",
-                "valid_intents": {"threshold_exceedance", "count"},
+                "valid_intents": {"threshold_exceedance"},
                 "transitions": {"aggregation"},
                 "terminal_for_output_types": {"row_set"},
                 "agg_metric": None,
@@ -300,7 +300,7 @@ class Explanatory_Agent:
                 "valid_intents": None,
                 "transitions": {"normalization"},
                 "agg_metric": {"max", "min", "mean", "sum", "count", "median"},
-                "terminal_for_output_types":{"scalar","row_set"}
+                "terminal_for_output_types": {"scalar", "row_set"}
             },
             "normalization": {
                 "description": "Compute ratio or relative metric between two scalar features (e.g. demand/capacity)",
@@ -496,14 +496,14 @@ class Explanatory_Agent:
                      "- average: query asks for mean, typical, average value\n"
                      "- correlation: query asks for statistical relationship, association, or correlation between two variables\n\n"
 
-                     
+
                      "agg_direction field:\n"
                      "- 'min' if query asks for minimum/lowest\n"
                      "- 'max' if asking for maximum/highest/peak\n"
                      "- 'mean' if asking for average\n"
                      "- 'sum' if asking for total/cumulative\n"
                      "- null if not applicable\n\n"
-            
+
                      "requires_group_by and group_by_field:\n"
                      "- requires_group_by=true when query asks for a breakdown or comparison ACROSS multiple counties or time periods\n"
                      "- Examples that require group_by:\n"
@@ -515,7 +515,7 @@ class Explanatory_Agent:
                      "  'Show monthly average temperature' → requires_group_by=true, group_by_field='month'\n"
                      "- requires_group_by=false when query asks for a single county or aggregate value\n"
                      "- group_by_field options: 'county', 'year', 'month', null\n\n"
-                     
+
                      "requires_comparison field:\n"
                      "- true when query asks for highest AND lowest, or compares two or more entities\n"
                      "- Examples: 'which county has highest and lowest income', 'compare SF and LA'\n\n"
@@ -837,10 +837,14 @@ class Explanatory_Agent:
                             print(
                                 f"[structured_ops] No valid features found for step: {step}, skipping subquery: {subquery}")
                             break
-
-                        county_names = [c.replace(' County', '').strip() for c in
-                                        params.counties] if params.counties else None
-
+                        known_counties = set(self.dynamo_tool.all_counties)
+                        county_names = [c.replace(' County', '').replace(', California', '').replace(', CA', '').strip()
+                                        for c in params.counties] if params.counties else None
+                        if county_names:
+                            county_names = [
+                                c for c in county_names if c in known_counties]
+                            if not county_names:
+                                county_names = None
                         data = self.dynamo_tool.time_window_filter(
                             features=raw_features,
                             start_date=start_date,
@@ -866,26 +870,32 @@ class Explanatory_Agent:
                             f) for f in step["input_features"]]
                         raw_features = [f.lower() for f in raw_features]
                         agg_metric = step["agg_metric"]
-                        group_by = step.get("group_by",None)
+                        group_by = step.get("group_by", None)
                         stock_features = {
                             "bev", "cuml_utility_cap", "total_pop"}
                         degree_day_features = {"cdd65", "hdd65"}
 
                         if group_by == 'year':
                             data["year"] = pd.to_datetime(data["date"]).dt.year
-                            result = data.groupby("year")[raw_features].agg(agg_metric).reset_index()
+                            result = data.groupby("year")[raw_features].agg(
+                                agg_metric).reset_index()
                         elif group_by == 'month':
-                            data["month"] = pd.to_datetime(data["date"]).dt.month
-                            result = data.groupby("month")[raw_features].agg(agg_metric).reset_index()
+                            data["month"] = pd.to_datetime(
+                                data["date"]).dt.month
+                            result = data.groupby("month")[raw_features].agg(
+                                agg_metric).reset_index()
                         elif group_by == "county":
-                            effective_metric = "mean" if agg_metric in {"max", "min"} else agg_metric
-                            result = self.dynamo_tool.aggregation(data, raw_features, effective_metric, group_by="county")
+                            effective_metric = "mean" if agg_metric in {
+                                "max", "min"} else agg_metric
+                            result = self.dynamo_tool.aggregation(
+                                data, raw_features, effective_metric, group_by="county")
                             if params.requires_comparison:
                                 feature_col = raw_features[0]
                                 result = pd.DataFrame({
                                     "county": [result[feature_col].idxmax(), result[feature_col].idxmin()],
                                     "rank": ["highest", "lowest"],
-                                    feature_col: [result[feature_col].max(), result[feature_col].min()]
+                                    feature_col: [
+                                        result[feature_col].max(), result[feature_col].min()]
                                 })
                         elif "county" in data.columns and data["county"].nunique() > 1:
                             # multi-county comparison — preserve per-county breakdown
@@ -936,9 +946,12 @@ class Explanatory_Agent:
                         raw_features = [get_base_feature(
                             f) for f in step["input_features"]]
                         print(f"normalization raw_features: {raw_features}")
-                        # ADD
                         print(
                             f"accumulated keys at normalization: {list(accumulated.keys()) if accumulated else None}")
+                        if accumulated:
+                            for k, v in accumulated.items():
+                                print(
+                                    f"  accumulated[{k}]: {v}, type={type(v)}")
                         if len(raw_features) < 2:
                             print(
                                 f"Normalization needs 2 features, got {raw_features}, skipping")
@@ -1106,7 +1119,7 @@ class Explanatory_Agent:
                 # also add county-level summary if county exists
                 if "county" in df.columns and features:
                     county_summary = self.summarize_county_level(
-			df, features[0], top_n=len(df["county"].unique()))
+                        df, features[0], top_n=len(df["county"].unique()))
                     summary += f"\n\n{county_summary}"
 
                 sections.append(f"Q: {subquery}\nSummary:\n{summary}")

@@ -90,12 +90,17 @@ class DynamoDB_Retrieval_Tool:
             # Return empty df with correct columns so downstream code doesn't break
             return pd.DataFrame(columns=['county', 'date'] + features)
 
+        # Convert Decimal types from DynamoDB to float
+        from decimal import Decimal
+        for col in df.columns:
+            if df[col].dtype == object:
+                df[col] = df[col].apply(lambda x: float(x) if isinstance(x, Decimal) else x)
         # Fill missing feature columns (sparse DynamoDB items won't have all attributes)
         for f in features:
             if f not in df.columns:
                 df[f] = None  # or pd.NA
             else:
-                df[f] = pd.to_numeric(df[f], errors='ignore')
+                df[f] = pd.to_numeric(df[f], errors='coerce')
  
         return df
     
@@ -165,7 +170,7 @@ class DynamoDB_Retrieval_Tool:
         Summarize values across counties or time.
         """
         input_features = [f.lower() for f in input_features]
-        agg_df = results[input_features].apply(pd.to_numeric, errors='ignore') # careful of NaNs
+        agg_df = results[input_features].apply(pd.to_numeric, errors='coerce') # careful of NaNs
 
         if group_by:
             agg_results = agg_df.groupby(results[group_by]).agg(metric)
