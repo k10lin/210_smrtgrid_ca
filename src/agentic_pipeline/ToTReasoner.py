@@ -273,7 +273,6 @@ class ToTReasoner:
 
     def generate_feature_eval_prompt(self, root, node, valid_ops, excluded_ops, intent):
         feature_desc_records = []
-
         sys_prompt = (
             "You are evaluating whether a feature needs additional operators to answer a query.\n\n"
             "<task>\n"
@@ -290,6 +289,13 @@ class ToTReasoner:
 
             "Available feature groups: Load metrics, Weather features, "
             "Population and demographic, Infrastructure features\n\n"
+
+            "Operator ordering rules — CRITICAL:\n"
+            "- time_window_filter MUST always be the first operator suggested\n"
+            "- aggregation can ONLY follow time_window_filter, never directly on a raw feature\n"
+            "- missing_operators must reflect only the NEXT immediate operator needed\n"
+            "- If time_window_filter has not been applied yet, ALWAYS suggest time_window_filter first\n"
+            "- NEVER suggest aggregation as the first/only missing operator\n\n"
 
             "Rules:\n"
             "- Only suggest operators listed as valid in the query context below.\n"
