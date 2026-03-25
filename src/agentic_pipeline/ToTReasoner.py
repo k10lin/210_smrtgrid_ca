@@ -376,6 +376,11 @@ class ToTReasoner:
             "- min → lowest, minimum\n\n"
             "- If requires_group_by is True, aggregation must include a group_by field\n"
             "- group_by options: county (for multi-county comparisons), date, year, month\n"
+            "- ALWAYS use agg_direction from query context to set agg_metric when provided\n"
+            "- agg_direction='max' → agg_metric='max'\n"
+            "- agg_direction='min' → agg_metric='min'\n"
+            "- agg_direction='mean' → agg_metric='mean'\n"
+            "- agg_direction='sum' → agg_metric='sum'\n"
             "Sufficiency rules:\n"
             "- sufficient=True ONLY when the current operator produces the expected output type from context.\n"
             "- time_window_filter output type: row_set → never sufficient unless intent is 'retrieve'.\n"
@@ -395,6 +400,7 @@ class ToTReasoner:
             "Requires group by: {requires_group_by}\n"
             "Group by field: {group_by_field}\n"
             "Requires threshold filtering: {intent_requires_threshold}\n"
+            "Agg direction from query: {agg_direction}\n"
             "Expected output type: {intent_output_type}\n"
             "Valid operators for this intent: {valid_operators}\n"
             "Excluded operators for this intent: {excluded_operators}\n"
@@ -425,6 +431,7 @@ class ToTReasoner:
             requires_group_by=intent.requires_group_by,
             group_by_field=intent.group_by_field or "none",
             intent_requires_threshold=intent.requires_threshold_filter,
+            agg_direction=intent.agg_direction or "none",
             intent_output_type=intent.output_type,
             valid_operators=valid_ops,
             excluded_operators=excluded_ops,
