@@ -101,7 +101,7 @@ class QueryIntent(BaseModel):
         "per_capita_personal_income_adjusted",
         "bev",
         "total_pop",
-	"area"
+        "area"
     ]] = None
     requires_comparison: bool
     requires_group_by: bool = False
@@ -386,8 +386,8 @@ class ToTReasoner:
             "Geography level: {geography_level}\n"
             "Geography name: {geography_name}\n"
             "Requires comparison: {intent_requires_comparison}\n"
-            "Requires group by: {requires_group_by}\n"        
-            "Group by field: {group_by_field}\n"              
+            "Requires group by: {requires_group_by}\n"
+            "Group by field: {group_by_field}\n"
             "Requires threshold filtering: {intent_requires_threshold}\n"
             "Expected output type: {intent_output_type}\n"
             "Valid operators for this intent: {valid_operators}\n"
@@ -528,6 +528,9 @@ class ToTReasoner:
                     # print(f"Overriding sufficient=True for feature node: {node.feature}")
 
                 node.evidence = assessed_evidence
+                # add here
+                print(
+                    f"[ToT DEBUG FEATURE] feature={node.feature}, missing_operators={assessed_evidence.missing_operators}, missing_groups={assessed_evidence.missing_feature_groups}")
 
                 # Add missing feature groups and operators to node's children
                 existing_children = {c.feature for c in node.children}
@@ -614,7 +617,9 @@ class ToTReasoner:
                                                                                                valid_next_ops, excluded_operators, intent)
                 assessed_evidence = self.generate_suff_score(
                     operator_sys_prompt, operator_user_prompt, intent, node_type="operator")
-                # print(f"RAW {node.feature} response: {assessed_evidence}")
+                # add this
+                print(f"[ToT DEBUG] operator={node.feature}, sufficient={assessed_evidence.sufficient if assessed_evidence else None}, intent={intent.primary_intent}, requires_group_by={intent.requires_group_by}, output_type={intent.output_type}")
+
                 if assessed_evidence and assessed_evidence.applied_operators:
                     for op in assessed_evidence.applied_operators:
                         if op.operator == "time_window_filter":
