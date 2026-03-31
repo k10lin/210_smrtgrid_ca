@@ -153,6 +153,29 @@ class Agentic_Backbone:
                 }
             }
 
+        def barrier_to_retrieval_adapter(state: ExpSubgraphState):
+            print("In action router: ", state.get("reasoning"))
+            paths = []
+            results = state.get("subquery_results", [])
+
+            needs_db = any(
+                any(step["operator"] != "document_lookup"
+                    for step in sub_req.get("subquery_plan", []))
+                for sub_req in results
+            )
+            needs_s3 = any(
+                any(step["operator"] == "document_lookup"
+                    for step in sub_req.get("subquery_plan", []))
+                for sub_req in results
+            )
+            if needs_db:
+                paths.append(Send("DynamoDB_retrieval", state))
+            if needs_s3:
+                paths.append(Send("Unstructured_retrieval", state))
+            if not paths:
+                paths = [Send("Collect_final", state)]
+            return paths
+
         def passthrough(state: ExpSubgraphState):
             return {}
 
@@ -190,42 +213,59 @@ class Agentic_Backbone:
             "DynamoDB_retrieval", self.exp_agent_module.structured_operations())
         exp_subgraph_builder.add_node(
             "Unstructured_retrieval", self.text_module.orchestrate_retrieval())
+        # exp_subgraph_builder.add_conditional_edges(
+        #     "action_router",
+        #     self.exp_agent_module.route_after_selection(),
+        #     {
+        #         "DynamoDB_retrieval": "DynamoDB_retrieval",
+        #         "Unstructured_retrieval": "Unstructured_retrieval",
+        #         "both": "DynamoDB_retrieval"
+        #     }
+        # )
         exp_subgraph_builder.add_conditional_edges(
             "action_router",
-            self.exp_agent_module.route_after_selection(),
-            {
-                "DynamoDB_retrieval": "DynamoDB_retrieval",
-                "Unstructured_retrieval": "Unstructured_retrieval",
-                "both": "DynamoDB_retrieval"
-            }
+            barrier_to_retrieval_adapter,
+            ["DynamoDB_retrieval", "Unstructured_retrieval"]
         )
 
         # exp_subgraph_builder.add_edge("DynamoDB_retrieval", "Unstructured_retrieval")
         exp_subgraph_builder.add_node(
             "Graph_builder", self.graph_builder_agent_module.init_graph_workflow())
-        exp_subgraph_builder.add_node(
-            "internal_synthesis", self.exp_agent_module.exp_internal_synthesis())
 
         exp_subgraph_builder.add_conditional_edges(
             "DynamoDB_retrieval",
             self.exp_agent_module.route_after_dynamo(),
-            {
-                "Unstructured_retrieval": "Unstructured_retrieval",
-                "Graph_builder": "Graph_builder",
-                "internal_synthesis": "internal_synthesis"
-            }
+            ["Graph_builder", "final_barrier"]
         )
+        exp_subgraph_builder.add_node("final_barrier", passthrough)
 
-        exp_subgraph_builder.add_conditional_edges(
-            "Unstructured_retrieval",
-            self.exp_agent_module.route_to_graph_or_synthesis(),
-            {
-                "Graph_builder": "Graph_builder",
-                "internal_synthesis": "internal_synthesis"
-            }
-        )
+        exp_subgraph_builder.add_node(
+            "internal_synthesis", self.exp_agent_module.exp_internal_synthesis())
 
-        exp_subgraph_builder.add_edge("Graph_builder", "internal_synthesis")
+        exp_subgraph_builder.add_edge("Graph_builder", "final_barrier")
+        exp_subgraph_builder.add_edge("Unstructured_retrieval", "final_barrier")
+        exp_subgraph_builder.add_edge("final_barrier", "internal_synthesis")
+
+        # exp_subgraph_builder.add_conditional_edges(
+        #     "DynamoDB_retrieval",
+        #     self.exp_agent_module.route_after_dynamo(),
+        #     {
+        #         "Unstructured_retrieval": "Unstructured_retrieval",
+        #         "Graph_builder": "Graph_builder",
+        #         "internal_synthesis": "internal_synthesis"
+        #     }
+        # )
+        #
+        # exp_subgraph_builder.add_conditional_edges(
+        #     "Unstructured_retrieval",
+        #     self.exp_agent_module.route_to_graph_or_synthesis(),
+        #     {
+        #         "Graph_builder": "Graph_builder",
+        #         "internal_synthesis": "internal_synthesis"
+        #     }
+        # )
+
+        # exp_subgraph_builder.add_edge("Graph_builder", "internal_synthesis")
         exp_subgraph_builder.add_edge("internal_synthesis", END)
 
         exp_subgraph = exp_subgraph_builder.compile()

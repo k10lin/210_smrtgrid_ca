@@ -3,6 +3,7 @@ import hashlib
 from datetime import date
 
 import pandas as pd
+from langgraph.types import Send
 
 from agentic_pipeline.Cache import PipelineCache
 import json
@@ -780,29 +781,37 @@ class Explanatory_Agent:
             }
         return node
 
-    def route_after_selection(self) -> str:
-        def router(state: ExpSubgraphState):
-            print("In action router: ", state.get("reasoning"))
-            results = state.get("subquery_results", [])
-
-            needs_db = any(
-                any(step["operator"] != "document_lookup"
-                    for step in sub_req.get("subquery_plan", []))
-                for sub_req in results
-            )
-            needs_s3 = any(
-                any(step["operator"] == "document_lookup"
-                    for step in sub_req.get("subquery_plan", []))
-                for sub_req in results
-            )
-            if needs_db and needs_s3:
-                return "both"
-            elif needs_db:
-                return "DynamoDB_retrieval"
-            else:
-                return "Unstructured_retrieval"
-
-        return router
+    # def route_after_selection(self) -> str:
+    #     def router(state: ExpSubgraphState):
+    #
+    #         print("In action router: ", state.get("reasoning"))
+    #         paths = []
+    #         results = state.get("subquery_results", [])
+    #
+    #         needs_db = any(
+    #             any(step["operator"] != "document_lookup"
+    #                 for step in sub_req.get("subquery_plan", []))
+    #             for sub_req in results
+    #         )
+    #         needs_s3 = any(
+    #             any(step["operator"] == "document_lookup"
+    #                 for step in sub_req.get("subquery_plan", []))
+    #             for sub_req in results
+    #         )
+    #         if needs_db:
+    #             paths.append(Send("DynamoDB_retrieval", state))
+    #         if needs_s3:
+    #             paths.append(Send("Unstructured_retrieval", state))
+    #         if not paths:
+    #             paths = [Send("Collect_final", state)]
+    #         return paths
+    #         # if needs_db and needs_s3:
+    #         #     return "both"
+    #         # elif needs_db:
+    #         #     return "DynamoDB_retrieval"
+    #         # else:
+    #         #     return "Unstructured_retrieval"
+    #     return router
 
     def structured_operations(self):
         def node(state: ExpSubgraphState):
@@ -1016,21 +1025,24 @@ class Explanatory_Agent:
                 .get("tool_results", {})
                 .get("structured_results")
             )
+            if needs_graph and has_structured_data:
+                return [Send("Graph_builder", state)]
+            return [Send("Final_barrier", state)]
 
             # check if unstructured retrieval is also needed
-            results = state.get("subquery_results", [])
-            needs_unstructured = any(
-                any(step["operator"] == "document_lookup"
-                    for step in r.get("subquery_plan", []))
-                for r in results
-            )
-
-            if needs_unstructured:
-                return "Unstructured_retrieval"
-            elif needs_graph and has_structured_data:
-                return "Graph_builder"
-            else:
-                return "internal_synthesis"
+            # results = state.get("subquery_results", [])
+            # needs_unstructured = any(
+            #     any(step["operator"] == "document_lookup"
+            #         for step in r.get("subquery_plan", []))
+            #     for r in results
+            # )
+            #
+            # if needs_unstructured:
+            #     return "Unstructured_retrieval"
+            # elif needs_graph and has_structured_data:
+            #     return "Graph_builder"
+            # else:
+            #     return "internal_synthesis"
 
         return router
 
