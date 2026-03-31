@@ -1027,7 +1027,7 @@ class Explanatory_Agent:
             )
             if needs_graph and has_structured_data:
                 return [Send("Graph_builder", state)]
-            return [Send("Final_barrier", state)]
+            return [Send("final_barrier", state)]
 
             # check if unstructured retrieval is also needed
             # results = state.get("subquery_results", [])
