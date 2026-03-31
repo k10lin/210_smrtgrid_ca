@@ -100,7 +100,7 @@ class DynamoDB_Retrieval_Tool:
             if f not in df.columns:
                 df[f] = None  # or pd.NA
             else:
-                df[f] = pd.to_numeric(df[f], errors='coerce')
+                df[f] = pd.to_numeric(df[f], errors='ignore')
  
         return df
     
@@ -170,7 +170,7 @@ class DynamoDB_Retrieval_Tool:
         Summarize values across counties or time.
         """
         input_features = [f.lower() for f in input_features]
-        agg_df = results[input_features].apply(pd.to_numeric, errors='coerce') # careful of NaNs
+        agg_df = results[input_features].apply(pd.to_numeric, errors='ignore') # careful of NaNs
 
         if group_by:
             agg_results = agg_df.groupby(results[group_by]).agg(metric)
