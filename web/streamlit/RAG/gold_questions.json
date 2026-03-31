@@ -1,82 +1,46 @@
 [
   {
-    "question": "What metric is used in Climatefeat Model Performance to evaluate model accuracy?",
-    "gold_answer": "RMSE and population-weighted error metrics."
-  },
-  {
-    "question": "According to Data Centers and Their Energy Consumption: Frequently Asked Questions, what major technological trend is driving increased electricity demand from data centers?",
-    "gold_answer": "AI (artificial intelligence) growth"
-  },
-  {
-    "question": "What is ClimateFEAT's model architecture?",
-    "gold_answer": "ClimateFeat is a multi-steam transformer with five parallel attention streams (Weather + Time, Rolling + Time, Geographic/Structural, Heat Wave, Infrastructure + Time)."
-  },
-  {
-    "question": "Which document best evaluates summer electricity demand, generation availability, and reliability risks under extreme heat conditions?",
-    "gold_answer": "The “CAISO 2025 Summer Loads and Resources Assessment (May 2025)” evaluates summer electricity demand, generation availability, and reliability risks under extreme heat conditions."
-  },
-  {
-    "question": "What is the projected peak electricity load in 2045 according to the transmission outlook?",
-    "gold_answer": "The projected peak electricity load in 2045 is 77,430 megawatts (MW) according to the transmission outlook."
-  },
-  {
-    "question": "What are the main stages of the ClimateFEAT data pipeline?",
-    "gold_answer": "The ClimateFEAT data pipeline consists of seven main stages: Stage 0 - Population grid construction; Stage 1 - URMA weather ingestion; Stage 2 - URMA exploratory data analysis (EDA) and quality control; Stage 3 - County assignment via spatial join; Stage 4 - Feature engineering and population-weighted aggregation; Stage 5 - Merging with non-weather datasets to create the full training dataset; Stage 6 - LOCA2 climate projection processing for inference."
-  },
-  {
-    "question": "What are the main drivers of electricity demand growth in the US and in California?",
-    "gold_answer": "The primary drivers of electricity demand growth include climate change, electrification of infrastructure, such as electric vehicles and buildings, rapid expansion of data centers, and population and economic growth."
-  },
-  {
     "question": "How do extreme heat events impact electricity demand and grid reliability, and how are these effects incorporated into forecasting models?",
     "gold_answer": "Extreme heat events significantly increase electricity demand, primarily due to higher air conditioning usage, leading to spikes in peak load and increased grid stress. These events can reduce reliability if generation and transmission capacity are insufficient. Forecasting models incorporate these effects using climate variables such as temperature projections and cooling degree days, allowing planners to anticipate higher peak demand and adjust resource adequacy and infrastructure planning accordingly."
-  },
-  {
-    "question": "What was the load forecast measured in 2022, and what will it be in 2032?",
-    "gold_answer": "The maximum peak load forecast measured in 2022 was approximately 16,651 MWh in 2022. In 2032, it will be an estimated 22,446 MWh using the ssp245 model, and an estimated 21849 MWh using the ssp370 model."
-  },
-  {
-    "question": "Which county has the highest and lowest average income?",
-    "gold_answer": "The county with the highest average income is Marin county at $169,206.27, while the county with the lowest average income is Trinity county, with an average income of $37,965.00."
   },
   {
     "question": "How many extreme heat days happened during the summer (june to august) of 2019?",
     "gold_answer": "There are many ways to calculate this, there were 84 days of extreme heat where temperatures would typically fall within the hottest 5 percent of days."
   },
   {
-    "question": "What is the county in Oregon that has the most load forecast projected in 2028?",
-    "gold_answer": "There is not information given to answer the question regarding load forecast in Oregon."
-  },
-  {
-    "question": "Which county had the smallest number of people entering for their commute who didn’t live there on January 1st, 2018?",
-    "gold_answer": "Sierra county had an estimated 145 people enter for their commute on January 1st, 2018, the least of any county in California."
-  },
-  {
-    "question": "How many more Electric Vehicles (BEVs) were there in San Mateo at the start of 2021 compared to 2020?",
-    "gold_answer": "On January 1, 2020, there were an estimated 15,516 Battery Electric Vehicles in San Mateo County. On January 1, 2021, there were an estimated 17,672 Battery Electric Vehicles in San Mateo County. This means there was an increase of 2156 BEVs or 13.9% from the start of 2020 to the start of 2021."
-  },
-  {
-    "question": "Which county saw the largest % increase in population density between Jan 1, 2019 and Jan 1, 2021?",
-    "gold_answer": "The largest increase in population density from Jan 1, 2019 and Jan 1, 2021 is San Benito county with a 3.15% increase from 45.2 people per square mile to 46.6 per square mile."
-  },
-  {
-    "question": "What was the min and max cloud cover percentage for Monterey county in 2018?",
-    "gold_answer": "The 2018 minimum cloud cover in Monterey County occurred on April 13, 2018 with a cloud cover of 0.1%. The 2018 maximum cloud cover in Monterey County occurred on March 20, 2018 with a cloud cover of 95.3%."
+    "question": "Retrieve extreme humidity days for San Francisco between 2019-2020?",
+    "gold_answer": "In the time period given, San Francisco had 37 days of extreme humidity."
   },
   {
     "question": "Was the peak max daily electricity demand higher in San Francisco or San Mateo county in 2021?",
     "gold_answer": "San Francisco has a higher peak max daily electricity demand in 2021 than San Mateo. The peak max daily electricity in 2021 was 1024.6 in San Francisco and 928.3 in San Mateo both on June 18, 2021."
   },
   {
-    "question": "Retrieve extreme humidity days for San Francisco between 2019-2020?",
-    "gold_answer": "In the time period given, San Francisco had 37 days of extreme humidity."
+    "question": "What are the main drivers of electricity demand growth in the US and in California?",
+    "gold_answer": "The primary drivers of electricity demand growth include climate change, electrification of infrastructure, such as electric vehicles and buildings, rapid expansion of data centers, and population and economic growth."
+  },
+  {
+    "question": "What is the projected peak electricity load in 2045 according to the transmission outlook?",
+    "gold_answer": "The projected peak electricity load in 2045 is 77,430 megawatts (MW) according to the transmission outlook."
+  },
+  {
+    "question": "What was the min and max cloud cover percentage for Monterey county in 2018?",
+    "gold_answer": "The 2018 minimum cloud cover in Monterey County occurred on April 13, 2018 with a cloud cover of 0.1%. The 2018 maximum cloud cover in Monterey County occurred on March 20, 2018 with a cloud cover of 95.3%."
   },
   {
     "question": "What was the ratio of hot days to cold days in Santa Cruz between 2018-2020?",
     "gold_answer": "From 2018 to 2020 there were 84 hot days and 800 cold days, meaning there were approximately 9.5 times the number of hot days than cold days."
   },
   {
-    "question": "How many counties in California saw average temperatures above 95 degrees F for 10 days straight in 2020?",
-    "gold_answer": "This only happened once in 2020, where in Imperial county, the average temperature was above 95 degrees Fahrenheit every day from August 11th to August 21st."
+    "question": "Which county has the highest and lowest average income?",
+    "gold_answer": "The county with the highest average income is Marin county at $169,206.27, while the county with the lowest average income is Trinity county, with an average income of $37,965.00."
+  },
+  {
+    "question": "Which county saw the largest % increase in population density between Jan 1, 2019 and Jan 1, 2021?",
+    "gold_answer": "The largest increase in population density from Jan 1, 2019 and Jan 1, 2021 is San Benito county with a 3.15% increase from 45.2 people per square mile to 46.6 per square mile."
+  },
+  {
+    "question": "Which document best evaluates summer electricity demand, generation availability, and reliability risks under extreme heat conditions?",
+    "gold_answer": "The \u201cCAISO 2025 Summer Loads and Resources Assessment (May 2025)\u201d evaluates summer electricity demand, generation availability, and reliability risks under extreme heat conditions."
   }
 ]
