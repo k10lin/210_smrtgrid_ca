@@ -45,6 +45,7 @@ class Predictive_Agent:
             interpretation = self.interpret_predictions(state["subquery"], intent, processed_df) if valid else eval_text
             print("Interpretation:")
             print(interpretation)
+
             return {
                 "predictions":{
                     "valid": valid,
@@ -105,7 +106,6 @@ class Predictive_Agent:
         if intent.geography_level == "county":
             return [intent.geography_name]
         if intent.geography_level in ("city", "state"):
-            # Could expand this with a lookup table if needed
             return [intent.geography_name]
         return None
 
@@ -132,7 +132,8 @@ class Predictive_Agent:
         )
         user_prompt = (
             f"<task>"
-            f"Assess whether the correct variables and time period were selected to answer the query.\n"
+            f"If no geography was specified, the scenario data is for all counties. Assess whether the correct variables, "
+            f"geography and time period were selected to answer the query.\n"
             f"Write 20-30 words on whether the forecast data is appropriate, or explain any limitations."
             f"</task>"
             f"<input>"

@@ -206,13 +206,15 @@ class Agentic_Backbone:
         exp_subgraph_builder.add_node("action_router", passthrough)
         exp_subgraph_builder.add_edge("ToT_reasoning_agent", "Barrier")
         exp_subgraph_builder.add_edge("Collect_results", "Barrier")
-        exp_subgraph_builder.add_edge("Predictive_agent", "Barrier")
+        #exp_subgraph_builder.add_edge("Predictive_agent", "Barrier")
         exp_subgraph_builder.add_edge("Barrier", "action_router")
 
         exp_subgraph_builder.add_node(
             "DynamoDB_retrieval", self.exp_agent_module.structured_operations())
         exp_subgraph_builder.add_node(
             "Unstructured_retrieval", self.text_module.orchestrate_retrieval())
+        exp_subgraph_builder.add_edge("Predictive_agent", "Unstructured_retrieval")
+
         # exp_subgraph_builder.add_conditional_edges(
         #     "action_router",
         #     self.exp_agent_module.route_after_selection(),
@@ -291,10 +293,7 @@ class Agentic_Backbone:
 
         self.graph_builder.add_edge("explanatory_agent", "synthesizer_node")
 
-        # self.graph_builder.add_node(
-        #     "store_output", self.synthesizer.log_outputs())
         self.graph_builder.add_edge("synthesizer_node", END )
-        #self.graph_builder.add_edge("store_output", END)
 
     def parent_child_subgraph_connector(self, subgraph, output_key):
         async def node(state: ParentState):

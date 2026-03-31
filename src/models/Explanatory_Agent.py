@@ -919,7 +919,7 @@ class Explanatory_Agent:
                                 result = data.groupby("county").apply(
                                     lambda g: pd.Series({
                                         f: (pd.to_numeric(
-                                            g[f], errors='coerce') > 0).sum()
+                                            g[f], errors='ignore') > 0).sum()
                                         for f in raw_features if f in g.columns
                                     })
                                 ).reset_index()
@@ -930,7 +930,7 @@ class Explanatory_Agent:
                         elif agg_metric == "count" and any(f in degree_day_features for f in raw_features) and not extreme_applied:
                             # single county/state — count days where degree-day > 0
                             result = pd.DataFrame({
-                                f: [(pd.to_numeric(data[f], errors='coerce') > 0).sum()]
+                                f: [(pd.to_numeric(data[f], errors='ignore') > 0).sum()]
                                 for f in raw_features if f in data.columns
                             })
 
@@ -1090,7 +1090,7 @@ class Explanatory_Agent:
         for feat in features:
             if feat not in df.columns:
                 continue
-            col = pd.to_numeric(df[feat], errors='coerce')
+            col = pd.to_numeric(df[feat], errors='ignore')
             summary.append(
                 f"{feat}: min={col.min():.2f}, max={col.max():.2f}, "
                 f"mean={col.mean():.2f}, counties={df['county'].nunique()}"

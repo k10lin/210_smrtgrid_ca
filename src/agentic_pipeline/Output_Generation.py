@@ -16,9 +16,9 @@ class Output_Generation:
     def parent_synthesis(self) -> ParentState:
         def node(state: ParentState):
             # query = state["input"]["query"]
-            unstructured_context = state["explanatory"]["internal_output"]["subgraph_output"]["unstructured_context"]
-            structured_context = state["explanatory"]["internal_output"]["subgraph_output"]["structured_context"]
-            predictive_context = state["explanatory"]["internal_output"]["subgraph_output"]["predictive_context"]
+            unstructured_context = state["explanatory"]["internal_output"]["subgraph_output"].get("unstructured_context", None)
+            structured_context = state["explanatory"]["internal_output"]["subgraph_output"].get("structured_context", None)
+            predictive_context = state["explanatory"]["internal_output"]["subgraph_output"].get("predictive_context", None)
             routed_subqueries = []
             for routing in state["explanatory"]["internal_routing_output"]:
                 routed_subqueries.append((routing["subquery"], routing["route"]))
@@ -52,7 +52,13 @@ class Output_Generation:
             "If any of the following sub-queries were routed to 'unsupported' you must answer with 'I cannot answer this question':\n"
             f"<subqueries>{sub_queries}</subqueries>"
             "The provided context represents all the information necessary to answer the decomposed sub-questions."
-            "If there is conflicting evidence from unstructured context and structured context, state both pieces of evidence in your answer.\n"
+            "You have two sources that may conflict:\n"
+            "- Predictive model output and Unstructured document findings.\n"
+    
+            "If they agree, synthesize them together."
+            "If they conflict, report both findings clearly and explain possible reasons for the discrepancy "
+            "(e.g. model forecast vs historical observed data, different time horizons, etc)."
+            "Do not silently prefer one over the other."
             "If the main question cannot be answered, but the supporting questions can be answered, answer those in the answer.\n"
             f"Now put everything together to answer the original question: {question}"
             f"Units reference — always include units when reporting these values:\n"
@@ -101,8 +107,8 @@ class Output_Generation:
             'key': str(uuid.uuid4()),
             'input': state["input"]["query"],
             'answer': answer,
-            'unstructured_context': state["explanatory"]["internal_output"]["subgraph_output"]["unstructured_context"],
-            'predictive_context': state["explanatory"]["internal_output"]["subgraph_output"]["predictive_context"],
+            'unstructured_context': state["explanatory"]["internal_output"]["subgraph_output"].get("unstructured_context", None),
+            'predictive_context': state["explanatory"]["internal_output"]["subgraph_output"].get("predictive_context", None),
             'citations': state["output"]["citations"],
             'operator_trace': json.dumps([
                 {

@@ -27,7 +27,7 @@ class DynamoDB_Retrieval_Tool:
             'hdd65', 'cdd65', 'tavg_k', 'tmin_k', 'dpt_morning_k_mean',
             'dpt_afternoon_k_mean', 'spfh_peak_kgkg_mean',
             'cloud_cover_pct_mean', 'wind_low_ms_mean', 'wind_peak_ms_mean',
-            'cuml_utility_cap', 'bev', 'est_median_income', 'date', 'month', 'hour_of_max'
+            'cuml_utility_cap', 'bev', 'date', 'month', 'hour_of_max'
         }
         self.pred_feature = {'model','avg_pred_mwh', 'max_pred_mwh', 'std_pred_mwh'}
 
