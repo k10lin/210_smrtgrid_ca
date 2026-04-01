@@ -7,6 +7,7 @@ from agentic_pipeline.State import ExpSubgraphState
 from agentic_pipeline.Plotting_Tools import Plotting_Tool
 import pandas as pd
 
+
 class GraphParams(BaseModel):
     query: str
     variables: list[str]
@@ -27,26 +28,33 @@ class GraphParams(BaseModel):
             return None
         return [int(i) for i in v] if isinstance(v, list) else [int(v)]
 
+
 class VariableType(BaseModel):
     variable: str
     type: Literal["continuous", "categorical", "temporal", "binary"]
 
+
 class GraphParamTypes(BaseModel):
     variable_types: list[VariableType]
+
 
 class ChartType(BaseModel):
     chart_type: str = Field(description="e.g. line, bar, scatter, heatmap")
     x_axis: str = Field(description="Variable on x axis")
     y_axis: str = Field(description="Variable on y axis")
-    groupby: Optional[str] = Field(default=None, description="Variable to group or color by")
-    title: Optional[str] = Field(default=None, description="Suggested chart title")
+    groupby: Optional[str] = Field(
+        default=None, description="Variable to group or color by")
+    title: Optional[str] = Field(
+        default=None, description="Suggested chart title")
+
 
 class GraphBuilderAgent:
     def __init__(self):
-        self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
+        self.claude_rt_bdrck = boto3.client(
+            "bedrock-runtime", region_name="us-east-1")
         self.featureset = [
             'total_daily_electricity_usage',
-            'area','per_capita_personal_income_adjusted', 'total_pop',
+            'area', 'per_capita_personal_income_adjusted', 'total_pop',
             'hdd65', 'cdd65', 'tavg_k', 'tmin_k', 'dpt_morning_k_mean',
             'dpt_afternoon_k_mean', 'spfh_peak_kgkg_mean',
             'cloud_cover_pct_mean', 'wind_low_ms_mean', 'wind_peak_ms_mean',
@@ -55,9 +63,11 @@ class GraphBuilderAgent:
 
         self.model_id = "global.anthropic.claude-sonnet-4-6"
         self.plotter = Plotting_Tool()
+
     def init_graph_workflow(self):
-        def node(state:ExpSubgraphState):
-            structured_results = state.get("tools", {}).get("tool_results", {}).get("structured_results", [])
+        def node(state: ExpSubgraphState):
+            structured_results = state.get("tools", {}).get(
+                "tool_results", {}).get("structured_results", [])
 
             print("In graph builder")
             graph_outputs = []
@@ -71,7 +81,8 @@ class GraphBuilderAgent:
             all_data = {}
             for r in structured_results:
                 if r["answer"]:
-                    df = pd.DataFrame(r["answer"]) if isinstance(r["answer"], list) else pd.DataFrame([r["answer"]])
+                    df = pd.DataFrame(r["answer"]) if isinstance(
+                        r["answer"], list) else pd.DataFrame([r["answer"]])
                     if not df.empty:
                         all_data[r["subquery"]] = df
             print(f"Subqueries needing graph: {graph_subqueries}")
@@ -93,21 +104,29 @@ class GraphBuilderAgent:
                     continue
                 if df.empty:
                     continue
-                subquery_meta = next((r for r in subquery_results if r["subquery"] == subquery), {})
+                subquery_meta = next(
+                    (r for r in subquery_results if r["subquery"] == subquery), {})
                 needed_features = [
                     get_base_feature(f) for step in subquery_meta.get("subquery_plan", [])
                     for f in step.get("input_features", [])
                 ]
+                print(f"DEBUG needed_features: {needed_features}")
                 for other_subquery, other_df in all_data.items():
                     if other_subquery == subquery:
                         continue
                     # Merge if the other result has columns we need and county is a join key
-                    missing = [f for f in needed_features if f not in df.columns]
+                    missing = [
+                        f for f in needed_features if f not in df.columns]
                     other_has = [f for f in missing if f in other_df.columns]
                     if other_has and "county" in df.columns and "county" in other_df.columns:
-                        df = df.merge(other_df[["county"] + other_has], on="county", how="inner")
-
-                data_columns = [c for c in df.columns if c not in {"county", "date"}]
+                        df = df.merge(
+                            other_df[["county"] + other_has], on="county", how="inner")
+                    print(f"DEBUG other_subquery: {other_subquery}")
+                    print(f"DEBUG missing: {missing}")
+                    print(f"DEBUG other_has: {other_has}")
+                    print(f"DEBUG other_df columns: {list(other_df.columns)}")
+                data_columns = [
+                    c for c in df.columns if c not in {"county", "date"}]
                 print(f"DEBUG data_columns: {data_columns}")
 
                 if not data_columns:
@@ -115,7 +134,8 @@ class GraphBuilderAgent:
                 variable_types = self.identify_variable_types(data_columns)
                 print(f"DEBUG variable_types result: {variable_types}")
 
-                chart_spec = self.determine_chart_types(variable_types, subquery)
+                chart_spec = self.determine_chart_types(
+                    variable_types, subquery)
 
                 if chart_spec is None:
                     continue
@@ -123,20 +143,26 @@ class GraphBuilderAgent:
                 chart_type = chart_spec["chart_type"]
                 x = chart_spec.get("x_axis")
                 y = chart_spec.get("y_axis")
-                groupby = "county" if "county" in df.columns and df["county"].nunique() > 1 else None
+                groupby = "county" if "county" in df.columns and df["county"].nunique(
+                ) > 1 else None
                 graph_b64 = ''
                 try:
                     if chart_type == "scatter":
-                        graph_b64 = self.plotter.plot_scatter(df, x=x, y=y, group_by=groupby)
+                        graph_b64 = self.plotter.plot_scatter(
+                            df, x=x, y=y, group_by=groupby)
                     elif chart_type == "line":
                         features = [y] if y else data_columns
-                        graph_b64 = self.plotter.plot_time_series(df, features=features, group_by=groupby)
+                        graph_b64 = self.plotter.plot_time_series(
+                            df, features=features, group_by=groupby)
                     elif chart_type == "bar":
-                        graph_b64 = self.plotter.plot_extreme_events(df, features=data_columns, group_by=groupby)
+                        graph_b64 = self.plotter.plot_extreme_events(
+                            df, features=data_columns, group_by=groupby)
                     elif chart_type == "heatmap":
-                        graph_b64 = self.plotter.plot_correlation_matrix(df, features=data_columns)
+                        graph_b64 = self.plotter.plot_correlation_matrix(
+                            df, features=data_columns)
                     elif chart_type == "box":
-                        graph_b64 = self.plotter.plot_box(df, features=data_columns, group_by=groupby)
+                        graph_b64 = self.plotter.plot_box(
+                            df, features=data_columns, group_by=groupby)
 
                     # evaluate the graph
                     evaluation = self.evaluate_graph(subquery, chart_spec)
@@ -156,7 +182,7 @@ class GraphBuilderAgent:
                         **state["tools"]["tool_results"]
                     }
                 },
-                "graphs":{
+                "graphs": {
                     "graph_output": graph_outputs
                 }
             }
@@ -166,19 +192,22 @@ class GraphBuilderAgent:
         prompt = self.generate_variable_types_prompt(variables)
         schema = GraphParamTypes.model_json_schema()
         response = bedrock_converse(self.claude_rt_bdrck,
-            modelId=self.model_id,
-            system=[{"text": "You are a data scientist classifying variables."}],
-            messages=[{"role": "user", "content": [{"text": prompt}]}],
-            inferenceConfig={"maxTokens": 512, "temperature": 0.0},
-            toolConfig={
-                "tools": [{"toolSpec": {
-                    "name": "classify_variable_types",
-                    "description": "Classify variable types",
-                    "inputSchema": {"json": schema}
-                }}],
-                "toolChoice": {"tool": {"name": "classify_variable_types"}}
-            }
-        )
+                                    modelId=self.model_id,
+                                    system=[
+                                        {"text": "You are a data scientist classifying variables."}],
+                                    messages=[
+                                        {"role": "user", "content": [{"text": prompt}]}],
+                                    inferenceConfig={
+                                        "maxTokens": 512, "temperature": 0.0},
+                                    toolConfig={
+                                        "tools": [{"toolSpec": {
+                                            "name": "classify_variable_types",
+                                            "description": "Classify variable types",
+                                            "inputSchema": {"json": schema}
+                                        }}],
+                                        "toolChoice": {"tool": {"name": "classify_variable_types"}}
+                                    }
+                                    )
         result = response["output"]["message"]["content"][0]["toolUse"]["input"]
         return result["variable_types"]
 
@@ -198,7 +227,7 @@ class GraphBuilderAgent:
         )
         return chart_prompt
 
-    def generate_chart_prompt(self,type_descriptions, query):
+    def generate_chart_prompt(self, type_descriptions, query):
         chart_prompt = (
             "You are a data scientist selecting the most appropriate chart type.\n"
             "Given the query and variable types, select the best visualization."
@@ -227,45 +256,48 @@ class GraphBuilderAgent:
             f"- {v['variable']}: {v['type']}"
             for v in variable_types
         ])
-        chart_prompt, task_prompt  = self.generate_chart_prompt(type_descriptions, query)
+        chart_prompt, task_prompt = self.generate_chart_prompt(
+            type_descriptions, query)
         schema = ChartType.model_json_schema()
         response = bedrock_converse(self.claude_rt_bdrck,
-            modelId=self.model_id,
-            system=[{"text": chart_prompt}],
-            messages=[
-                {"role": "user", "content": [{"text": task_prompt}]}
-            ],
-            inferenceConfig={"maxTokens": 256, "temperature": 0.0},
-            toolConfig={
-                "tools": [
-                    {"toolSpec": {
-                        "name": "plot_scatter_plot",
-                        "description": "Two continuous variables — shows relationship/correlation",
-                        "inputSchema": {"json": schema}
-                    }},
-                    {"toolSpec": {
-                        "name": "plot_line_chart",
-                        "description": "Temporal x-axis — shows trend over time",
-                        "inputSchema": {"json": schema}
-                    }},
-                    {"toolSpec": {
-                        "name": "plot_bar_chart",
-                        "description": "Categorical comparisons — shows differences between groups",
-                        "inputSchema": {"json": schema}
-                    }},
-                    {"toolSpec": {
-                        "name": "plot_heatmap",
-                        "description": "Multiple continuous variables — shows correlation matrix",
-                        "inputSchema": {"json": schema}
-                    }},
-                    {"toolSpec": {
-                        "name": "plot_box",
-                        "description": "Distribution of continuous variable across categories",
-                        "inputSchema": {"json": schema}
-                    }}
-                ],
-                "toolChoice": {"any":{}}
-            })
+                                    modelId=self.model_id,
+                                    system=[{"text": chart_prompt}],
+                                    messages=[
+                                        {"role": "user", "content": [
+                                            {"text": task_prompt}]}
+                                    ],
+                                    inferenceConfig={
+                                        "maxTokens": 256, "temperature": 0.0},
+                                    toolConfig={
+                                        "tools": [
+                                            {"toolSpec": {
+                                                "name": "plot_scatter_plot",
+                                                "description": "Two continuous variables — shows relationship/correlation",
+                                                "inputSchema": {"json": schema}
+                                            }},
+                                            {"toolSpec": {
+                                                "name": "plot_line_chart",
+                                                "description": "Temporal x-axis — shows trend over time",
+                                                "inputSchema": {"json": schema}
+                                            }},
+                                            {"toolSpec": {
+                                                "name": "plot_bar_chart",
+                                                "description": "Categorical comparisons — shows differences between groups",
+                                                "inputSchema": {"json": schema}
+                                            }},
+                                            {"toolSpec": {
+                                                "name": "plot_heatmap",
+                                                "description": "Multiple continuous variables — shows correlation matrix",
+                                                "inputSchema": {"json": schema}
+                                            }},
+                                            {"toolSpec": {
+                                                "name": "plot_box",
+                                                "description": "Distribution of continuous variable across categories",
+                                                "inputSchema": {"json": schema}
+                                            }}
+                                        ],
+                                        "toolChoice": {"any": {}}
+                                    })
         content = response["output"]["message"]["content"][0]
         if "toolUse" not in content:
             return None
@@ -321,17 +353,19 @@ class GraphBuilderAgent:
         )
 
         response = bedrock_converse(self.claude_rt_bdrck,
-            modelId=self.model_id,
-            system=[{"text": evaluation_system_prompt}],
-            messages=[
-                {"role": "user", "content": [{"text": evaluation_user_prompt}]}
-            ],
-            inferenceConfig={"maxTokens": 512, "temperature": 0.1}
-        )
+                                    modelId=self.model_id,
+                                    system=[
+                                        {"text": evaluation_system_prompt}],
+                                    messages=[
+                                        {"role": "user", "content": [
+                                            {"text": evaluation_user_prompt}]}
+                                    ],
+                                    inferenceConfig={
+                                        "maxTokens": 512, "temperature": 0.1}
+                                    )
         result = None
         for block in response["output"]["message"]["content"]:
             if "text" in block:
                 result = block["text"]
                 break
         return result
-
