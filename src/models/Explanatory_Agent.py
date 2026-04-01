@@ -1,7 +1,6 @@
 import calendar
 import hashlib
 from datetime import date
-
 import pandas as pd
 from langgraph.types import Send
 
@@ -37,20 +36,15 @@ class QueryClassification(BaseModel):
 
 
 class QueryParams(BaseModel):
-    counties: List[str] = None
-    start_day: Optional[int] = None
-    end_day: Optional[int] = None
-    start_month: Optional[int] = None  # 1-12, null if not specified
-    end_month: Optional[int] = None
-    start_year: Optional[int] = None
-    end_year: Optional[int] = None
+    counties: list[str] = []
+    start_year: int | None = None
+    end_year: int | None = None
+    start_month: int | None = None
+    end_month: int | None = None
+    start_day: int | None = None
+    end_day: int | None = None
     date_is_exact: bool = False
     date_is_relative: bool = False
-
-    @field_validator('start_year', 'end_year', mode='before')
-    def cast_to_int(cls, v):
-        return int(v) if v is not None else None
-
 
 class Explanatory_Agent:
     def __init__(self, cache: PipelineCache):
@@ -479,7 +473,15 @@ class Explanatory_Agent:
                      "dpt_afternoon_k_mean, spfh_peak_kgkg_mean, cloud_cover_pct_mean, wind_low_ms_mean, "
                      "wind_peak_ms_mean, cuml_utility_cap, per_capita_personal_income_adjusted, "
                      "bev, area, total_pop\n"
-
+                     " For time_period, always express month ranges using full month names, never:"
+                     "- Season names ('winter', 'summer')\n"
+                     "- Quarter notation ('Q1', 'Q4')\n"
+                     "- Abbreviations ('Nov', 'Feb')\n"
+                    
+                    "Correct:   2018–2023, November through February\n"
+                    "Incorrect: 2018–2023, winter months\n"
+                    "Incorrect: 2018–2023, Nov–Feb\n"
+                     
                      "Feature glossary to help map query language to exact feature names:\n"
                      f"{feature_glossary_str}\n\n"
 
@@ -503,7 +505,7 @@ class Explanatory_Agent:
                      "- 'max' if asking for maximum/highest/peak\n"
                      "- 'mean' if asking for average\n"
                      "- 'sum' if asking for total/cumulative\n"
-                     "- null if not applicable\n\n"
+                     "- 'null' if not applicable\n\n"
 
                      "requires_group_by and group_by_field:\n"
                      "- requires_group_by=true when query asks for a breakdown or comparison ACROSS multiple counties or time periods\n"
@@ -568,67 +570,48 @@ class Explanatory_Agent:
         return cache_key, plan_determinants, query_intent
 
     def params_from_canonical(self, canonical: dict) -> dict:
-        from datetime import datetime
         time_period = canonical.get("time_period") or ""
-        result = self.parse_time_period(time_period)
-        start, end = result if result else (None, None)
-
-        # handle both datetime objects and plain years
-        if isinstance(start, datetime):
-            start_year = start.year
-            start_month = start.month
-            start_day = start.day
-        else:
-            start_year = start
-            start_month = None
-            start_day = None
-
-        if isinstance(end, datetime):
-            end_year = end.year
-            end_month = end.month
-            end_day = end.day
-        else:
-            end_year = end
-            end_month = None
-            end_day = None
+        parsed = self.parse_time_period(time_period)  # now always a dict
 
         is_relative = any(
             word in time_period.lower()
             for word in ["last", "recent", "past", "previous"]
-        ) and not start_year
+        ) and not parsed["start_year"]
 
         geography_name = canonical.get("geography_name")
         geography_level = canonical.get("geography_level")
-        # counties = [geography_name] if geography_level == "county" and geography_name else []
         counties = []
         if geography_level in {"county", "city"} and geography_name:
             counties = [geography_name]
-        elif geography_level == "state":
-            counties = []
 
         return {
             "counties": counties,
-            "start_year": start_year,
-            "end_year": end_year,
-            "start_month": start_month,
-            "end_month": end_month,
-            "start_day": start_day,
-            "end_day": end_day,
-            "date_is_exact": bool(start_year and end_year),
+            "start_year": parsed["start_year"],
+            "end_year": parsed["end_year"],
+            "start_month": parsed["start_month"],
+            "end_month": parsed["end_month"],
+            "start_day": parsed["start_day"],
+            "end_day": parsed["end_day"],
+            "date_is_exact": bool(parsed["start_year"] and parsed["end_year"]),
             "date_is_relative": is_relative
         }
 
-    def parse_time_period(self, time_period: str):
+    def parse_time_period(self, time_period: str) -> dict:
 
         time_period = (time_period or "").replace("–", "-").replace("—", "-")
 
-        # try full date parsing first (e.g. "Jan 1, 2018 to Jan 1, 2019")
-        date_patterns = [
-            r'(\w+ \d{1,2},?\s*\d{4})',  # Jan 1, 2018
-            r'(\d{1,2}/\d{1,2}/\d{4})',  # 1/1/2018
-            r'(\d{4}-\d{2}-\d{2})',  # 2018-01-01
-        ]
+        result = {
+            "start_year": None, "end_year": None,
+            "start_month": None, "end_month": None,
+            "start_day": None, "end_day": None,
+        }
 
+        # Try full date parsing first (e.g. "Jan 1, 2018 to Jan 1, 2019")
+        date_patterns = [
+            r'(\w+ \d{1,2},?\s*\d{4})',
+            r'(\d{1,2}/\d{1,2}/\d{4})',
+            r'(\d{4}-\d{2}-\d{2})',
+        ]
         for pattern in date_patterns:
             matches = re.findall(pattern, time_period)
             if len(matches) >= 2:
@@ -643,18 +626,36 @@ class Explanatory_Agent:
                             except ValueError:
                                 continue
                     if len(dates) == 2:
-                        # return full datetime objects
-                        return dates[0], dates[1]
+                        result.update({
+                            "start_year": dates[0].year, "end_year": dates[1].year,
+                            "start_month": dates[0].month, "end_month": dates[1].month,
+                            "start_day": dates[0].day, "end_day": dates[1].day,
+                        })
+                        return result
                 except Exception:
                     continue
 
-        # fall back to year-only parsing
+        # Extract month range — handles "November through February", "May to August"
+        month_names = {m.lower(): i for i, m in enumerate(calendar.month_name) if m}
+        month_keys = '|'.join(month_names.keys())
+        month_match = re.search(
+            rf'\b({month_keys})\b.*?\b({month_keys})\b',
+            time_period.lower()
+        )
+        if month_match:
+            result["start_month"] = month_names[month_match.group(1)]
+            result["end_month"] = month_names[month_match.group(2)]
+
+        # Extract year range
         years = re.findall(r'\b(20\d{2}|19\d{2})\b', time_period)
         if len(years) >= 2:
-            return int(years[0]), int(years[-1])
+            result["start_year"] = int(years[0])
+            result["end_year"] = int(years[-1])
         elif len(years) == 1:
-            return int(years[0]), int(years[0])
-        return None, None
+            result["start_year"] = int(years[0])
+            result["end_year"] = int(years[0])
+
+        return result
 
     def plan(self) -> ExpSubgraphState:
         def node(state: ExpSubgraphState):
@@ -676,15 +677,14 @@ class Explanatory_Agent:
                 print(f"Retrieved plan from cache for: {subquery}")
                 print(f"Retrieved plan: {plan_cached}")
 
-                # query_params = self.params_from_canonical(state.get("canonical", {}))
-                # query_params = self.get_query_params(subquery)
                 return {
                     "subquery_results": [{
                         "subquery": subquery,
                         "query_type": state["query_type"],
                         "needs_graph": state["query_type"] == "Quantitative_Causal",
                         "subquery_plan": plan_cached,
-                        "query_params": query_params
+                        "query_params": query_params,
+                        "canonical": canonical
                     }],
                     "provenance": {
                         "operator_trace": [{
@@ -725,7 +725,8 @@ class Explanatory_Agent:
                             "query_type": state["query_type"],
                             "needs_graph": state["query_type"] == "Quantitative_Causal",
                             "subquery_plan": [{"operator": "document_lookup"}],
-                            "query_params": query_params
+                            "query_params": query_params,
+                            "canonical": canonical
                         }]
                     }
 
@@ -739,8 +740,7 @@ class Explanatory_Agent:
                 # Select best path from the terminal node
                 plan = []
                 cacheable_plan = []
-                query_params = self.params_from_canonical(
-                    state.get("canonical", {}))
+
                 if tot.sufficient_terminal is not None:
                     for app_op in tot.sufficient_terminal.record["applied_operators"]:
                         plan.append({
@@ -757,8 +757,7 @@ class Explanatory_Agent:
                             "agg_metric": app_op.agg_metric,
                         })
                     # query_params = self.get_query_params(subquery)
-                    query_params = self.params_from_canonical(
-                        state.get("canonical", {}))
+
 
                     self.cache.set_tot_plan(
                         cache_key, plan_determinants, cacheable_plan)
@@ -770,7 +769,8 @@ class Explanatory_Agent:
                     "query_type": state["query_type"],
                     "needs_graph": state["query_type"] == "Quantitative_Causal",
                     "subquery_plan": plan,
-                    "query_params": query_params
+                    "query_params": query_params,
+                    "canonical": canonical
                 }],
                 "provenance": {
                     "operator_trace": [{
@@ -828,12 +828,31 @@ class Explanatory_Agent:
                     params = QueryParams(**params)
                 plan = result["subquery_plan"]
 
+                # Extract month filter from params once, reuse across steps
+                start_month = getattr(params, "start_month", None)
+                end_month = getattr(params, "end_month", None)
+
+                def month_filter(df):
+                    """Apply month filtering with wrap-around support for winter ranges"""
+                    if not start_month or not end_month:
+                        return df
+                    if df.empty:
+                        return df
+                    months_col = pd.to_datetime(df['date']).dt.month
+                    if start_month <= end_month:
+                        # Normal range: May(5) → August(8)
+                        return df[months_col.between(start_month, end_month)]
+                    else:
+                        # Wrap-around: November(11) → February(2)
+                        return df[(months_col >= start_month) | (months_col <= end_month)]
+
                 data = None
-                start_date, end_date = self.build_date_range(params)
+                start_date = date(params.start_year, 1, 1) if params.start_year else None
+                end_date = date(params.end_year, 12, 31) if params.end_year else None
+                #start_date, end_date = self.build_date_range(params)
                 has_normalization = any(
                     step["operator"] == "normalization" for step in plan)
                 accumulated = {} if has_normalization else None
-
                 for step in plan:
                     print(f"Executing step: {step}")
                     operator = step["operator"]
@@ -860,15 +879,20 @@ class Explanatory_Agent:
                             end_date=end_date,
                             counties=county_names,
                         )
-                        months = step.get("params", {}).get("months")
-                        if months and not data.empty:
-                            data['date'] = pd.to_datetime(data['date'])
-                            data = data[data['date'].dt.month.isin(months)]
-                    elif operator == "extreme_event_subset":
 
+                        # Apply month filter from query_params (replaces step.get("params").get("months"))
+                        data = month_filter(data)
+
+                        # Step-level month override still respected if present
+                        # (e.g. operator explicitly specifies months different from canonical)
+                        step_months = step.get("params", {}).get("months")
+                        if step_months and not data.empty:
+                            data['date'] = pd.to_datetime(data['date'])
+                            data = data[data['date'].dt.month.isin(step_months)]
+
+                    elif operator == "extreme_event_subset":
                         raw_features = [get_base_feature(
                             f) for f in step["input_features"]]
-                        # use step_params, not params
                         step_params = step.get("params") or {}
                         direction = step_params.get(
                             "direction", step_params.get("type", "high"))
@@ -878,6 +902,7 @@ class Explanatory_Agent:
                             data, input_features=raw_features, direction=direction, percent=percent
                         )
                         extreme_applied = True
+
                     elif operator == "aggregation":
                         raw_features = [get_base_feature(
                             f) for f in step["input_features"]]
@@ -996,26 +1021,26 @@ class Explanatory_Agent:
             }
         return node
 
-    def build_date_range(self, params):
-
-        DATA_START = date(2018, 1, 1)
-        DATA_END = date(2023, 12, 31)
-        if params.date_is_relative:
-            return DATA_START.strftime("%Y-%m-%d"), DATA_END.strftime("%Y-%m-%d")
-
-        start_year = params.start_year or DATA_START.year
-        end_year = params.end_year or DATA_END.year
-
-        start_month = params.start_month or 1
-        end_month = params.end_month or 12
-
-        start_day = params.start_day or 1
-        end_day = params.end_day or calendar.monthrange(end_year, end_month)[1]
-
-        start_date = max(date(start_year, start_month, start_day), DATA_START)
-        end_date = min(date(end_year, end_month, end_day), DATA_END)
-
-        return start_date.strftime("%Y-%m-%d"), end_date.strftime("%Y-%m-%d")
+    # def build_date_range(self, params):
+    #
+    #     DATA_START = date(2018, 1, 1)
+    #     DATA_END = date(2023, 12, 31)
+    #     if params.date_is_relative:
+    #         return DATA_START.strftime("%Y-%m-%d"), DATA_END.strftime("%Y-%m-%d")
+    #
+    #     start_year = params.start_year or DATA_START.year
+    #     end_year = params.end_year or DATA_END.year
+    #
+    #     start_month = params.start_month or 1
+    #     end_month = params.end_month or 12
+    #
+    #     start_day = params.start_day or 1
+    #     end_day = params.end_day or calendar.monthrange(end_year, end_month)[1]
+    #
+    #     start_date = max(date(start_year, start_month, start_day), DATA_START)
+    #     end_date = min(date(end_year, end_month, end_day), DATA_END)
+    #
+    #     return start_date.strftime("%Y-%m-%d"), end_date.strftime("%Y-%m-%d")
 
     def route_after_dynamo(self):
         def router(state: ExpSubgraphState):
