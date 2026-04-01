@@ -852,7 +852,7 @@ class Explanatory_Agent:
 
                 data = None
                 start_date = f"{params.start_year}-01-01" if params.start_year else "2018-01-01"
-                end_date = f"{params.end_year}-12-31" if params.end_year else "2018-01-01"
+                end_date = f"{params.end_year}-12-31" if params.end_year else "2023-12-31"
                 # start_date, end_date = self.build_date_range(params)
                 has_normalization = any(
                     step["operator"] == "normalization" for step in plan)
