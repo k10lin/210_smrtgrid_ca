@@ -98,31 +98,43 @@ class Output_Generation:
                     await asyncio.sleep(0.02)
 
     def log_outputs(self, state, answer):
+        def sanitize_for_dynamo(obj, max_list_len=50):
+            if isinstance(obj, list):
+                return [sanitize_for_dynamo(i) for i in obj[:max_list_len]]
+            elif isinstance(obj, dict):
+                return {k: sanitize_for_dynamo(v) for k, v in obj.items()}
+            return obj
+
         structured_results_raw = state["explanatory"]["internal_output"]["subgraph_output"].get(
             "structured_results_raw", [])
         raw_lookup = {r["subquery"]: r["answer"] for r in structured_results_raw}
 
         self.table.load()
-        self.table.put_item(Item={
+        operator_trace = [
+            {
+                "subquery": trace["subquery"],
+                "steps": [
+                    {
+                        "operator": s["operator"],
+                        "input_features": s.get("input_features", []),
+                        "agg_metric": s.get("agg_metric")
+                    }
+                    for s in trace["steps"]
+                ],
+                "result": sanitize_for_dynamo(raw_lookup.get(trace["subquery"], []))
+            }
+            for trace in state["explanatory"]["provenance"]["operator_trace"]
+        ]
+        item = {
             'key': str(uuid.uuid4()),
             'input': state["input"]["query"],
             'answer': answer,
-            'unstructured_context': state["explanatory"]["internal_output"]["subgraph_output"].get("unstructured_context", None),
-            'predictive_context': state["explanatory"]["internal_output"]["subgraph_output"].get("predictive_context", None),
+            'unstructured_context': state["explanatory"]["internal_output"]["subgraph_output"].get(
+                "unstructured_context", None),
+            'predictive_context': state["explanatory"]["internal_output"]["subgraph_output"].get("predictive_context",
+                                                                                                 None),
             'citations': state["output"]["citations"],
-            'operator_trace': json.dumps([
-                {
-                    "subquery": trace["subquery"],
-                    "steps": [
-                        {
-                            "operator": s["operator"],
-                            "input_features": s.get("input_features", []),
-                            "agg_metric": s.get("agg_metric")
-                        }
-                        for s in trace["steps"]
-                    ],
-                    "result": raw_lookup.get(trace["subquery"])
-                }
-                for trace in state["explanatory"]["provenance"]["operator_trace"]
-            ], indent=2)
-        })
+            'operator_trace': json.dumps(operator_trace, indent=2)
+        }
+        item = sanitize_for_dynamo(item)
+        self.table.put_item(Item=item)

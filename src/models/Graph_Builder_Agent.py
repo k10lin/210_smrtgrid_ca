@@ -44,27 +44,35 @@ class GraphBuilderAgent:
     def __init__(self):
         self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
         self.featureset = [
-            'total_daily_electricity_usage', 'pred_total_daily_electricity_usage',
-            'per_capita_personal_income_adjusted', 'total_pop', 'area',
-            'hdd65_pop','cdd65_pop','tavg_k','tmin_k_pop','dpt_morning_k_pop',
-            'dpt_afternoon_k_pop', 'dpt_afternoon_k_mean', 'spfh_peak_kgkg_pop',
-            'cloud_cover_pct_pop', 'wind_low_ms_pop', 'wind_peak_ms_mean',
-            'cuml_utility_cap', 'BEV', 'date', 'month', 'hour_of_max'
+            'total_daily_electricity_usage',
+            'area','per_capita_personal_income_adjusted', 'total_pop',
+            'hdd65', 'cdd65', 'tavg_k', 'tmin_k', 'dpt_morning_k_mean',
+            'dpt_afternoon_k_mean', 'spfh_peak_kgkg_mean',
+            'cloud_cover_pct_mean', 'wind_low_ms_mean', 'wind_peak_ms_mean',
+            'cuml_utility_cap', 'bev', 'date', 'month', 'hour_of_max'
         ]
 
         self.model_id = "global.anthropic.claude-sonnet-4-6"
         self.plotter = Plotting_Tool()
     def init_graph_workflow(self):
         def node(state:ExpSubgraphState):
-            structured_results = state["tools"]["tool_results"].get("structured_results", [])
-            subquery_results = state.get("subquery_results", [])
+            structured_results = state.get("tools", {}).get("tool_results", {}).get("structured_results", [])
+
             print("In graph builder")
             graph_outputs = []
+            subquery_results = state.get("subquery_results", [])
             graph_subqueries = {
                 r["subquery"]
                 for r in subquery_results
                 if r.get("needs_graph", False)
             }
+
+            all_data = {}
+            for r in structured_results:
+                if r["answer"]:
+                    df = pd.DataFrame(r["answer"]) if isinstance(r["answer"], list) else pd.DataFrame([r["answer"]])
+                    if not df.empty:
+                        all_data[r["subquery"]] = df
             print(f"Subqueries needing graph: {graph_subqueries}")
 
             for result in structured_results:
@@ -84,6 +92,19 @@ class GraphBuilderAgent:
                     continue
                 if df.empty:
                     continue
+                subquery_meta = next((r for r in subquery_results if r["subquery"] == subquery), {})
+                needed_features = [
+                    f for step in subquery_meta.get("subquery_plan", [])
+                    for f in step.get("input_features", [])
+                ]
+                for other_subquery, other_df in all_data.items():
+                    if other_subquery == subquery:
+                        continue
+                    # Merge if the other result has columns we need and county is a join key
+                    missing = [f for f in needed_features if f not in df.columns]
+                    other_has = [f for f in missing if f in other_df.columns]
+                    if other_has and "county" in df.columns and "county" in other_df.columns:
+                        df = df.merge(other_df[["county"] + other_has], on="county", how="inner")
 
                 data_columns = [c for c in df.columns if c not in {"county", "date"}]
                 print(f"DEBUG data_columns: {data_columns}")
