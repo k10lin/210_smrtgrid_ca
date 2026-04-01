@@ -7,13 +7,13 @@ class S3_Vector_Connector:
 
     def upload_chunks(self, vectors):
 
-        self.s3vectors.create_index(
-            vectorBucketName="climate-feat-vector",
-            indexName="climate-feat-vec-index",
-            dataType="float32",
-            dimension=768,
-            distanceMetric="cosine"
-        )
+        # self.s3vectors.create_index(
+        #     vectorBucketName="climate-feat-vector",
+        #     indexName="climate-feat-vec-index",
+        #     dataType="float32",
+        #     dimension=768,
+        #     distanceMetric="cosine"
+        # )
         BATCH_SIZE = 500
 
         for i in range(0, len(vectors), BATCH_SIZE):

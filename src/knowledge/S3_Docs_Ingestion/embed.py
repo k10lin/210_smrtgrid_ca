@@ -20,8 +20,8 @@ class Embed:
         embedding_payloads = self.prepare_payloads(chunks,context)
         self.store_text_db(embedding_payloads)
         #self.verify_text_db(key)
-        #vectors = self.embed_payload(embedding_payloads)
-        return None
+        vectors = self.embed_payload(embedding_payloads)
+        return vectors
 
     def prepare_payloads(self, chunks,context):
         embedding_payloads = []

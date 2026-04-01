@@ -10,7 +10,7 @@ class Hierarchy_Node:
     section_path:List[str] = field(default_factory=list)
     depth:int = 0
 
-class Hierarchy():
+class Ing_Hierarchy():
     def __init__(self):
         self.heading_types = {'section_header','title','subtitle', 'heading'}
         #self.reconstructed = None
@@ -74,5 +74,5 @@ class Hierarchy():
         return None
 
 if __name__ == '__main__':
-    hch = hierarchy()
+    hch = Ing_Hierarchy()
     hch.main()

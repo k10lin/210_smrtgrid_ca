@@ -1,5 +1,5 @@
 from parse import Parse
-from hierarchy import Hierarchy
+from Ing_hierarchy import Ing_Hierarchy
 from classify import Classify
 from chunk import Chunk
 from embed import Embed
@@ -20,7 +20,7 @@ class DocumentContext:
 class S3DocsIngestionPipeline:
     def __init__(self,
                  parser: Parse,
-                 hierarcher: Hierarchy,
+                 hierarcher: Ing_Hierarchy,
                  classifier: Classify,
                  chunker: Chunk,
                  embedder: Embed,
@@ -42,8 +42,8 @@ class S3DocsIngestionPipeline:
 
     def main(self):
         #self.run_pipeline_phase1()
-        self.run_pipeline_phase2()
-        #self.run_pipeline_phase3()
+        #self.run_pipeline_phase2()
+        self.run_pipeline_phase3()
 
     def run_pipeline_phase1(self):
         pdf_files = self.extract_files()
@@ -122,9 +122,9 @@ class S3DocsIngestionPipeline:
         return embeddings
 
     def pipeline_phase_3(self,embeddings):
-        #self.uploader.upload_chunks(embeddings)
-        self.uploader.verify_chunks()
+        self.uploader.upload_chunks(embeddings)
+        #self.uploader.verify_chunks()
 if __name__ == '__main__':
-    vec_pipeline = S3DocsIngestionPipeline(Parse(), Hierarchy(), Classify(), Chunk(), Embed(), S3_Vector_Connector())
+    vec_pipeline = S3DocsIngestionPipeline(Parse(), Ing_Hierarchy(), Classify(), Chunk(), Embed(), S3_Vector_Connector())
     vec_pipeline.main()
 
