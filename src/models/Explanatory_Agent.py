@@ -895,7 +895,9 @@ class Explanatory_Agent:
                             data = data[data['date'].dt.month.isin(
                                 step_months)]
                         for f in raw_features:
-                            feature_data[f] = data
+                            #feature_data[f] = data
+                            cols = ["county", "date", f] if "county" in data.columns else [f]
+                            feature_data[f] = data[[c for c in cols if c in data.columns]]
                     elif operator == "extreme_event_subset":
                         raw_features = [get_base_feature(
                             f) for f in step["input_features"]]
