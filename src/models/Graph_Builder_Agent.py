@@ -1,3 +1,4 @@
+from agentic_pipeline.Agentic_RAG_Utils import get_base_feature
 from agentic_pipeline.Bedrock_Utils import bedrock_converse
 from typing import Optional, Literal
 from pydantic import BaseModel, field_validator, Field
@@ -94,7 +95,7 @@ class GraphBuilderAgent:
                     continue
                 subquery_meta = next((r for r in subquery_results if r["subquery"] == subquery), {})
                 needed_features = [
-                    f for step in subquery_meta.get("subquery_plan", [])
+                    get_base_feature(f) for step in subquery_meta.get("subquery_plan", [])
                     for f in step.get("input_features", [])
                 ]
                 for other_subquery, other_df in all_data.items():
