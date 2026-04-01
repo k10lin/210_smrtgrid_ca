@@ -61,6 +61,8 @@ class Output_Generation:
             "Do not silently prefer one over the other."
             "If the main question cannot be answered, but the supporting questions can be answered, answer those in the answer.\n"
             f"Now put everything together to answer the original question: {question}"
+            
+            "Never generate a ASCII visualization of data in the final answer. That job belongs to the graph builder agent.\n"
             f"Units reference — always include units when reporting these values:\n"
             "- total_daily_electricity_usage: MWh\n"
             "- pred_total_daily_electricity_usage: MWh\n"
