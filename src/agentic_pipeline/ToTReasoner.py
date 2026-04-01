@@ -716,11 +716,8 @@ class ToTReasoner:
                 if not child.terminal:
                     nodes_queue.append(child)
         if intent.primary_intent == "correlation":
-            # Need one terminal per feature branch
-            # Group terminals by their root feature (first feature in record)
             terminals_by_feature = {}
             for t in sufficient_terminals:
-                # The root feature is the level-1 child this terminal descended from
                 root_feature = next(
                     (c.feature for c in root.children
                      if c.node_type == "feature" and
@@ -732,16 +729,32 @@ class ToTReasoner:
                 if root_feature and root_feature not in terminals_by_feature:
                     terminals_by_feature[root_feature] = t
 
-            if len(terminals_by_feature) >= 2:
-                # Merge all feature plans into one terminal
-                best = list(terminals_by_feature.values())[0]
-                for other in list(terminals_by_feature.values())[1:]:
+            # Prefer primary and secondary concept features specifically
+            primary = intent.concept
+            secondary = intent.secondary_concept
+            chosen = {}
+            for feat, term in terminals_by_feature.items():
+                if feat == primary:
+                    chosen[feat] = term
+                elif feat == secondary:
+                    chosen[feat] = term
+
+            # Fallback: just take first two if concept matching fails
+            if len(chosen) < 2:
+                chosen = dict(list(terminals_by_feature.items())[:2])
+
+            if chosen:
+                best = list(chosen.values())[0]
+                for other in list(chosen.values())[1:]:
                     for op in other.record["applied_operators"]:
                         if op not in best.record["applied_operators"]:
                             best.record["applied_operators"].append(op)
                     best.record["features"].update(other.record["features"])
                     best.record["derived_features"].update(other.record["derived_features"])
                 self.sufficient_terminal = best
+                self.sufficient_terminal.record["applied_operators"] = self.clean_plan(
+                    self.sufficient_terminal.record["applied_operators"]
+                )
             elif sufficient_terminals:
                 self.sufficient_terminal = sufficient_terminals[0]
             else:

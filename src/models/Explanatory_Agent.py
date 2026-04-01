@@ -46,6 +46,7 @@ class QueryParams(BaseModel):
     date_is_exact: bool = False
     date_is_relative: bool = False
 
+
 class Explanatory_Agent:
     def __init__(self, cache: PipelineCache):
         self.feature_taxonomy = None
@@ -477,11 +478,11 @@ class Explanatory_Agent:
                      "- Season names ('winter', 'summer')\n"
                      "- Quarter notation ('Q1', 'Q4')\n"
                      "- Abbreviations ('Nov', 'Feb')\n"
-                    
+
                     "Correct:   2018–2023, November through February\n"
-                    "Incorrect: 2018–2023, winter months\n"
-                    "Incorrect: 2018–2023, Nov–Feb\n"
-                     
+                     "Incorrect: 2018–2023, winter months\n"
+                     "Incorrect: 2018–2023, Nov–Feb\n"
+
                      "Feature glossary to help map query language to exact feature names:\n"
                      f"{feature_glossary_str}\n\n"
 
@@ -636,7 +637,8 @@ class Explanatory_Agent:
                     continue
 
         # Extract month range — handles "November through February", "May to August"
-        month_names = {m.lower(): i for i, m in enumerate(calendar.month_name) if m}
+        month_names = {m.lower(): i for i, m in enumerate(
+            calendar.month_name) if m}
         month_keys = '|'.join(month_names.keys())
         month_match = re.search(
             rf'\b({month_keys})\b.*?\b({month_keys})\b',
@@ -758,7 +760,6 @@ class Explanatory_Agent:
                         })
                     # query_params = self.get_query_params(subquery)
 
-
                     self.cache.set_tot_plan(
                         cache_key, plan_determinants, cacheable_plan)
                 else:
@@ -852,7 +853,7 @@ class Explanatory_Agent:
                 data = None
                 start_date = f"{params.start_year}-01-01" if params.start_year else None
                 end_date = f"{params.end_year}-12-31" if params.end_year else None
-                #start_date, end_date = self.build_date_range(params)
+                # start_date, end_date = self.build_date_range(params)
                 has_normalization = any(
                     step["operator"] == "normalization" for step in plan)
                 accumulated = {} if has_normalization else None
@@ -891,7 +892,8 @@ class Explanatory_Agent:
                         step_months = step.get("params", {}).get("months")
                         if step_months and not data.empty:
                             data['date'] = pd.to_datetime(data['date'])
-                            data = data[data['date'].dt.month.isin(step_months)]
+                            data = data[data['date'].dt.month.isin(
+                                step_months)]
                         for f in raw_features:
                             feature_data[f] = data
                     elif operator == "extreme_event_subset":
@@ -1012,13 +1014,16 @@ class Explanatory_Agent:
                 if query_type == "Quantitative_Causal" and len(feature_data) > 1:
                     merged = None
                     for f, df_f in feature_data.items():
-                        if "county" in df_f.columns:
-                            merged = df_f if merged is None else merged.merge(
-                                df_f, on="county", how="inner"
-                            )
+                        if merged is None:
+                            merged = df_f
+                        else:
+                            # Merge on county+date if both have date, otherwise county only
+                            join_keys = [
+                                "county", "date"] if "date" in merged.columns and "date" in df_f.columns else ["county"]
+                            merged = merged.merge(
+                                df_f, on=join_keys, how="inner")
                     if merged is not None:
                         data = merged
-
                 results[subquery] = data.to_dict(
                     orient="records") if isinstance(data, pd.DataFrame) else data
                 print("Subquery: ", subquery)
