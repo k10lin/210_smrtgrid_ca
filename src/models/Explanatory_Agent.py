@@ -417,7 +417,7 @@ class Explanatory_Agent:
                 elif cls.classification == "Future_Retrieval":
                     routes.append({"subquery": query, "query_type": cls.classification, "route": "Predictive_agent",
                                    "canonical": state["canonical"][query]})
-                elif cls.classification in {"Qualitative_Causal", "Descriptive", "Definitional"}:
+                elif cls.classification in {"Qualitative_Causal", "Descriptive", "Definitional", "Comparative"}:
                     routes.append({"subquery": query, "query_type": cls.classification, "route": "Collect_results",
                                    "canonical": state["canonical"][query]})
                 elif cls.classification == "Quantitative_Causal":
