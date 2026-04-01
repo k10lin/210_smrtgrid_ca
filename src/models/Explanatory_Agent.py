@@ -818,9 +818,12 @@ class Explanatory_Agent:
             print("In structured operations")
             sub_res = state.get("subquery_results", [])
             results = {}
-            extreme_applied = False
+
             for result in sub_res:
-                if result["query_type"] not in {"Computational", "Historical_Retrieval", "Quantitative_Causal"}:
+                query_type = result["query_type"]
+                feature_data = {}
+                extreme_applied = False
+                if query_type not in {"Computational", "Historical_Retrieval", "Quantitative_Causal"}:
                     continue
                 subquery = result["subquery"]
                 params = result["query_params"]
@@ -889,7 +892,8 @@ class Explanatory_Agent:
                         if step_months and not data.empty:
                             data['date'] = pd.to_datetime(data['date'])
                             data = data[data['date'].dt.month.isin(step_months)]
-
+                        for f in raw_features:
+                            feature_data[f] = data
                     elif operator == "extreme_event_subset":
                         raw_features = [get_base_feature(
                             f) for f in step["input_features"]]
@@ -915,33 +919,33 @@ class Explanatory_Agent:
 
                         if group_by == 'year':
                             data["year"] = pd.to_datetime(data["date"]).dt.year
-                            result = data.groupby("year")[raw_features].agg(
+                            agg_result = data.groupby("year")[raw_features].agg(
                                 agg_metric).reset_index()
                         elif group_by == 'month':
                             data["month"] = pd.to_datetime(
                                 data["date"]).dt.month
-                            result = data.groupby("month")[raw_features].agg(
+                            agg_result = data.groupby("month")[raw_features].agg(
                                 agg_metric).reset_index()
                         elif group_by == "county":
                             effective_metric = "mean" if agg_metric in {
                                 "max", "min"} else agg_metric
-                            result = self.dynamo_tool.aggregation(
+                            agg_result = self.dynamo_tool.aggregation(
                                 data, raw_features, effective_metric, group_by="county")
                             if params.requires_comparison:
                                 feature_col = raw_features[0]
-                                result = pd.DataFrame({
-                                    "county": [result[feature_col].idxmax(), result[feature_col].idxmin()],
+                                agg_result = pd.DataFrame({
+                                    "county": [result[feature_col].idxmax(), agg_result[feature_col].idxmin()],
                                     "rank": ["highest", "lowest"],
                                     feature_col: [
-                                        result[feature_col].max(), result[feature_col].min()]
+                                        agg_result[feature_col].max(), agg_result[feature_col].min()]
                                 })
                         elif "county" in data.columns and data["county"].nunique() > 1:
                             # multi-county comparison — preserve per-county breakdown
                             if agg_metric == "sum" and any(f in stock_features for f in raw_features):
-                                result = data.sort_values("date").groupby(
+                                agg_result = data.sort_values("date").groupby(
                                     "county")[raw_features].last().reset_index()
                             elif agg_metric == "count" and any(f in degree_day_features for f in raw_features):
-                                result = data.groupby("county").apply(
+                                agg_result = data.groupby("county").apply(
                                     lambda g: pd.Series({
                                         f: (pd.to_numeric(
                                             g[f], errors='ignore') > 0).sum()
@@ -949,12 +953,12 @@ class Explanatory_Agent:
                                     })
                                 ).reset_index()
                             else:
-                                result = data.groupby("county")[raw_features].agg(
+                                agg_result = data.groupby("county")[raw_features].agg(
                                     agg_metric).reset_index()
 
                         elif agg_metric == "count" and any(f in degree_day_features for f in raw_features) and not extreme_applied:
                             # single county/state — count days where degree-day > 0
-                            result = pd.DataFrame({
+                            agg_result = pd.DataFrame({
                                 f: [(pd.to_numeric(data[f], errors='ignore') > 0).sum()]
                                 for f in raw_features if f in data.columns
                             })
@@ -963,20 +967,21 @@ class Explanatory_Agent:
                             # stock features — last value per county then sum
                             last_vals = data.sort_values("date").groupby("county")[
                                 raw_features].last()
-                            result = last_vals.sum().to_frame(name="sum")
-                            result.index.name = None
+                            agg_result = last_vals.sum().to_frame(name="sum")
+                            agg_result.index.name = None
 
                         else:
-                            result = self.dynamo_tool.aggregation(
+                            agg_result = self.dynamo_tool.aggregation(
                                 data, raw_features, agg_metric)
-
-                        data = result
+                        for f in raw_features:
+                            feature_data[f] = agg_result
+                        data = agg_result
                         if accumulated is not None:
                             for col in raw_features:
-                                if col in result.columns:
-                                    accumulated[col] = result[col]
-                                elif col in result.index:
-                                    accumulated[col] = result.loc[col]
+                                if col in agg_result.columns:
+                                    accumulated[col] = agg_result[col]
+                                elif col in agg_result.index:
+                                    accumulated[col] = agg_result.loc[col]
                             print(
                                 f"accumulated keys after aggregation: {list(accumulated.keys())}")
 
@@ -1004,10 +1009,21 @@ class Explanatory_Agent:
                         data = self.dynamo_tool.normalization(
                             merged, numerator, denominator)
 
+                if query_type == "Quantitative_Causal" and len(feature_data) > 1:
+                    merged = None
+                    for f, df_f in feature_data.items():
+                        if "county" in df_f.columns:
+                            merged = df_f if merged is None else merged.merge(
+                                df_f, on="county", how="inner"
+                            )
+                    if merged is not None:
+                        data = merged
+
                 results[subquery] = data.to_dict(
                     orient="records") if isinstance(data, pd.DataFrame) else data
                 print("Subquery: ", subquery)
                 print("Data: ", data)
+
             return {
                 "tools": {
                     "tool_results": {
