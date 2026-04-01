@@ -847,8 +847,8 @@ class Explanatory_Agent:
                         return df[(months_col >= start_month) | (months_col <= end_month)]
 
                 data = None
-                start_date = date(params.start_year, 1, 1) if params.start_year else None
-                end_date = date(params.end_year, 12, 31) if params.end_year else None
+                start_date = f"{params.start_year}-01-01" if params.start_year else None
+                end_date = f"{params.end_year}-12-31" if params.end_year else None
                 #start_date, end_date = self.build_date_range(params)
                 has_normalization = any(
                     step["operator"] == "normalization" for step in plan)
