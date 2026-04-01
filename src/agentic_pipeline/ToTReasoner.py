@@ -715,21 +715,51 @@ class ToTReasoner:
 
                 if not child.terminal:
                     nodes_queue.append(child)
-        if len(sufficient_terminals) == 1:
-            self.sufficient_terminal = sufficient_terminals[0]
+        if intent.primary_intent == "correlation":
+            # Need one terminal per feature branch
+            # Group terminals by their root feature (first feature in record)
+            terminals_by_feature = {}
+            for t in sufficient_terminals:
+                # The root feature is the level-1 child this terminal descended from
+                root_feature = next(
+                    (c.feature for c in root.children
+                     if c.node_type == "feature" and
+                     any(get_base_feature(f) == c.feature
+                         for op in t.record["applied_operators"]
+                         for f in op.input_features)),
+                    None
+                )
+                if root_feature and root_feature not in terminals_by_feature:
+                    terminals_by_feature[root_feature] = t
+
+            if len(terminals_by_feature) >= 2:
+                # Merge all feature plans into one terminal
+                best = list(terminals_by_feature.values())[0]
+                for other in list(terminals_by_feature.values())[1:]:
+                    for op in other.record["applied_operators"]:
+                        if op not in best.record["applied_operators"]:
+                            best.record["applied_operators"].append(op)
+                    best.record["features"].update(other.record["features"])
+                    best.record["derived_features"].update(other.record["derived_features"])
+                self.sufficient_terminal = best
+            elif sufficient_terminals:
+                self.sufficient_terminal = sufficient_terminals[0]
+            else:
+                self.sufficient_terminal = None
         else:
-            self.sufficient_terminal = self.select_best_terminal(
-                sufficient_terminals, root.hypothesis)
-        if self.sufficient_terminal is not None:
-            self.sufficient_terminal.record["applied_operators"] = self.clean_plan(
-                self.sufficient_terminal.record["applied_operators"]
-            )
-        else:
-            print(
-                f"WARNING: No sufficient terminal found for: {root.hypothesis}")
-        # self.sufficient_terminal.record["applied_operators"] = self.clean_plan(
-        #     self.sufficient_terminal.record["applied_operators"]
-        # )
+            if len(sufficient_terminals) == 1:
+                self.sufficient_terminal = sufficient_terminals[0]
+            else:
+                self.sufficient_terminal = self.select_best_terminal(
+                    sufficient_terminals, root.hypothesis)
+            if self.sufficient_terminal is not None:
+                self.sufficient_terminal.record["applied_operators"] = self.clean_plan(
+                    self.sufficient_terminal.record["applied_operators"]
+                )
+            else:
+                print(
+                    f"WARNING: No sufficient terminal found for: {root.hypothesis}")
+
 
     def select_best_terminal(self, terminals, hypothesis, max_retries=3):
         if not terminals:
