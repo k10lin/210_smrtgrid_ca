@@ -977,9 +977,10 @@ class Explanatory_Agent:
                         else:
                             agg_result = self.dynamo_tool.aggregation(
                                 data, raw_features, agg_metric)
-                        for f in raw_features:
-                            feature_data[f] = agg_result
                         data = agg_result
+                        # for f in raw_features:
+                        #     feature_data[f] = agg_result
+                        #
                         if accumulated is not None:
                             for col in raw_features:
                                 if col in agg_result.columns:
@@ -1018,6 +1019,8 @@ class Explanatory_Agent:
                     for f, df_f in feature_data.items():
                         if merged is None:
                             merged = df_f
+                        if "county" not in df_f.columns:
+                            continue
                         else:
                             # Merge on county+date if both have date, otherwise county only
                             join_keys = [
