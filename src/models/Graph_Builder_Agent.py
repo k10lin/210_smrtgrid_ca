@@ -127,10 +127,10 @@ class GraphBuilderAgent:
                             df = df.merge(
                                 other_df[["county"] + other_has], on="county", how="inner")
 
-                print(f"DEBUG other_subquery: {other_subquery}")
-                print(f"DEBUG missing: {missing}")
-                print(f"DEBUG other_has: {other_has}")
-                print(f"DEBUG other_df columns: {list(other_df.columns)}")
+#                print(f"DEBUG other_subquery: {other_subquery}")
+#                print(f"DEBUG missing: {missing}")
+#                print(f"DEBUG other_has: {other_has}")
+#                print(f"DEBUG other_df columns: {list(other_df.columns)}")
                 rename_map = {}
                 for col in df.columns:
                     if col.endswith("_x") or col.endswith("_y"):
