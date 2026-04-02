@@ -62,7 +62,9 @@ class Agentic_Backbone:
         exp_subgraph = self.build_exp_subgraph()
         self.parent_build_graph(exp_subgraph)
         self.graph = self.graph_builder.compile()
-
+        png_bytes = self.graph.get_graph(xray=True).draw_mermaid_png()
+        with open("/home/ec2-user/210_cap/src/full_workflow.png", "wb") as f:
+            f.write(png_bytes)
 
     def build_exp_subgraph(self):
         def entry_node(state: ExpSubgraphState):
