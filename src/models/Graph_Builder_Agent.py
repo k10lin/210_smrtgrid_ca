@@ -106,31 +106,46 @@ class GraphBuilderAgent:
                     continue
                 subquery_meta = next(
                     (r for r in subquery_results if r["subquery"] == subquery), {})
-                needed_features = [
-                    get_base_feature(f) for step in subquery_meta.get("subquery_plan", [])
-                    for f in step.get("input_features", [])
-                ]
+                needed_features = list(
+                    {
+                        get_base_feature(f) for step in subquery_meta.get("subquery_plan", [])
+                        for f in step.get("input_features", [])
+                    }
+                )
                 print(f"DEBUG needed_features: {needed_features}")
-                for other_subquery, other_df in all_data.items():
-                    if other_subquery == subquery:
-                        continue
-                    # Merge if the other result has columns we need and county is a join key
-                    missing = [
-                        f for f in needed_features if f not in df.columns]
-                    other_has = [f for f in missing if f in other_df.columns]
-                    if other_has and "county" in df.columns and "county" in other_df.columns:
-                        df = df.merge(
-                            other_df[["county"] + other_has], on="county", how="inner")
-                    print(f"DEBUG other_subquery: {other_subquery}")
-                    print(f"DEBUG missing: {missing}")
-                    print(f"DEBUG other_has: {other_has}")
-                    print(f"DEBUG other_df columns: {list(other_df.columns)}")
+                already_has = all(f in df.columns for f in needed_features)
+
+                if not already_has:
+                    for other_subquery, other_df in all_data.items():
+                        if other_subquery == subquery:
+                            continue
+                        # Merge if the other result has columns we need and county is a join key
+                        missing = [
+                            f for f in needed_features if f not in df.columns]
+                        other_has = [f for f in missing if f in other_df.columns and "county" in other_df.columns]
+                        if other_has and "county" in df.columns and "county" in other_df.columns:
+                            df = df.merge(
+                                other_df[["county"] + other_has], on="county", how="inner")
+
+                print(f"DEBUG other_subquery: {other_subquery}")
+                print(f"DEBUG missing: {missing}")
+                print(f"DEBUG other_has: {other_has}")
+                print(f"DEBUG other_df columns: {list(other_df.columns)}")
+                rename_map = {}
+                for col in df.columns:
+                    if col.endswith("_x") or col.endswith("_y"):
+                        base = col[:-2]
+                        if base not in df.columns and base not in rename_map.values():
+                            rename_map[col] = base
+                if rename_map:
+                    df = df.rename(columns=rename_map)
                 data_columns = [
                     c for c in df.columns if c not in {"county", "date"}]
                 print(f"DEBUG data_columns: {data_columns}")
 
                 if not data_columns:
                     continue
+
                 variable_types = self.identify_variable_types(data_columns)
                 print(f"DEBUG variable_types result: {variable_types}")
 

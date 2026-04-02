@@ -1016,19 +1016,39 @@ class Explanatory_Agent:
 
                 if query_type == "Quantitative_Causal" and len(feature_data) > 1:
                     merged = None
+                    seen_cols = set()
                     for f, df_f in feature_data.items():
+                        if df_f is None or df_f.empty or "county" not in df_f.columns:
+                            continue
+                        data_cols = [c for c in df_f.columns if c not in {"county", "date"}]
+                        # Skip if we already have all these data columns
+                        if all(c in seen_cols for c in data_cols):
+                            continue
+                        seen_cols.update(data_cols)
                         if merged is None:
                             merged = df_f
-                        if "county" not in df_f.columns:
-                            continue
                         else:
-                            # Merge on county+date if both have date, otherwise county only
-                            join_keys = [
-                                "county", "date"] if "date" in merged.columns and "date" in df_f.columns else ["county"]
-                            merged = merged.merge(
-                                df_f, on=join_keys, how="inner")
+                            join_keys = ["county", "date"] if "date" in merged.columns and "date" in df_f.columns else [
+                                "county"]
+                            new_cols = [c for c in df_f.columns if c not in merged.columns]
+                            if new_cols:
+                                merged = merged.merge(df_f[join_keys + new_cols], on=join_keys, how="inner")
                     if merged is not None:
                         data = merged
+                    # merged = None
+                    # for f, df_f in feature_data.items():
+                    #     if merged is None:
+                    #         merged = df_f
+                    #     if "county" not in df_f.columns:
+                    #         continue
+                    #     else:
+                    #         # Merge on county+date if both have date, otherwise county only
+                    #         join_keys = [
+                    #             "county", "date"] if "date" in merged.columns and "date" in df_f.columns else ["county"]
+                    #         merged = merged.merge(
+                    #             df_f, on=join_keys, how="inner")
+                    # if merged is not None:
+                    #     data = merged
                 results[subquery] = data.to_dict(
                     orient="records") if isinstance(data, pd.DataFrame) else data
                 print("Subquery: ", subquery)
