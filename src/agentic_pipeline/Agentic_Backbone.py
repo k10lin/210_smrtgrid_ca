@@ -448,9 +448,8 @@ async def run_pipeline(request: Request, body: QueryRequest):
         graph_outputs = final_state_outputs.get("graph_outputs", [])
         for graph_output in graph_outputs:
             if graph_output.get("graph_b64"):
+                yield f"\n__CAPTION__{graph_output['chart_spec'].title}__CAPTION__"
                 yield f"\n__GRAPH__{graph_output['graph_b64']}__GRAPH__"
-                if graph_output.get("caption", ""):
-                    yield f"\n__CAPTION__{graph_output['chart_spec'].title}__CAPTION__"
         full_answer = "".join(answer_parts)
         e2e_pipeline.synthesizer.log_outputs(
 	    state=final_state,
