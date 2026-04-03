@@ -22,10 +22,10 @@ class Output_Generation:
             routed_subqueries = []
             for routing in state["explanatory"]["internal_routing_output"]:
                 routed_subqueries.append((routing["subquery"], routing["route"]))
+            graphs = state["explanatory"]["internal_output"]["subgraph_output"].get("graph_outputs", None)
+            graph_contexts = [graph["graph_eval"] for graph in graphs] if graphs else []
+            #ctextualized_routes= "\n".join([f"{subquery}: {route}" for subquery, route in routed_subqueries])
 
-            ctextualized_routes= "\n".join([f"{subquery}: {route}" for subquery, route in routed_subqueries])
-            # final_response = self.generate_final_response(ctextualized_routes, query, unstructured_context,
-            #                                               structured_context,predictive_context)
             return {
                 "output": {
                     'subqueries': [subquery for subquery, route in routed_subqueries],
@@ -34,13 +34,14 @@ class Output_Generation:
                     "structured_results_raw": state["explanatory"]["internal_output"]["subgraph_output"].get(
                         "structured_results_raw", []),
                     'predictive_context': predictive_context,
-                    "graph_outputs": state["explanatory"]["internal_output"]["subgraph_output"].get("graph_outputs", []),
+                    "graph_context": graph_contexts,
                     "citations": state["explanatory"]["provenance"]["citations"]
                 }
             }
         return node
 
-    async def stream_final_response(self,sub_queries, question, unstructured_context, structured_context, predictive_context):
+    async def stream_final_response(self,sub_queries, question, unstructured_context, structured_context, predictive_context,
+                                    graph_context):
         system = ("You are an expert in energy and public utilities. Answer based only on the provided context."
                   "Cite data values where available and always provide citations from the textual context.")
         user = (
@@ -48,6 +49,7 @@ class Output_Generation:
             f"Unstructured context:\n{unstructured_context or 'None'}\n\n"
             f"Structured context:\n{structured_context or 'None'}\n\n"
             f"Predictive context:\n{predictive_context or 'None'}\n\n"
+            f"Graph context:\n{graph_context or 'None'}\n\n"
             "</input>\n\n"
             "If any of the following sub-queries were routed to 'unsupported' you must answer with 'I cannot answer this question':\n"
             f"<subqueries>{sub_queries}</subqueries>"
@@ -82,6 +84,7 @@ class Output_Generation:
             "- total_pop: persons\n"
             "For temperature values in Kelvin, always convert and report in °F (formula: (K - 273.15) × 9/5 + 32) "
             "unless the user explicitly asks for Kelvin.\n"
+            "For each graph evaluation, add a caption above each graph that will be rendered in the final answer.\n"
             )
 
         # FOR FAST API
@@ -135,6 +138,8 @@ class Output_Generation:
                 "unstructured_context", None),
             'predictive_context': state["explanatory"]["internal_output"]["subgraph_output"].get("predictive_context",
                                                                                                  None),
+            # 'graph_context': state["explanatory"]["internal_output"]["subgraph_output"].get(
+            #     "graph_outputs", None).get("graph_eval",None),
             'citations': state["output"]["citations"],
             'operator_trace': json.dumps(operator_trace, indent=2)
         }

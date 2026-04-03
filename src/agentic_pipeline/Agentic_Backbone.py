@@ -385,15 +385,6 @@ class Agentic_Backbone:
                 final_state = event["data"].get("output")
 
         yield "result", final_state
-        #result = await self.graph.ainvoke(input=initial_state)
-
-        #png_bytes = self.graph.get_graph().draw_mermaid_png()
-
-        # with open("workflow.png", "wb") as f:
-        #     f.write(png_bytes)
-        #
-        # print("Saved workflow.png")
-        # return result
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -448,7 +439,8 @@ async def run_pipeline(request: Request, body: QueryRequest):
                 question=body.query,
                 unstructured_context=final_state_outputs.get("unstructured_context"),
                 structured_context=final_state_outputs.get("structured_context"),
-                predictive_context=final_state_outputs.get("predictive_context")
+                predictive_context=final_state_outputs.get("predictive_context"),
+                graph_context=final_state_outputs.get("graph_context"),
             ):
             answer_parts.append(chunk)
             yield chunk
