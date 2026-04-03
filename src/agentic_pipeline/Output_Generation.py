@@ -38,6 +38,7 @@ class Output_Generation:
                         "structured_results_raw", []),
                     'predictive_context': predictive_context,
                     "graph_context": graph_contexts,
+                    "graph_outputs": graphs.get("graph_output", []),
                     "citations": state["explanatory"]["provenance"]["citations"]
                 }
             }
@@ -87,7 +88,7 @@ class Output_Generation:
             "- total_pop: persons\n"
             "For temperature values in Kelvin, always convert and report in °F (formula: (K - 273.15) × 9/5 + 32) "
             "unless the user explicitly asks for Kelvin.\n"
-            "For each graph evaluation, add a caption above each graph that will be rendered in the final answer.\n"
+            #"For each graph evaluation, add a caption above each graph that will be rendered in the final answer.\n"
             )
 
         # FOR FAST API

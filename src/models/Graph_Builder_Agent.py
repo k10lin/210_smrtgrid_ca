@@ -259,6 +259,7 @@ class GraphBuilderAgent:
             "- Three or more continuous variables → heatmap\n"
             "- date is always x_axis for line charts\n"
             "- groupby is handled separately, do NOT set it\n"
+            "- Generate the chart title appropriate for answering the query with being explicity mentioning the vairables and geopraphy."
             "</rules>\n\n"
             "Select exactly one chart type."
 
