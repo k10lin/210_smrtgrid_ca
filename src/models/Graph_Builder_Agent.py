@@ -184,7 +184,7 @@ class GraphBuilderAgent:
                     graph_outputs.append({
                         "subquery": subquery,
                         "chart_spec": chart_spec,
-                        "evaluation": evaluation,
+                        "graph_eval": evaluation,
                         "graph_b64": graph_b64
                     })
                 except Exception as e:

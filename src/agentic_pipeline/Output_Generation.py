@@ -22,8 +22,11 @@ class Output_Generation:
             routed_subqueries = []
             for routing in state["explanatory"]["internal_routing_output"]:
                 routed_subqueries.append((routing["subquery"], routing["route"]))
-            graphs = state["explanatory"]["internal_output"]["subgraph_output"].get("graph_outputs", None)
-            graph_contexts = [graph["graph_eval"] for graph in graphs] if graphs else []
+            graphs = state["explanatory"].get("graphs", None)
+            if graphs:
+                graph_contexts = [graph["graph_output"]["graph_eval"] for graph in graphs]
+            else:
+                graph_contexts = []
             #ctextualized_routes= "\n".join([f"{subquery}: {route}" for subquery, route in routed_subqueries])
 
             return {

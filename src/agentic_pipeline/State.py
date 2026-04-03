@@ -55,19 +55,19 @@ class ProvenanceState(TypedDict,total=False):
     citations: Annotated[list[str],add]
     assumptions: Annotated[list[str],add]
     operator_trace: Annotated[list[dict], add]
-
-class PredSubagentState(TypedDict,total=False):
-    subquery: str
-    query_type: str
-    prediction_results: dict
-    provenance: Annotated[ProvenanceState, merge_dicts]
-
-class GraphBuilderState(TypedDict, total=False):
-    subquery: str
-    query_type: str
-    retrieved_data: dict
-    graph_output: dict
-    provenance: Annotated[ProvenanceState, merge_dicts]
+#
+# class PredSubagentState(TypedDict,total=False):
+#     subquery: str
+#     query_type: str
+#     prediction_results: dict
+#     provenance: Annotated[ProvenanceState, merge_dicts]
+#
+# class GraphBuilderState(TypedDict, total=False):
+#     subquery: str
+#     query_type: str
+#     retrieved_data: dict
+#     graph_output: dict
+#     provenance: Annotated[ProvenanceState, merge_dicts]
 
 class ExpSubgraphState(TypedDict,total=False):
     input: DecomposedState
@@ -76,13 +76,14 @@ class ExpSubgraphState(TypedDict,total=False):
     internal_routing_output: list[dict]
     needs_graph: bool
     canonical: dict
-    predictions: Annotated[PredSubagentState,merge_dicts]
+    predictions: dict
+    graphs: dict
+
     control: Annotated[ControlState,merge_dicts]
     reasoning: Annotated[ReasoningState,merge_dicts]
     tools: Annotated[ToolState,merge_dicts]
     provenance: Annotated[ProvenanceState,merge_dicts]
     subquery_results: Annotated[list[dict],add]
-    graphs: Annotated[GraphBuilderState,merge_dicts]
     #subquery_branches
     subquery: str
     query_type: str
