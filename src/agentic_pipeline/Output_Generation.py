@@ -38,7 +38,7 @@ class Output_Generation:
                         "structured_results_raw", []),
                     'predictive_context': predictive_context,
                     "graph_context": graph_contexts,
-                    "graph_outputs": graphs.get("graph_output", []),
+                    "graph_outputs": graphs.get("graph_output", []) if graphs else [],
                     "citations": state["explanatory"]["provenance"]["citations"]
                 }
             }
