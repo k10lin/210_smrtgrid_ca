@@ -11,7 +11,7 @@ class Output_Generation:
     def __init__(self):
         self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
         self.dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
-        self.table = self.dynamodb.Table('Final_state_logging')
+        self.table = self.dynamodb.Table('Final_state_logging') # change to Final_state_logging_EVALS for gold set q/a
 
     def parent_synthesis(self) -> ParentState:
         def node(state: ParentState):
