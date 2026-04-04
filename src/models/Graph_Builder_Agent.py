@@ -61,7 +61,7 @@ class GraphBuilderAgent:
             'cuml_utility_cap', 'bev', 'date', 'month', 'hour_of_max'
         ]
 
-        self.model_id = "global.anthropic.claude-sonnet-4-6"
+        self.model_id = "us.anthropic.claude-sonnet-4-6"
         self.plotter = Plotting_Tool()
 
     def init_graph_workflow(self):

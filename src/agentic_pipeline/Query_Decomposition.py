@@ -25,7 +25,7 @@ class Query_Decomposition:
 
         self.claude_bdrck = boto3.client("bedrock", region_name="us-east-1")
         self.claude_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
-        self.model_id = "global.anthropic.claude-sonnet-4-6"
+        self.model_id = "us.anthropic.claude-sonnet-4-6"
         self.cache = cache
     def decompose_and_classify_query(self):
         def node(state: ParentState):

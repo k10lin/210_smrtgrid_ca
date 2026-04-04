@@ -217,7 +217,7 @@ class Hybrid_Retrieval_Reranker:
 
     def generate_sparse_interpretation(self, prompt, queries):
         query_text = "\n".join([f"Sub_Query_{i + 1}: {q}" for i, q in enumerate(queries)])
-        model_id = "global.anthropic.claude-sonnet-4-6"
+        model_id = "us.anthropic.claude-sonnet-4-6"
         schema = SparseInterpretedQuery.model_json_schema()
         response = bedrock_converse(self.claude_rt_bdrck,
             modelId=model_id,
@@ -257,7 +257,7 @@ class Hybrid_Retrieval_Reranker:
 
     def generate_dense_interpretation(self, prompt, queries):
         query_text = "\n".join([f"Sub_Query_{i + 1}: {q}" for i, q in enumerate(queries)])
-        model_id = "global.anthropic.claude-sonnet-4-6"
+        model_id = "us.anthropic.claude-sonnet-4-6"
         schema = DenseInterpretedQuery.model_json_schema()
         response = bedrock_converse(self.claude_rt_bdrck,
             modelId=model_id,

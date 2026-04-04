@@ -235,7 +235,7 @@ class ToTReasoner:
         return sys_prompt, user_prompt
 
     def generate_scores_level_1(self, sys_prompt, user_prompt, schema):
-        model_id = "global.anthropic.claude-sonnet-4-6"
+        model_id = "us.anthropic.claude-sonnet-4-6"
         response = bedrock_converse(self.claude_rt_bdrck,
                                     modelId=model_id,
                                     system=[{"text": sys_prompt}],
@@ -575,31 +575,6 @@ class ToTReasoner:
                                 node.add_child(
                                     Treenode(feature=missing_operator, node_type="operator", parent=node))
 
-                # if assessed_evidence.missing_operators:
-
-                #     for missing_operator in assessed_evidence.missing_operators:
-                #         if missing_operator not in node.record["operators"]:
-                #             valid_operators = self.operator_transitions.get(parent_op, set())
-                #             if missing_operator in valid_operators:
-                #                 if missing_operator == "normalization":
-                #                     for sibling in root.children:
-                #                         if sibling.node_type == "feature" and sibling.feature not in SKIP_FEATURES:
-                #                             node.record["features"].add(sibling.feature)
-                #                             # merge derived features from sibling's entire subtree
-                #                             for visited in self.get_all_visited_nodes():
-                #                                 if sibling.feature in visited.record.get("features", set()):
-                #                                     node.record["derived_features"].update(
-                #                                         visited.record.get("derived_features", set())
-                #                                     )
-                #                     node.add_child(Treenode(feature="normalization", node_type="operator", parent=node))
-                #
-                #                 else:
-                #                     node.add_child(
-                #                         Treenode(feature=missing_operator, node_type="operator", parent=node))
-                #             else:
-                #                 pass
-                #                 #print(f"Skipping {missing_operator} - not valid under parent_op={parent_op}")
-
             elif node.node_type == "operator":
                 # print(f"evaluating operator: {node.feature}, depth: {node.depth}, "
                 #      f"features in record: {node.record['features']}")
@@ -805,7 +780,7 @@ class ToTReasoner:
         for attempt in range(max_retries):
             try:
                 response = bedrock_converse(self.claude_rt_bdrck,
-                                            modelId="global.anthropic.claude-sonnet-4-6",
+                                            modelId="us.anthropic.claude-sonnet-4-6",
                                             system=[
                                                 {"text": "You are an expert at selecting optimal query execution plans."}],
                                             messages=[
