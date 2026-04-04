@@ -12,13 +12,14 @@ class CacheLayer:
     threshold: float
     key_type: str
 
+
 class PipelineCache:
     def __init__(self):
         self.s3vectors = boto3.client('s3vectors', region_name='us-east-1')
         self.dynamo = boto3.resource('dynamodb', region_name='us-east-1')
 
         self.cached_layers = {
-            "Decomposed_query":CacheLayer(
+            "Decomposed_query": CacheLayer(
                 table=self.dynamo.Table('Decomposed_query_cache'),
                 index=None,
                 threshold=None,
@@ -30,13 +31,13 @@ class PipelineCache:
                 threshold=None,
                 key_type="hash"
             ),
-            "Dense_interpretations":CacheLayer(
+            "Dense_interpretations": CacheLayer(
                 table='dense-interpretations-cache',
                 index="climate-feat-cache-index",
                 threshold=0.90,
                 key_type="semantic"
             ),
-            "ToT_Plan":CacheLayer(
+            "ToT_Plan": CacheLayer(
                 table=self.dynamo.Table('ToT_Plan_cache'),
                 index=None,
                 threshold=None,
@@ -64,20 +65,19 @@ class PipelineCache:
 
     def get_canonical_query(self, cache_key):
         table = self.cached_layers["Query_intent"].table
-        response = table.get_item(Key={"cache_key": cache_key})
-
+        response = table.get_item(Key={"key": cache_key})
         item = response.get("Item")
         if not item:
             return None
 
-        return json.loads(item["canonical_sub_query"])
+        return QueryClassification(**json.loads(item["canonical_sub_query"]))
 
     def set_canonical_query(self, cache_key, canonicalized_query):
         table = self.cached_layers["Query_intent"].table
 
         table.put_item(Item={
-            "cache_key": cache_key,
-            "canonical_sub_query": json.dumps(canonicalized_query),
+	    "key": cache_key,
+	    "canonical_sub_query": json.dumps(canonicalized_query.model_dump())
         })
 
     def get_dense_int(self, embedded_query):
@@ -95,7 +95,8 @@ class PipelineCache:
         if not dense_rewrite.get("vectors"):
             return None
         cached_payload = dense_rewrite["vectors"][0]
-        if cached_payload["distance"] > (1 - self.cached_layers["Dense_interpretations"].threshold): # Hit in the cache_index bucket
+        # Hit in the cache_index bucket
+        if cached_payload["distance"] > (1 - self.cached_layers["Dense_interpretations"].threshold):
             return cached_payload
         return None
 
@@ -111,7 +112,7 @@ class PipelineCache:
 
     def get_tot_plan(self, cache_key):
         table = self.cached_layers["ToT_Plan"].table
-        response = table.get_item(Key={"cache_key":cache_key})
+        response = table.get_item(Key={"cache_key": cache_key})
 
         item = response.get("Item")
         if not item:
@@ -119,14 +120,12 @@ class PipelineCache:
 
         return json.loads(item["operator_plan"])
 
-    def set_tot_plan(self, cache_key,plan_determinants, plan):
+    def set_tot_plan(self, cache_key, plan_determinants, plan):
         table = self.cached_layers["ToT_Plan"].table
 
         table.put_item(Item={
-            "cache_key":cache_key,
+            "cache_key": cache_key,
             "plan_determinants": json.dumps(plan_determinants),
             "operator_plan": json.dumps(plan),
-            }
+        }
         )
-
-
