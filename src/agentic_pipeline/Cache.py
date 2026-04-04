@@ -24,6 +24,12 @@ class PipelineCache:
                 threshold=None,
                 key_type="hash"
             ),
+            "Query_intent": CacheLayer(
+                table=self.dynamo.Table('Query_Intent_Cache'),
+                index=None,
+                threshold=None,
+                key_type="hash"
+            ),
             "Dense_interpretations":CacheLayer(
                 table='dense-interpretations-cache',
                 index="climate-feat-cache-index",
@@ -54,6 +60,24 @@ class PipelineCache:
         table.put_item(Item={
             "cache_key": cache_key,
             "sub_queries": json.dumps(decomposed_queries),
+        })
+
+    def get_canonical_query(self, cache_key):
+        table = self.cached_layers["Query_intent"].table
+        response = table.get_item(Key={"cache_key": cache_key})
+
+        item = response.get("Item")
+        if not item:
+            return None
+
+        return json.loads(item["canonical_sub_query"])
+
+    def set_canonical_query(self, cache_key, canonicalized_query):
+        table = self.cached_layers["Query_intent"].table
+
+        table.put_item(Item={
+            "cache_key": cache_key,
+            "canonical_sub_query": json.dumps(canonicalized_query),
         })
 
     def get_dense_int(self, embedded_query):

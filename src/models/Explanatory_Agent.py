@@ -75,11 +75,22 @@ class Explanatory_Agent:
 
             for idx, subquery in state["input"]["new_output"].items():
                 print(f"Subquery {idx}: {subquery}")
-                print(
-                    f"Subquery broken down: {self.generate_canonical_response(subquery)}")
-                canonical = self.generate_canonical_response(subquery)
-                internal_routing_input[subquery] = canonical
-                canonical_map[subquery] = canonical.model_dump()
+                cache_key = hashlib.sha256(subquery.encode()).hexdigest()
+                canonicalized_query = self.cache.get_canonical_query(cache_key)
+                # If sub query is cached pull the intent again
+                if canonicalized_query:
+                    print(f"Subquery {idx} is cached")
+                    internal_routing_input[subquery] = canonicalized_query
+                    canonical_map[subquery] = canonicalized_query.model_dump()
+                    #canonicalized_query = self.cache.get_canonical_query(cache_key)
+                # Only if the subquery is not cached, we need to classify the query intent
+                else:
+                    canonicalized_query = self.generate_canonical_response(subquery)
+                    self.cache.set_canonical_query(cache_key, canonicalized_query)
+                    internal_routing_input[subquery] = canonicalized_query
+                    canonical_map[subquery] = canonicalized_query.model_dump()
+                print(f"Subquery broken down: {canonicalized_query}")
+
             print(f"Internal routing input: {internal_routing_input}")
             return {
                 "canonical": canonical_map,
@@ -782,38 +793,6 @@ class Explanatory_Agent:
             }
         return node
 
-    # def route_after_selection(self) -> str:
-    #     def router(state: ExpSubgraphState):
-    #
-    #         print("In action router: ", state.get("reasoning"))
-    #         paths = []
-    #         results = state.get("subquery_results", [])
-    #
-    #         needs_db = any(
-    #             any(step["operator"] != "document_lookup"
-    #                 for step in sub_req.get("subquery_plan", []))
-    #             for sub_req in results
-    #         )
-    #         needs_s3 = any(
-    #             any(step["operator"] == "document_lookup"
-    #                 for step in sub_req.get("subquery_plan", []))
-    #             for sub_req in results
-    #         )
-    #         if needs_db:
-    #             paths.append(Send("DynamoDB_retrieval", state))
-    #         if needs_s3:
-    #             paths.append(Send("Unstructured_retrieval", state))
-    #         if not paths:
-    #             paths = [Send("Collect_final", state)]
-    #         return paths
-    #         # if needs_db and needs_s3:
-    #         #     return "both"
-    #         # elif needs_db:
-    #         #     return "DynamoDB_retrieval"
-    #         # else:
-    #         #     return "Unstructured_retrieval"
-    #     return router
-
     def structured_operations(self):
         def node(state: ExpSubgraphState):
             print("In structured operations")
@@ -1035,20 +1014,7 @@ class Explanatory_Agent:
                                 merged = merged.merge(df_f[join_keys + new_cols], on=join_keys, how="inner")
                     if merged is not None:
                         data = merged
-                    # merged = None
-                    # for f, df_f in feature_data.items():
-                    #     if merged is None:
-                    #         merged = df_f
-                    #     if "county" not in df_f.columns:
-                    #         continue
-                    #     else:
-                    #         # Merge on county+date if both have date, otherwise county only
-                    #         join_keys = [
-                    #             "county", "date"] if "date" in merged.columns and "date" in df_f.columns else ["county"]
-                    #         merged = merged.merge(
-                    #             df_f, on=join_keys, how="inner")
-                    # if merged is not None:
-                    #     data = merged
+
                 results[subquery] = data.to_dict(
                     orient="records") if isinstance(data, pd.DataFrame) else data
                 print("Subquery: ", subquery)
@@ -1067,27 +1033,6 @@ class Explanatory_Agent:
             }
         return node
 
-    # def build_date_range(self, params):
-    #
-    #     DATA_START = date(2018, 1, 1)
-    #     DATA_END = date(2023, 12, 31)
-    #     if params.date_is_relative:
-    #         return DATA_START.strftime("%Y-%m-%d"), DATA_END.strftime("%Y-%m-%d")
-    #
-    #     start_year = params.start_year or DATA_START.year
-    #     end_year = params.end_year or DATA_END.year
-    #
-    #     start_month = params.start_month or 1
-    #     end_month = params.end_month or 12
-    #
-    #     start_day = params.start_day or 1
-    #     end_day = params.end_day or calendar.monthrange(end_year, end_month)[1]
-    #
-    #     start_date = max(date(start_year, start_month, start_day), DATA_START)
-    #     end_date = min(date(end_year, end_month, end_day), DATA_END)
-    #
-    #     return start_date.strftime("%Y-%m-%d"), end_date.strftime("%Y-%m-%d")
-
     def route_after_dynamo(self):
         def router(state: ExpSubgraphState):
             needs_graph = state.get("needs_graph", False)
@@ -1100,37 +1045,22 @@ class Explanatory_Agent:
                 return [Send("Graph_builder", state)]
             return [Send("final_barrier", state)]
 
-            # check if unstructured retrieval is also needed
-            # results = state.get("subquery_results", [])
-            # needs_unstructured = any(
-            #     any(step["operator"] == "document_lookup"
-            #         for step in r.get("subquery_plan", []))
-            #     for r in results
-            # )
-            #
-            # if needs_unstructured:
-            #     return "Unstructured_retrieval"
-            # elif needs_graph and has_structured_data:
-            #     return "Graph_builder"
-            # else:
-            #     return "internal_synthesis"
-
         return router
 
-    def route_to_graph_or_synthesis(self):
-        def router(state: ExpSubgraphState):
-
-            needs_graph = state.get("needs_graph", False)
-            has_structured_data = bool(
-                state.get("tools", {})
-                .get("tool_results", {})
-                .get("structured_results")
-            )
-            if needs_graph and has_structured_data:
-                return "Graph_builder"
-            return "internal_synthesis"
-
-        return router
+    # def route_to_graph_or_synthesis(self):
+    #     def router(state: ExpSubgraphState):
+    #
+    #         needs_graph = state.get("needs_graph", False)
+    #         has_structured_data = bool(
+    #             state.get("tools", {})
+    #             .get("tool_results", {})
+    #             .get("structured_results")
+    #         )
+    #         if needs_graph and has_structured_data:
+    #             return "Graph_builder"
+    #         return "internal_synthesis"
+    #
+    #     return router
 
     def collate_unstructured_information(self, unstructured_results):
         if not unstructured_results:
