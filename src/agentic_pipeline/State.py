@@ -76,7 +76,7 @@ class ExpSubgraphState(TypedDict,total=False):
     internal_routing_output: list[dict]
     needs_graph: bool
     canonical: dict
-    predictions: dict
+    predictions: Annotated[list[dict],add]
     graphs: dict
 
     control: Annotated[ControlState,merge_dicts]
