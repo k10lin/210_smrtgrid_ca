@@ -1,15 +1,15 @@
 [
   {
-    "question": "What metric is used in Climatefeat Model Performance to evaluate model accuracy?",
-    "gold_answer": "RMSE and population-weighted error metrics."
+    "question": "Tell me about the Climatefeat data pipeline and its model architecture.",
+    "gold_answer": "The ClimateFEAT data pipeline consists of seven main stages: Stage 0 - Population grid construction; Stage 1 - URMA weather ingestion; Stage 2 - URMA exploratory data analysis (EDA) and quality control; Stage 3 - County assignment via spatial join; Stage 4 - Feature engineering and population-weighted aggregation; Stage 5 - Merging with non-weather datasets to create the full training dataset; Stage 6 - LOCA2 climate projection processing for inference. ClimateFeat is a multi-stream transformer with five parallel attention streams (Weather + Time, Rolling + Time, Geographic/Structural, Heat Wave, Infrastructure + Time)."
   },
   {
     "question": "According to Data Centers and Their Energy Consumption: Frequently Asked Questions, what major technological trend is driving increased electricity demand from data centers?",
     "gold_answer": "AI (artificial intelligence) growth"
   },
   {
-    "question": "What is ClimateFEAT's model architecture?",
-    "gold_answer": "ClimateFeat is a multi-steam transformer with five parallel attention streams (Weather + Time, Rolling + Time, Geographic/Structural, Heat Wave, Infrastructure + Time)."
+    "question": "Why does data center load growth appear to flatten after 2035 in the CEC 2024 IEPR forecast?",
+    "gold_answer": "The 2024 IEPR figures show that the data center load grows rapidly through the early 2030s and then begins to level off around 2035, with a noticeably slower rate of increase across all scenarios. The report does not state a specific reason for flattening but references that the method for data center predictions can be found in the December 23, 2024, DAWG meeting, and provides this link: https://www.energy.ca.gov/event/meeting/2024-12/revised-date-and-time-ca-energy-demand-forecast-updated-data-center-forecast."
   },
   {
     "question": "Which document best evaluates summer electricity demand, generation availability, and reliability risks under extreme heat conditions?",
@@ -20,8 +20,8 @@
     "gold_answer": "The projected peak electricity load in 2045 is 77,430 megawatts (MW) according to the transmission outlook."
   },
   {
-    "question": "What are the main stages of the ClimateFEAT data pipeline?",
-    "gold_answer": "The ClimateFEAT data pipeline consists of seven main stages: Stage 0 - Population grid construction; Stage 1 - URMA weather ingestion; Stage 2 - URMA exploratory data analysis (EDA) and quality control; Stage 3 - County assignment via spatial join; Stage 4 - Feature engineering and population-weighted aggregation; Stage 5 - Merging with non-weather datasets to create the full training dataset; Stage 6 - LOCA2 climate projection processing for inference."
+    "question": "What changed between the 2023 and 2024 CEC Integrated Energy Policy Reports?",
+    "gold_answer": "The 2024 CEC Integrated Energy Policy Report builds on the 2023 IERP, incorporating new data and making targeted improvements. Key updates include 1) Adding an additional year of historical data and updated economic, demographic, and rate projections 2) Improvement of modeling for majors drivers of demand such as data center demand, building electrification, and behind-the-meter solar production. These changes lead to the 2024 report having higher electricity demand than the 2023 IERP, largely driven by increased data center growth, with 2040 demand estimates about 15% higher."
   },
   {
     "question": "What are the main drivers of electricity demand growth in the US and in California?",
@@ -32,12 +32,12 @@
     "gold_answer": "Extreme heat events significantly increase electricity demand, primarily due to higher air conditioning usage, leading to spikes in peak load and increased grid stress. These events can reduce reliability if generation and transmission capacity are insufficient. Forecasting models incorporate these effects using climate variables such as temperature projections and cooling degree days, allowing planners to anticipate higher peak demand and adjust resource adequacy and infrastructure planning accordingly."
   },
   {
-    "question": "What was the load forecast measured in 2022, and what will it be in 2032?",
-    "gold_answer": "The maximum peak load forecast measured in 2022 was approximately 16,651 MWh in 2022. In 2032, it will be an estimated 22,446 MWh using the ssp245 model, and an estimated 21849 MWh using the ssp370 model."
-  },
-  {
     "question": "Which county has the highest and lowest average income?",
     "gold_answer": "The county with the highest average income is Marin county at $169,206.27, while the county with the lowest average income is Trinity county, with an average income of $37,965.00."
+  },
+  {
+    "question": "What was the load forecast measured in 2022, and what will it be in 2032?",
+    "gold_answer": "The maximum peak load forecast measured in 2022 was approximately 16,651 MWh in 2022. In 2032, it will be an estimated 22,446 MWh using the ssp245 model, and an estimated 21849 MWh using the ssp370 model."
   },
   {
     "question": "How many extreme heat days happened during the summer (june to august) of 2019?",
@@ -48,35 +48,55 @@
     "gold_answer": "There is not information given to answer the question regarding load forecast in Oregon."
   },
   {
-    "question": "Which county had the smallest number of people entering for their commute who didn’t live there on January 1st, 2018?",
-    "gold_answer": "Sierra county had an estimated 145 people enter for their commute on January 1st, 2018, the least of any county in California."
+    "question": "Which county experienced the highest wind conditions on Jan 1st, 2018?",
+    "gold_answer": "The county with the highest average wind on January 1st, 2018 was San Mateo county with an average peak wind speed of 2.9 meters per second across the county."
   },
   {
     "question": "How many more Electric Vehicles (BEVs) were there in San Mateo at the start of 2021 compared to 2020?",
     "gold_answer": "On January 1, 2020, there were an estimated 15,516 Battery Electric Vehicles in San Mateo County. On January 1, 2021, there were an estimated 17,672 Battery Electric Vehicles in San Mateo County. This means there was an increase of 2156 BEVs or 13.9% from the start of 2020 to the start of 2021."
   },
   {
-    "question": "Which county saw the largest % increase in population density between Jan 1, 2019 and Jan 1, 2021?",
-    "gold_answer": "The largest increase in population density from Jan 1, 2019 and Jan 1, 2021 is San Benito county with a 3.15% increase from 45.2 people per square mile to 46.6 per square mile."
+    "question": "Was the average morning moisture levels in Marin county higher during winter (Nov - Feb) vs summer (May - August)?",
+    "gold_answer": "The average morning moisture levels are higher in the summer than in the winter. The summer morning dew point in Marin county is 283.6 K on average (51.2 F) while the winter morning dew point is 278.8 K on average (42.5 F) for Marin county."
   },
   {
     "question": "What was the min and max cloud cover percentage for Monterey county in 2018?",
     "gold_answer": "The 2018 minimum cloud cover in Monterey County occurred on April 13, 2018 with a cloud cover of 0.1%. The 2018 maximum cloud cover in Monterey County occurred on March 20, 2018 with a cloud cover of 95.3%."
   },
   {
-    "question": "Was the peak max daily electricity demand higher in San Francisco or San Mateo county in 2021?",
-    "gold_answer": "San Francisco has a higher peak max daily electricity demand in 2021 than San Mateo. The peak max daily electricity in 2021 was 1024.6 in San Francisco and 928.3 in San Mateo both on June 18, 2021."
+    "question": "Was the total electricity demand higher in San Francisco or San Mateo county in 2021?",
+    "gold_answer": "San Francisco has a higher total electricity demand in 2021 than San Mateo. The total daily electricity in 2021 was 20,541 kWh in San Francisco and 18,850 kWh in San Mateo."
   },
   {
-    "question": "Retrieve extreme humidity days for San Francisco between 2019-2020?",
-    "gold_answer": "In the time period given, San Francisco had 37 days of extreme humidity."
+    "question": "Retrieve days where humidity value was 99% percentile or higher for San Francisco between 2019-2020?",
+    "gold_answer": "The top 1% of humidity days in San Francisco in 2019 and 2020 occurred on the following days: August 10, 2019, August 29, 2019, August 16, 2020, August 21, 2020, September 16, 2020, September 17, 2020, September 23, 2020. The humidity ranged from 12.9g/kg to 11.5g/kg."
   },
   {
     "question": "What was the ratio of hot days to cold days in Santa Cruz between 2018-2020?",
     "gold_answer": "From 2018 to 2020 there were 84 hot days and 800 cold days, meaning there were approximately 9.5 times the number of hot days than cold days."
   },
   {
+    "question": "What was the relationship between the number of battery electric vehicles (BEVs) and the income per capita in Alameda between Jan 1, 2018 - Jan 1, 2019?",
+    "gold_answer": "There was a positive relationship. A graph is provided to show this."
+  },
+  {
+    "question": "How will the increased usage of AI over the next 10 years contribute to load forecast, and which 3 counties are likely to be most affected by this?",
+    "gold_answer": "The increased usage of AI will lead to the increased electricity demand in the next 10 years due to the increased need for electricity that is used by the data centers which power the AI. The three counties with the largest expected growth in data centers between 2025 and 2035 are Santa Clara county, Los Angeles County, and Sacramento county respectively."
+  },
+  {
+    "question": "Are there any factors in the data which are driving the load forecast down opposed to up over the next 10 years?",
+    "gold_answer": "Applications becoming more energy-efficient is likely to be a factor which drives a decrease in demand over the next decade. Of the major attributes that affect electricity usage such as data centers, EV population, and climate, there are no attributes that are expected to lead to less electricity usage over the next 10 years."
+  },
+  {
+    "question": "What was the impact of humidity on load forecasting in San Francisco compared to Inyo in 2020?",
+    "gold_answer": "Humidity in San Francisco is significantly higher than humidity in Inyo county. The average specific humidity in 2020 was 7.915g/kg and 3.152g/kg for San Francisco and Inyo county respectively. With all else equal, the higher humidity in San Francisco would likely mean higher load demand, but this humidity difference is offset by the much higher average temperatures in Inyo county compared to San Francisco county."
+  },
+  {
     "question": "How many counties in California saw average temperatures above 95 degrees F for 10 days straight in 2020?",
     "gold_answer": "This only happened once in 2020, where in Imperial county, the average temperature was above 95 degrees Fahrenheit every day from August 11th to August 21st."
+  },
+  {
+    "question": "Which California counties will electricity demand per capita increase the most due to population growth in 2040 compared to now?",
+    "gold_answer": "The counties with the highest expected proportional population growth from 2025 to 2040 are 1) Kern county with an expected growth rate of 23% in that time period 2) Madera county with an expected growth rate of 23%, and 3) Yolo county with an expected growth rate of 22%."
   }
 ]
