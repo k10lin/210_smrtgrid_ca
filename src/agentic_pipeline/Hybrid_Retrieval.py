@@ -380,7 +380,7 @@ class Hybrid_Retrieval_Reranker:
         documents = [doc["text"] for doc in raw_docs]
         response = bedrock_invoke(
         	self.claude_rt_bdrck,
-        	modelId="cohere.rerank-v3-5:0",
+        	modelId="us.cohere.rerank-v3-5:0",
         	body=json.dumps({
             		"api_version": 2,
            		 "query": query,
