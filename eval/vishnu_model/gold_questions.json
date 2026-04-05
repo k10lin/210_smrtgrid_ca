@@ -68,7 +68,7 @@
     "gold_answer": "San Francisco has a higher total electricity demand in 2021 than San Mateo. The total daily electricity in 2021 was 20,541 kWh in San Francisco and 18,850 kWh in San Mateo."
   },
   {
-    "question": "Retrieve days where humidity value was 99% percentile or higher for San Francisco between 2019-2020?",
+    "question": "Retrieve days where humidity value was 99% percentile or higher for San Francisco between 2019-2020.",
     "gold_answer": "The top 1% of humidity days in San Francisco in 2019 and 2020 occurred on the following days: August 10, 2019, August 29, 2019, August 16, 2020, August 21, 2020, September 16, 2020, September 17, 2020, September 23, 2020. The humidity ranged from 12.9g/kg to 11.5g/kg."
   },
   {
