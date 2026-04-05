@@ -70,7 +70,7 @@ class PipelineCache:
         if not item:
             return None
 
-        return QueryClassification(**json.loads(item["canonical_sub_query"]))
+        return json.loads(item["canonical_sub_query"])
 
     def set_canonical_query(self, cache_key, canonicalized_query):
         table = self.cached_layers["Query_intent"].table

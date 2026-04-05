@@ -80,7 +80,7 @@ class Explanatory_Agent:
                 # If sub query is cached pull the intent again
                 if canonicalized_query:
                     print(f"Subquery {idx} is cached")
-                    internal_routing_input[subquery] = canonicalized_query
+                    internal_routing_input[subquery] = QueryClassification(**canonicalized_query)
                     canonical_map[subquery] = canonicalized_query.model_dump()
                     #canonicalized_query = self.cache.get_canonical_query(cache_key)
                 # Only if the subquery is not cached, we need to classify the query intent
