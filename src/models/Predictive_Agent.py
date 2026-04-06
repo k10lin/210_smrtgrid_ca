@@ -25,7 +25,7 @@ class Predictive_Agent:
     def retrieve_predictions(self):
         def node(state: ExpSubgraphState):
             cache_key = hashlib.sha256(state["subquery"].encode()).hexdigest()
-            predictive_intent = self.cache.get_predictive_intent(state["subquery"])
+            predictive_intent = self.cache.get_predictive_intent(cache_key)
             if predictive_intent:
                 print("Using cached predictive intent and processed data")
                 intent = PredictiveIntent(**predictive_intent)
