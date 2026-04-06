@@ -142,8 +142,7 @@ class Output_Generation:
                 "unstructured_context", None),
             'predictive_context': state["explanatory"]["internal_output"]["subgraph_output"].get("predictive_context",
                                                                                                  None),
-            # 'graph_context': state["explanatory"]["internal_output"]["subgraph_output"].get(
-            #     "graph_outputs", None).get("graph_eval",None),
+            'graph_context': state["output"]["graph_context"],
             'citations': state["output"]["citations"],
             'operator_trace': json.dumps(operator_trace, indent=2)
         }
