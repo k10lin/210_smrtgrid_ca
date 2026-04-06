@@ -399,7 +399,7 @@ async def lifespan(app: FastAPI):
     exp_agent = Explanatory_Agent(cache=pc)
     stats_agent = Counterfactual_Agent()
     graph_builder_agent = GraphBuilderAgent()
-    pred_agent = Predictive_Agent()
+    pred_agent = Predictive_Agent(cache=pc)
     output = Output_Generation()
 
     app.state = State()

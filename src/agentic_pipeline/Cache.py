@@ -1,7 +1,7 @@
 import hashlib
 import json
 from dataclasses import dataclass
-
+import pandas as pd
 import boto3
 
 
@@ -39,6 +39,18 @@ class PipelineCache:
             ),
             "ToT_Plan": CacheLayer(
                 table=self.dynamo.Table('ToT_Plan_cache'),
+                index=None,
+                threshold=None,
+                key_type="hash"
+            ),
+            "Predictive_intent": CacheLayer(
+                table=self.dynamo.Table('Predictive_Intent_Cache'),
+                index=None,
+                threshold=None,
+                key_type="hash"
+            ),
+            "Predictive_processed_retrieval":CacheLayer(
+                table=self.dynamo.Table('Predictive_Processed_df_Cache'),
                 index=None,
                 threshold=None,
                 key_type="hash"
@@ -129,3 +141,36 @@ class PipelineCache:
             "operator_plan": json.dumps(plan),
         }
         )
+    def get_predictive_intent(self, cache_key):
+        table = self.cached_layers["Predictive_intent"].table
+        response = table.get_item(Key={"key": cache_key})
+        item = response.get("Item")
+        if not item:
+            return None
+
+        return json.loads(item["predictive_intent"])
+
+    def set_predictive_intent(self, cache_key, canonicalized_query):
+        table = self.cached_layers["Predictive_intent"].table
+
+        table.put_item(Item={
+	    "key": cache_key,
+	    "predictive_intent": json.dumps(canonicalized_query.model_dump())
+        })
+
+    def get_predictive_processed_df(self, cache_key):
+        table = self.cached_layers["Predictive_processed_retrieval"].table
+        response = table.get_item(Key={"key": cache_key})
+        item = response.get("Item")
+        if not item:
+            return None
+
+        return pd.read_json(item["processed_df"], orient="records")
+
+    def set_predictive_processed_df(self, cache_key, processed_df):
+        table = self.cached_layers["Predictive_processed_retrieval"].table
+
+        table.put_item(Item={
+            "key": cache_key,
+            "processed_df": processed_df.to_json(orient="records")
+        })

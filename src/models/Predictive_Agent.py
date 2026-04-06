@@ -1,7 +1,8 @@
 from typing import Optional, Literal
 
+import hashlib
 import boto3
-
+from agentic_pipeline.Cache import PipelineCache
 from agentic_pipeline.State import ExpSubgraphState
 from agentic_pipeline.Bedrock_Utils import bedrock_converse, bedrock_invoke
 from agentic_pipeline.DynamoDB_Tools import DynamoDB_Retrieval_Tool
@@ -15,33 +16,43 @@ class PredictiveIntent(BaseModel):
     model: Optional[Literal["ssp245", "ssp370"]] = None
 
 class Predictive_Agent:
-    def __init__(self):
+    def __init__(self, cache: PipelineCache):
         self.nova_rt_bdrck = boto3.client("bedrock-runtime", region_name="us-east-1")
         self.pred_features = {'model', 'avg_pred_mwh', 'max_pred_mwh', 'std_pred_mwh'}
         self.dynamo_tool = DynamoDB_Retrieval_Tool()
+        self.cache = cache
 
     def retrieve_predictions(self):
         def node(state: ExpSubgraphState):
-            intent = self.classify_predictive_intent(state["subquery"])
-            counties = self.resolve_counties(intent)
-            raw_data = self.extract_predictions(intent, counties)
-            print("Raw predictive data:")
-            print(raw_data)
-            if raw_data.empty:
-                return {
-                    "subquery_results": [{
-                        "subquery": state["subquery"],
-                        "query_type": state["query_type"],
-                        "subquery_plan": [{"operator": "document_lookup"}],
-                        "query_params": intent.model_dump()
-                    }]
-                }
+            cache_key = hashlib.sha256(state["subquery"].encode()).hexdigest()
+            predictive_intent = self.cache.get_predictive_intent(state["subquery"])
+            if predictive_intent:
+                print("Using cached predictive intent and processed data")
+                intent = PredictiveIntent(**predictive_intent)
+                processed_df = self.cache.get_predictive_processed_df(cache_key)
 
-            processed_df = self.dynamo_tool.predict_call(raw_data)
-            print("Processed predictive data:")
-            print(processed_df)
+            else:
+                intent = self.classify_predictive_intent(state["subquery"])
+                counties = self.resolve_counties(intent)
+                raw_data = self.extract_predictions(intent, counties)
+                if raw_data.empty:
+                    return {
+                        "subquery_results": [{
+                            "subquery": state["subquery"],
+                            "query_type": state["query_type"],
+                            "subquery_plan": [{"operator": "document_lookup"}],
+                            "query_params": intent.model_dump()
+                        }]
+                    }
+                print("Raw predictive data:")
+                print(raw_data)
+                processed_df = self.dynamo_tool.predict_call(raw_data)
+                print("Processed predictive data:")
+                print(processed_df)
+                self.cache.set_predictive_intent(cache_key, intent)
+                self.cache.set_predictive_processed_df(cache_key, processed_df)
+
             valid, eval_text = self.evaluate_predictions(state["subquery"], intent, processed_df)
-
             interpretation = self.interpret_predictions(state["subquery"], intent, processed_df) if valid else eval_text
             print("Interpretation:")
             print(interpretation)
