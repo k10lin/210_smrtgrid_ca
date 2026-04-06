@@ -161,7 +161,7 @@ class ToTReasoner:
 
         return root, added_features
 
-    def generate_pruning_prompt(self, query, feature_set):
+    def generate_pruning_prompt(self, query, intent, feature_set):
 
         sys_prompt = (
             """You are a binary feature selection expert for a data retrieval pipeline.
@@ -227,9 +227,21 @@ class ToTReasoner:
         )
         user_prompt = (
             f"<query>{query}</query>\n\n"
-            "<features>\n"
-            + "\n".join([f"  <feature name='{f}'>{self.feature_glossary[f]['description']}</feature>" for f in feature_set])
-            + "\n</features>"
+        )
+
+        # Inject secondary concept hint for correlation intents
+        if intent.primary_intent == "correlation" and intent.secondary_concept:
+            user_prompt += (
+                f"<note>This query asks about the relationship between TWO concepts: "
+                f"'{intent.concept}' AND '{intent.secondary_concept}'. "
+                f"Features that measure EITHER concept are relevant and should score 1.</note>\n\n"
+            )
+
+        user_prompt += (
+                "<features>\n"
+                + "\n".join(
+            [f"  <feature name='{f}'>{self.feature_glossary[f]['description']}</feature>" for f in feature_set])
+                + "\n</features>"
         )
 
         return sys_prompt, user_prompt

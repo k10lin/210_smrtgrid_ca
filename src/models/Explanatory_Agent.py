@@ -724,7 +724,7 @@ class Explanatory_Agent:
                 schema = self.build_pruning_schema(
                     list(self.feature_glossary.keys()))
                 sys_prompt, user_prompt = tot.generate_pruning_prompt(
-                    subquery, feature_set)
+                    subquery, query_intent, feature_set)
                 feature_relevance = tot.generate_scores_level_1(
                     sys_prompt, user_prompt, schema)
 
