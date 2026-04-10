@@ -705,49 +705,100 @@ class ToTReasoner:
                 if not child.terminal:
                     nodes_queue.append(child)
         if intent.primary_intent == "correlation":
-            terminals_by_feature = {}
-            for t in sufficient_terminals:
-                root_feature = next(
-                    (c.feature for c in root.children
-                     if c.node_type == "feature" and
-                     any(get_base_feature(f) == c.feature
-                         for op in t.record["applied_operators"]
-                         for f in op.input_features)),
-                    None
-                )
-                if root_feature and root_feature not in terminals_by_feature:
-                    terminals_by_feature[root_feature] = t
-
-            # Prefer primary and secondary concept features specifically
             primary = intent.concept
             secondary = intent.secondary_concept
-            chosen = {}
-            for feat, term in terminals_by_feature.items():
-                if feat == primary:
-                    chosen[feat] = term
-                elif feat == secondary:
-                    chosen[feat] = term
 
-            # Fallback: just take first two if concept matching fails
-            if len(chosen) < 2:
-                chosen = dict(list(terminals_by_feature.items())[:2])
+            def covers_both(terminal):
+                covered = {
+                    get_base_feature(f)
+                    for op in terminal.record["applied_operators"]
+                    for f in op.input_features
+                }
+                return primary in covered and secondary in covered
 
-            if chosen:
-                best = list(chosen.values())[0]
-                for other in list(chosen.values())[1:]:
-                    for op in other.record["applied_operators"]:
-                        if op not in best.record["applied_operators"]:
-                            best.record["applied_operators"].append(op)
-                    best.record["features"].update(other.record["features"])
-                    best.record["derived_features"].update(other.record["derived_features"])
-                self.sufficient_terminal = best
+            both_covered = [t for t in sufficient_terminals if covers_both(t)]
+
+            if both_covered:
+                # pick the one with the shortest clean plan (simplest sufficient path)
+                self.sufficient_terminal = min(
+                    both_covered,
+                    key=lambda t: len(t.record["applied_operators"])
+                )
+            elif sufficient_terminals:
+                # fallback: try to merge the best primary + best secondary terminal
+                primary_term = next(
+                    (t for t in sufficient_terminals
+                     if primary in {get_base_feature(f)
+                                    for op in t.record["applied_operators"]
+                                    for f in op.input_features}),
+                    None
+                )
+                secondary_term = next(
+                    (t for t in sufficient_terminals
+                     if secondary in {get_base_feature(f)
+                                      for op in t.record["applied_operators"]
+                                      for f in op.input_features}),
+                    None
+                )
+                if primary_term and secondary_term:
+                    for op in secondary_term.record["applied_operators"]:
+                        if op not in primary_term.record["applied_operators"]:
+                            primary_term.record["applied_operators"].append(op)
+                    primary_term.record["features"].update(secondary_term.record["features"])
+                    primary_term.record["derived_features"].update(secondary_term.record["derived_features"])
+                    self.sufficient_terminal = primary_term
+                else:
+                    self.sufficient_terminal = sufficient_terminals[0]
+            else:
+                self.sufficient_terminal = None
+
+            if self.sufficient_terminal:
                 self.sufficient_terminal.record["applied_operators"] = self.clean_plan(
                     self.sufficient_terminal.record["applied_operators"]
                 )
-            elif sufficient_terminals:
-                self.sufficient_terminal = sufficient_terminals[0]
-            else:
-                self.sufficient_terminal = None
+            # terminals_by_feature = {}
+            # for t in sufficient_terminals:
+            #     root_feature = next(
+            #         (c.feature for c in root.children
+            #          if c.node_type == "feature" and
+            #          any(get_base_feature(f) == c.feature
+            #              for op in t.record["applied_operators"]
+            #              for f in op.input_features)),
+            #         None
+            #     )
+            #     if root_feature and root_feature not in terminals_by_feature:
+            #         terminals_by_feature[root_feature] = t
+            #
+            # # Prefer primary and secondary concept features specifically
+            # primary = intent.concept
+            # secondary = intent.secondary_concept
+            # chosen = {}
+            # for feat, term in terminals_by_feature.items():
+            #     if feat == primary:
+            #         chosen[feat] = term
+            #     elif feat == secondary:
+            #         chosen[feat] = term
+            #
+            # # Fallback: just take first two if concept matching fails
+            # if len(chosen) < 2:
+            #     chosen = dict(list(terminals_by_feature.items())[:2])
+            #
+            # if chosen:
+            #     best = list(chosen.values())[0]
+            #     for other in list(chosen.values())[1:]:
+            #         for op in other.record["applied_operators"]:
+            #             if op not in best.record["applied_operators"]:
+            #                 best.record["applied_operators"].append(op)
+            #         best.record["features"].update(other.record["features"])
+            #         best.record["derived_features"].update(other.record["derived_features"])
+            #     self.sufficient_terminal = best
+            #     self.sufficient_terminal.record["applied_operators"] = self.clean_plan(
+            #         self.sufficient_terminal.record["applied_operators"]
+            #     )
+            # elif sufficient_terminals:
+            #     self.sufficient_terminal = sufficient_terminals[0]
+            # else:
+            #     self.sufficient_terminal = None
         else:
             if len(sufficient_terminals) == 1:
                 self.sufficient_terminal = sufficient_terminals[0]
