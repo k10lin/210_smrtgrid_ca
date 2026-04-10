@@ -683,16 +683,25 @@ class ToTReasoner:
                     node.record["derived_features"].update(op.output_features)
 
                 if node.evidence.sufficient:
-                    node.terminal = True
-                    sufficient_terminals.append(node)
-                    print(f"[TERMINAL] {node.feature} marked sufficient")
-                valid_next = self.get_next_valid_operators(
-                    node.feature, valid_operators)
-                for next_op in valid_next:
-                    if next_op not in node.record["operators"]:
-                        child_node = Treenode(feature=next_op, node_type="operator", parent=node)
-                        node.add_child(child_node)
-                        print(f"[ADD_CHILD] {node.feature} → {child_node.feature} ({child_node.node_type})")
+                    if intent.primary_intent == "correlation":
+                        covered = {
+                            get_base_feature(f)
+                            for op in node.record["applied_operators"]
+                            for f in op.input_features
+                        }
+                        if intent.concept not in covered or intent.secondary_concept not in covered:
+                            node.evidence.sufficient = False  # override — not actually sufficient yet
+                    if node.evidence.sufficient:
+                        node.terminal = True
+                        sufficient_terminals.append(node)
+                        print(f"[TERMINAL] {node.feature} marked sufficient")
+                    valid_next = self.get_next_valid_operators(
+                        node.feature, valid_operators)
+                    for next_op in valid_next:
+                        if next_op not in node.record["operators"]:
+                            child_node = Treenode(feature=next_op, node_type="operator", parent=node)
+                            node.add_child(child_node)
+                            print(f"[ADD_CHILD] {node.feature} → {child_node.feature} ({child_node.node_type})")
 
             for child in node.children:
                 child.record = self.copy_record(node.record)
