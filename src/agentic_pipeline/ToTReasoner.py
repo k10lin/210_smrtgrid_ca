@@ -531,9 +531,10 @@ class ToTReasoner:
         while nodes_queue:
 
             node = nodes_queue.popleft()
+            print(f"[DEQUEUE] type={node.node_type}, name={node.feature}, depth={node.depth}")
             if node.terminal:
                 continue
-
+            print(f"[SKIP] {node.feature} in SKIP_FEATURES")
             if node.node_type == "feature":
                 if node.feature in SKIP_FEATURES:
                     node.terminal = True
@@ -574,9 +575,11 @@ class ToTReasoner:
                                     continue
                                 if feature in existing_children:
                                     continue
-                                node.add_child(Treenode(feature=feature, feature_grp=missing_feature_group,
-                                                        node_type="feature", parent=node))
+                                child_node = Treenode(feature=feature, feature_grp=missing_feature_group,
+                                                        node_type="feature", parent=node)
+                                node.add_child(child_node)
                                 existing_children.add(feature)
+                                print(f"[ADD_CHILD] {node.feature} → {child_node.feature} ({child_node.node_type})")
 
                 if assessed_evidence.missing_operators:
                     for missing_operator in assessed_evidence.missing_operators:
@@ -584,8 +587,9 @@ class ToTReasoner:
                             structural_next = self.operator_transitions.get(
                                 parent_op, set())
                             if missing_operator in structural_next and missing_operator in set(valid_operators):
-                                node.add_child(
-                                    Treenode(feature=missing_operator, node_type="operator", parent=node))
+                                child_node = Treenode(feature=missing_operator, node_type="operator", parent=node)
+                                node.add_child(child_node)
+                                print(f"[ADD_CHILD] {node.feature} → {child_node.feature} ({child_node.node_type})")
 
             elif node.node_type == "operator":
                 # print(f"evaluating operator: {node.feature}, depth: {node.depth}, "
@@ -660,9 +664,7 @@ class ToTReasoner:
                     ]
                     # rebuild output canonically
                     if op.input_features:
-                        # base = get_base_feature(op.input_features[0])
-                        # op.output_features = self.canonical_derived_name(op.operator, base)
-                        # cleaned_ops.append(op)
+
                         op.output_features = self.canonical_derived_name(
                             op.operator, op.input_features)
                         cleaned_ops.append(op)
@@ -682,15 +684,15 @@ class ToTReasoner:
 
                 if node.evidence.sufficient:
                     node.terminal = True
-                    # print(f"marked terminal: {node.feature}")
                     sufficient_terminals.append(node)
-
+                    print(f"[TERMINAL] {node.feature} marked sufficient")
                 valid_next = self.get_next_valid_operators(
                     node.feature, valid_operators)
                 for next_op in valid_next:
                     if next_op not in node.record["operators"]:
-                        node.add_child(
-                            Treenode(feature=next_op, node_type="operator", parent=node))
+                        child_node = Treenode(feature=next_op, node_type="operator", parent=node)
+                        node.add_child(child_node)
+                        print(f"[ADD_CHILD] {node.feature} → {child_node.feature} ({child_node.node_type})")
 
             for child in node.children:
                 child.record = self.copy_record(node.record)
