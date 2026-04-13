@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "climatefeat",
+  "name": "smrt-gridca",
   "compatibility_date": "2025-09-27",
   "observability": {
     "enabled": true
