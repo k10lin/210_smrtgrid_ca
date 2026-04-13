@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ClimateFEAT — Climate-Forward Electricity &amp; Adaptation Toolkit</title>
+<title>SMRT-GridCA — Statewide Mapping and Retrieval Toolkit</title>
 <meta name="description" content="Forecasting California county-level peak electricity demand through 2040 using CMIP6 climate ensembles and deep learning.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Literata:wght@400;600;700&family=Manrope:wght@300;400;500;600;700&family=Inconsolata:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Literata:wght@400;600;700&family=Manrope:wght@300;400;500;600;700&family=Inconsolata:wght@400;500&family=Newsreader:wght@700&display=swap" rel="stylesheet">
 <style>
 :root {
   --accent: #5AAAE8;
@@ -22,6 +22,7 @@
   --serif: 'Literata', Georgia, serif;
   --sans: 'Manrope', -apple-system, sans-serif;
   --mono: 'Inconsolata', monospace;
+  --newsreader: 'Newsreader', Georgia, serif;
   --border: rgba(90,170,232,0.08);
   --card-bg: rgba(14,28,26,0.55);
   --card-border: rgba(90,170,232,0.1);
@@ -66,7 +67,7 @@ body {
 }
 
 .container { max-width: 1080px; margin: 0 auto; padding: 0 32px; }
-section { padding: 100px 0; }
+section { padding: 20px 0; }
 
 /* NAV */
 nav {
@@ -90,38 +91,52 @@ nav .container { display: flex; align-items: center; justify-content: space-betw
 .nav-links a:hover { color: var(--accent); }
 
 /* HERO */
-.hero { padding: 180px 0 120px; }
+.hero { padding: 160px 0 15px; }
 .hero-label {
   font-family: var(--mono); font-size: 12px; color: var(--green-muted);
   letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 24px;
   opacity:0; animation: fadeUp .8s ease forwards .2s;
 }
-.hero-eyebrow {
-  font-family: var(--sans); font-weight: 600; font-size: 13px;
-  letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 14px;
-  opacity:0; animation: fadeUp .8s ease forwards .3s;
+
+/* SMRT-GridCA Header */
+.hero-brand {
+  font-family: var(--newsreader);
+  font-weight: 700;
+  font-size: clamp(48px, 7vw, 80px);
+  color: var(--text-body);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin-bottom: 8px;
+  opacity: 0;
+  animation: fadeUp .8s ease forwards .3s;
 }
-.hero h1 {
-  font-family: var(--serif); font-weight: 700;
-  font-size: clamp(56px, 9vw, 96px); line-height: 1.0;
-  letter-spacing: -0.035em; max-width: 780px; margin-bottom: 20px;
-  opacity:0; animation: fadeUp .8s ease forwards .45s;
+.hero-brand .bl { color: var(--accent); }
+
+.hero-brand-sub {
+  font-family: var(--newsreader);
+  font-weight: 700;
+  font-size: clamp(20px, 3vw, 34px);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  margin-bottom: 32px;
+  opacity: 0;
+  animation: fadeUp .8s ease forwards .4s;
 }
-.hero h1 .dim { color: var(--text-dim); }
+.hero-brand-sub .bl { color: var(--accent); }
+.hero-brand-sub .gr { color: var(--text-body); }
 .hero-tagline {
   font-family: var(--serif); font-size: clamp(20px, 2.5vw, 28px); font-weight: 400;
   font-style: italic; color: var(--accent); letter-spacing: -0.01em;
   margin-bottom: 16px;
-  opacity:0; animation: fadeUp .8s ease forwards .55s;
+  opacity:0; animation: fadeUp .8s ease forwards .5s;
 }
 .hero-sub {
   font-size: 17px; font-weight: 300; line-height: 1.7;
   color: var(--text-body); max-width: 560px; margin-bottom: 36px;
-  opacity:0; animation: fadeUp .8s ease forwards .6s;
+  opacity:0; animation: fadeUp .8s ease forwards .65s;
 }
 .hero-stats {
-  display: flex; gap: 40px; margin-bottom: 40px;
+  display: flex; gap: 40px; margin-bottom: 24px;
   opacity:0; animation: fadeUp .8s ease forwards .8s;
 }
 .hero-stat .number {
@@ -209,6 +224,74 @@ nav .container { display: flex; align-items: center; justify-content: space-betw
 }
 .github-link:hover { opacity: 1; text-decoration: underline; }
 
+/* TEAM */
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+.team-member {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 24px 20px;
+  backdrop-filter: blur(8px);
+  text-align: center;
+  transition: border-color .3s, transform .3s;
+}
+.team-member:hover {
+  border-color: var(--accent-border);
+  transform: translateY(-2px);
+}
+.team-photo {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 0 auto 16px;
+  display: block;
+  border: 2px solid var(--card-border);
+  transition: border-color .3s;
+}
+.team-member:hover .team-photo {
+  border-color: var(--accent-border);
+}
+.team-name {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+  line-height: 1.2;
+}
+.team-role {
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--text-body);
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+.team-github {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  text-decoration: none;
+  opacity: .75;
+  transition: opacity .2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.team-github:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+.team-github svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
 /* ARCHITECTURE */
 .arch-section { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
 .arch-text h3 { font-family: var(--serif); font-size: 24px; font-weight: 600; margin-bottom: 14px; }
@@ -282,7 +365,7 @@ footer { padding: 48px 0; border-top: 1px solid var(--border); }
 .footer-links a:hover { color: var(--accent); }
 
 /* DIVIDER */
-.divider { height: 1px; background: linear-gradient(90deg, transparent, var(--accent-border), transparent); margin: 0 auto; max-width: 400px; }
+.divider { height: 1px; background: linear-gradient(90deg, transparent, var(--accent-border), transparent); margin: 0 auto; max-width: 150px; }
 
 /* ANIMATIONS */
 @keyframes fadeUp {
@@ -296,14 +379,17 @@ footer { padding: 48px 0; border-top: 1px solid var(--border); }
 @media (max-width: 768px) {
   .container { padding: 0 20px; }
   section { padding: 64px 0; }
-  .hero { padding: 140px 0 80px; }
+  .hero { padding: 20px 0 10px; }
   .hero-stats { flex-wrap: wrap; gap: 24px; }
   .hero-ctas { flex-direction: column; }
   .pipeline-grid, .arch-section, .results-grid, .cec-grid { grid-template-columns: 1fr; }
-  .data-points { grid-template-columns: repeat(2, 1fr); }
+  .data-points, .team-grid { grid-template-columns: repeat(2, 1fr); }
   .demo-features { grid-template-columns: 1fr; }
   .nav-links { display: none; }
   .footer-inner { flex-direction: column; gap: 16px; text-align: center; }
+}
+@media (max-width: 480px) {
+  .team-grid { grid-template-columns: 1fr; max-width: 280px; margin: 0 auto; }
 }
 </style>
 </head>
@@ -313,22 +399,22 @@ footer { padding: 48px 0; border-top: 1px solid var(--border); }
 
 <nav>
   <div class="container">
-    <a href="#" class="nav-brand">Climate<span>FEAT</span></a>
+    <a href="#" class="nav-brand"><span>SMRT</span>GridCA</a>
     <ul class="nav-links">
       <li><a href="#methodology">Methodology</a></li>
-      <li><a href="#architecture">Architecture</a></li>
-      <li><a href="#results">Results</a></li>
-      <li><a href="#demo">Wattson</a></li>
+      <li><a href="#team">Team</a></li>
     </ul>
   </div>
 </nav>
 
 <section class="hero">
   <div class="container">
-    <div class="hero-label">Climate-Forward Electricity &amp; Forecasting <br> supporting blackout prevention</br></div>
-    <h1>Peak demand.<br><span class="dim">Projected.</span></h1>
+    <div class="hero-label">Climate-Forward Electricity Forecasting <br> Agentic Retrieval Tool <br> supporting blackout prevention</div>
+
+    <div class="hero-brand"><span class="bl">SMRT</span>-GridCA</div>
+    <div class="hero-brand-sub"><span class="bl">S</span><span class="gr">tatewide </span><span class="bl">M</span><span class="gr">apping and </span><span class="bl">R</span><span class="gr">etrieval </span><span class="bl">T</span><span class="gr">oolkit</span></div>
     <p class="hero-tagline">Forecasting Peak Electricity Demand for California.</p>
-    <p class="hero-sub">Preventing California Blackouts through dynamic, adjustable electricity deamand forecasting. Powered by state-of-the-art climate science. Built for teams planning California's electric future.</p>
+    <p class="hero-sub">Built on high-resolution climate, infrastructure, and demographic data, our system forecasts peak electricity demand using a multi-stream transformer that captures interactions across key grid drivers. An agentic reasoning layer combines these predictions with curated energy reports to deliver explainable, decision-ready insights for California energy planners.</p>
     <div class="hero-stats">
       <div class="hero-stat"><div class="number">2</div><div class="label"> Climate<br>Futures</div></div>
       <div class="hero-stat"><div class="number">39</div><div class="label"> Simulations <br>between each future</div></div>
@@ -336,45 +422,43 @@ footer { padding: 48px 0; border-top: 1px solid var(--border); }
       <div class="hero-stat"><div class="number">2040</div><div class="label">Forecast<br>horizon</div></div>
     </div>
     <div class="hero-ctas">
-      <a href="wattson_landing.html" class="btn-primary">Explore Wattson →</a>
-      <a href="#methodology" class="btn-ghost">How was this built?</a>
+      <a href="wattson_landing.html" class="btn-primary">Explore SMRT-GridCA →</a>
     </div>
   </div>
 </section>
 
 <div class="divider"></div>
-
 <section id="methodology">
   <div class="container">
     <div class="reveal">
       <div class="section-label">What does this model learn from?</div>
-      <div class="section-title">Electricity Demand Forecasting learned through every California's experience.</div>
-      <p class="section-desc">Peak Electricity Demand forecased using <b>neighborhood-level data</b>, with <b>high-resolution models.</b> We use hyper-local climate impacts to forecast accurate peak electricity demand in California. <a href="https://github.com/aestew/california_peak_demand_cmip6/tree/main/pipeline" class="github-link">See pipeline on GitHub →</a></p>
+      <div class="section-title">Electricity Demand Forecasting. Experienced through Agentic Retrieval</div>
+      <p class="section-desc">Agentic Retrieval Decisioning System leveraging Peak Electricity Demand forecast built on high resolution, neighborhood-level data. Incorporating the latest California Utility Reports to provide relevant and summarized information to utility specalists.</p>
     </div>
     <div class="pipeline-grid">
       <div class="pipeline-card reveal">
-        <div class="pipeline-step">01 — Local, Lived History</div>
+        <div class="pipeline-step">01 — Agentic Retrieval</div>
+        <h3>Agentic Reasoning</h3>
+        <p>Built on our micro-climate focused prediction layer and a detailed corpus of California Utility reports, an agentic RAG layer decomposes complex questions into subqueries, retrieves structured and unstructured data, and synthesizes results through an auditable reasoning process. This allows users to explore forecasts, validate assumptions, and generate insights in real time.</p>
+        <div class="tech">DynamoDB · S3 Vector · Tree of Thought · Deep Search </div>
+      </div>
+      <div class="pipeline-card reveal">
+         <div class="pipeline-step">02 — Local, Lived History</div>
         <h3>Your Weather Experience</h3>
         <p>Using real-life, hyper-local weather observations compiled by NOAA and synthesized by 1km population data, this model knows how Californians' unique weather experience impacts electricity usage.</p>
         <div class="tech">URMA 2.5km · WorldPop · xarray · Dask</div>
       </div>
       <div class="pipeline-card reveal">
-        <div class="pipeline-step">02 — Hyper-local Climate Forecasts</div>
+        <div class="pipeline-step">03 — Hyper-local Climate Forecasts</div>
         <h3>Frontier Climate Forecasts</h3>
-        <p>Cutting-edge climate forecasts mapped . Helping Californians be prepared for the next 15 years through accounting for outcome probabilities. </p>
+        <p>Cutting-edge climate forecasts mapped. Helping Californians be prepared for the next 15 years through outcome probabilities. </p>
         <div class="tech">LOCA2-Hybrid · 7 GCMs · SSP2-4.5 · SSP3-7.0</div>
-      </div>
-      <div class="pipeline-card reveal">
-        <div class="pipeline-step">03 — Forecasting using real interactions</div>
-        <h3>Five Sensing Layers</h3>
-        <p>Models calibrated to learn complex interactions between weather, location, and lived experiences to provide customizable demand outcomes.</p>
-        <div class="tech">Feature Streams · PyTorch · MLflow · county embeddings · 2-phase attention</div>
       </div>
     </div>
 
     <!-- Data citations -->
     <div class="citations-row reveal">
-      <span class="citations-label">Data sources</span>
+      <span class="citations-label">Forecast Data Sources</span>
       <a class="cite-tag" href="https://www.nco.ncep.noaa.gov/pmb/products/rtma/" target="_blank" rel="noopener">URMA · NOAA NCEP</a>
       <a class="cite-tag" href="https://doi.org/10.1175/JHM-D-22-0194.1" target="_blank" rel="noopener">LOCA2-Hybrid · Pierce et al. 2023</a>
       <a class="cite-tag" href="https://catalog.data.gov/dataset/hourly-electricity-demand-profiles-for-each-county-in-the-contiguous-united-states" target="_blank" rel="noopener">Electricity Demand · Data.gov</a>
@@ -389,131 +473,61 @@ footer { padding: 48px 0; border-top: 1px solid var(--border); }
 
 <div class="divider"></div>
 
-<section id="architecture">
+<!-- TEAM SECTION -->
+<section id="team">
   <div class="container">
     <div class="reveal">
-      <div class="section-label">Architecture</div>
-      <div class="section-title">Five Layers, one forecast</div>
+      <div class="section-label">UC Berkeley MIDS · 2026</div>
+      <div class="section-title">The Team</div>
     </div>
-    <div class="arch-section">
-      <div class="arch-text reveal">
-        <h3>Why multiple sensing layers?</h3>
-        <p>Peak electricity demand isn't driven by any single factor. It emerges from the interaction of extreme heat, population growth, EV adoption curves, datacenter buildout, and the built environment's thermal inertia.</p>
-        <p>The five-stream sensing layer architecture treats each domain as a separate token sequence. County embeddings are prepended as learned context vectors, allowing the model to capture county-specific demand signatures that a flat feature vector would miss.</p>
-        <p>Cross-stream attention then lets the model learn the interactions — how a heatwave's impact on demand differs in a county with high EV penetration versus one with expanding datacenter load.</p>
+    <div class="team-grid">
+      <div class="team-member reveal">
+        <img class="team-photo" src="amy.png" alt="Amy Steward">
+        <div class="team-name">Amy Steward</div>
+        <div class="team-role">Data Scientist &<br>Technical PM</div>
+        <a class="team-github" href="https://github.com/aestew" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
       </div>
-      <div class="arch-detail reveal">
-        <h4>Input streams</h4>
-        <ul class="stream-list">
-          <li><span class="dot"></span><div><span class="stream-name">Weather + Time</span> — Temperature, humidity, solar radiation, wind, temporal encoding</div></li>
-          <li><span class="dot"></span><div><span class="stream-name">Extended Weather Patterns + Time</span> — 3/7/14-day rolling aggregations capturing thermal accumulation</div></li>
-          <li><span class="dot"></span><div><span class="stream-name">Geography / Demographics</span> — Population density, urban fraction, elevation, climate zone</div></li>
-          <li><span class="dot"></span><div><span class="stream-name">Heatwave Patterns</span> — Duration, intensity, and nighttime recovery metrics</div></li>
-          <li><span class="dot"></span><div><span class="stream-name">Planning for a sustainable future</span> — Datacenter capacity, BEV adoption trajectories, grid infrastructure</div></li>
-        </ul>
+      <div class="team-member reveal">
+        <img class="team-photo" src="kristen.png" alt="Kristen Lin">
+        <div class="team-name">Kristen Lin</div>
+        <div class="team-role">Data Engineering<br>and Infra Lead</div>
+        <a class="team-github" href="https://github.com/k10lin" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </div>
+      <div class="team-member reveal">
+        <img class="team-photo" src="vishnu.png" alt="Vishnu Gorur">
+        <div class="team-name">Vishnu Gorur</div>
+        <div class="team-role">GenAI & Machine<br>Learning Lead</div>
+        <a class="team-github" href="https://github.com/vish-gorur" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </div>
+      <div class="team-member reveal">
+        <img class="team-photo" src="chad.png" alt="Chad Adelman">
+        <div class="team-name">Chad Adelman</div>
+        <div class="team-role">Data Pipeline &<br>Model Evaluation</div>
+        <a class="team-github" href="https://github.com/chadadelman" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
       </div>
     </div>
   </div>
 </section>
 
 <div class="divider"></div>
-
-<section id="results">
-  <div class="container">
-    <div class="reveal">
-      <div class="section-label">The nitty-gritty</div>
-      <div class="section-title">Model performance</div>
-      <p class="section-desc">Trained on 2018–2021, validated on 2022, tested on the 2023 holdout year. The transformer beats the LightGBM baseline on test data where it matters most — unseen conditions. <a href="https://github.com/aestew/california_peak_demand_cmip6/tree/main/models" class="github-link">See code on GitHub →</a></p>
-    </div>
-    <div class="results-grid reveal">
-      <div class="result-card">
-        <div class="model-name">Multi-stream transformer</div>
-        <div class="metric-row"><span class="metric-label">Validation RMSE</span><span class="metric-value">139 MWh</span></div>
-        <div class="metric-row"><span class="metric-label">Validation RMSE %</span><span class="metric-value">12.0%</span></div>
-        <div class="metric-row"><span class="metric-label">Test RMSE</span><span class="metric-value highlight">172 MWh</span></div>
-        <div class="metric-row"><span class="metric-label">Test RMSE %</span><span class="metric-value highlight">14.8%</span></div>
-      </div>
-      <div class="result-card">
-        <div class="model-name" style="color:var(--green-muted)">LightGBM v4 baseline</div>
-        <div class="metric-row"><span class="metric-label">Validation RMSE</span><span class="metric-value">141 MWh</span></div>
-        <div class="metric-row"><span class="metric-label">Validation RMSE %</span><span class="metric-value">12.0%</span></div>
-        <div class="metric-row"><span class="metric-label">Test RMSE</span><span class="metric-value">199 MWh</span></div>
-        <div class="metric-row"><span class="metric-label">Test RMSE %</span><span class="metric-value">17.4%</span></div>
-      </div>
-    </div>
-    <div class="comparison-note reveal">
-      <strong>vs. CEC 2024 IEPR:</strong> The California Energy Commission uses ~33 airport weather stations and 8 single-member WRF runs. ClimateFEAT uses URMA at 2.5 km with WorldPop population weighting and 25 CMIP6 ensemble members across 7 global climate models — substantially higher spatial resolution and deeper uncertainty quantification.
-    </div>
-    <div class="cec-grid reveal">
-      <div class="cec-col ours">
-        <h4>ClimateFEAT</h4>
-        <div class="cec-item">Spatial resolution <span>URMA 2.5 km</span></div>
-        <div class="cec-item">Population weighting <span>WorldPop gridded</span></div>
-        <div class="cec-item">Climate models <span>25 members / 7 GCMs</span></div>
-        <div class="cec-item">Scenarios <span>SSP2-4.5, SSP3-7.0</span></div>
-        <div class="cec-item">Datacenter baseline <span>2,269 MW (2024)</span></div>
-      </div>
-      <div class="cec-col theirs">
-        <h4>CEC 2024 IEPR</h4>
-        <div class="cec-item">Spatial resolution <span>~33 airport stations</span></div>
-        <div class="cec-item">Population weighting <span>None</span></div>
-        <div class="cec-item">Climate models <span>8 WRF single-member</span></div>
-        <div class="cec-item">Scenarios <span>RCP 4.5</span></div>
-        <div class="cec-item">Datacenter baseline <span>987 MW (2024)</span></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<section>
-  <div class="container">
-    <div class="reveal">
-      <div class="section-label">Data scope</div>
-      <div class="section-title">What goes in</div>
-    </div>
-    <div class="data-points reveal">
-      <div class="data-point"><div class="val">7</div><div class="desc">CMIP6 global<br>climate models</div></div>
-      <div class="data-point"><div class="val">2</div><div class="desc">SSP warming<br>scenarios</div></div>
-      <div class="data-point"><div class="val">4,123</div><div class="desc">MW projected DC<br>load by 2040</div></div>
-      <div class="data-point"><div class="val">78,570</div><div class="desc">MW firm + storage<br>CA capacity</div></div>
-    </div>
-    <p class="section-desc reveal" style="max-width:800px">The CLEAN_ENSEMBLE for SSP3-7.0 includes ACCESS-CM2, EC-Earth3, EC-Earth3-Veg, GFDL-ESM4, INM-CM5-0, MPI-ESM1-2-HR, and MRI-ESM2-0. Datacenter projections assembled from datacenters.com with daily granularity 2016–2040 by county and TAC area. LOCA2-Hybrid was chosen over WRF for scenario coverage and ensemble depth.</p>
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<section id="demo" class="demo-section">
-  <div class="container">
-    <div class="reveal">
-      <div class="section-label">Interactive app</div>
-      <div class="section-title">Meet Wattson</div>
-      <p class="section-desc">Explore the forecasts yourself. Wattson is a Streamlit application with choropleth maps, time-series forecasts, and a RAG-powered chat interface backed by a cited 20-document corpus on California energy planning.</p>
-    </div>
-    <div class="demo-features reveal">
-      <div class="demo-feature"><h4>Choropleth map</h4><p>County-level peak demand visualized across California, with scenario and year selectors.</p></div>
-      <div class="demo-feature"><h4>Forecast time series</h4><p>Compare transformer projections against LightGBM and CEC baselines across SSP 245 (hot) and SSP 370 (hotter) scenarios through 2040.</p></div>
-      <div class="demo-feature"><h4>RAG chat</h4><p>Ask questions about the methodology, data, or results. Powered by ChromaDB with 438 embedded chunks via Voyage AI.</p></div>
-    </div>
-    <div class="reveal">
-      <a href="#" class="btn-primary" style="font-size:16px;padding:14px 36px">Launch Wattson →</a>
-    </div>
-  </div>
-</section>
 
 <footer>
   <div class="container">
     <div class="footer-inner">
       <div class="footer-left">
-        <strong style="color:var(--text-primary)">ClimateFEAT</strong> — UC Berkeley MIDS Capstone, 2026<br>
-        Built by <a href="#">Amy</a> · <a href="#">GitHub</a> · <a href="#">LinkedIn</a>
-      </div>
-      <div class="footer-links">
-        <a href="#">Paper (forthcoming)</a>
-        <a href="#">CEC presentation</a>
-        <a href="#">Contact</a>
+        <strong style="color:var(--text-primary)">SMRT-GridCA</strong> — UC Berkeley MIDS Capstone, 2026<br>
       </div>
     </div>
   </div>
@@ -632,8 +646,8 @@ function drawGrid() {
 function updateCanvasOpacity() {
   let heroEnd = document.querySelector('.hero').offsetTop + document.querySelector('.hero').offsetHeight;
   let scrollY = window.scrollY;
-  let fadeStart = heroEnd * 0.4;
-  let fadeEnd = heroEnd * 0.95;
+  let fadeStart = heroEnd * 0.7;
+  let fadeEnd = heroEnd * 1.4;
   let opacity = 1;
   if (scrollY > fadeStart) {
     opacity = 1 - (scrollY - fadeStart) / (fadeEnd - fadeStart);
