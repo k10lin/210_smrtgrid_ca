@@ -1,3 +1,7 @@
+UC Berkeley MIDS Capstone - Spring 2026:
+
+https://www.ischool.berkeley.edu/projects/2026/smrt-gridca
+
 ```text
 ├── .vscode/                 # Recommended VS Code settings for collaborators
 ├── assets/                  # Images, PDFs, etc.
