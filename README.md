@@ -6,7 +6,7 @@
 ├── notebooks/               # EDA, data preprocessing and RAG document chunking experimentation (No ML training/ full scale experimentation)
 ├── scripts/                 # Standalone utility or orchestration scripts
 ├── src/                     # Core project source code
-│   ├── agentic_pipeline/              # Agent logic, personas, tools
+│   ├── agentic_pipeline/    # Agent logic, personas, tools
 │   ├── core/                # Core modules
 │   ├── knowledge/           # Knowledge base storage
 │   ├── models/              # ML model and training scripts
